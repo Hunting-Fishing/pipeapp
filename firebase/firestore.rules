@@ -118,6 +118,18 @@ service cloud.firestore {
         allow create, update, delete: if false;
       }
 
+      match /saved_shop_items/{productId} {
+        allow read: if owns(uid);
+        allow create, update, delete: if false;
+      }
+
+      match /business_profiles/{profileId} {
+        allow read: if owns(uid) || isAdmin();
+        allow create, update: if owns(uid) &&
+          request.resource.data.ownerUid == uid;
+        allow delete: if owns(uid) && resource.data.ownerUid == uid;
+      }
+
       match /followed_sellers/{sellerId} {
         allow read, write: if owns(uid);
       }
@@ -921,6 +933,48 @@ service cloud.firestore {
 
     match /insurance_audit_events/{eventId} {
       allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // PipeBuyer Shopping Store — Amazon Affiliate, Brand Partners, Distributors & Vendor Portal
+    match /shop_public_products/{productId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /shop_settings/{docId} {
+      allow read: if docId == 'public_config' || isAdmin();
+      allow write: if false;
+    }
+
+    match /shop_products/{productId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /shop_vendors/{vendorId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /shop_vendor_applications/{applicationId} {
+      allow read: if isAdmin() ||
+        (signedIn() && resource.data.submitterUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /shop_click_events/{eventId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /shop_audit_events/{eventId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /shop_staff/{staffUid} {
+      allow read: if owns(staffUid) || isAdmin();
       allow write: if false;
     }
   }

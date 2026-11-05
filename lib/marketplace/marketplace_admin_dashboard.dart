@@ -176,6 +176,15 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                   padding: const EdgeInsets.only(right: 8),
                   child: OutlinedButton.icon(
                     onPressed: () =>
+                        MarketplaceNavigation.openShopAdmin(context),
+                    icon: const Icon(Icons.shopping_bag_outlined, size: 18),
+                    label: const Text('Store & Affiliate Admin'),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
                         MarketplaceNavigation.openPartnerAdmin(context),
                     icon: const Icon(Icons.handshake_outlined, size: 18),
                     label: const Text('Partner With Us Queue'),
@@ -201,6 +210,12 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                 ),
               ]
             : [
+                IconButton(
+                  tooltip: 'Store & Affiliate Admin',
+                  onPressed: () =>
+                      MarketplaceNavigation.openShopAdmin(context),
+                  icon: const Icon(Icons.shopping_bag_outlined),
+                ),
                 IconButton(
                   tooltip: 'Partner With Us Queue',
                   onPressed: () =>
@@ -1712,6 +1727,46 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                           MarketplaceNavigation.openYellowPagesAdmin(context),
                       icon: const Icon(Icons.manage_search_rounded),
                       label: const Text('Open Directory Control'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Card(
+              color: const Color(0xFFEFF6FF),
+              margin: const EdgeInsets.only(bottom: 14),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    const Icon(Icons.shopping_bag_outlined,
+                        color: Color(0xFF0F52BA), size: 30),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'PipeBuyer Shopping Store — Amazon Affiliate Tags, Products & Vendor Applications',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Configure US & Canada Amazon Associate IDs, publish affiliate/brand/distributor products across 8 categories & 48 subcategories, bulk-import CSV catalogs, and review vendor applications.',
+                            style: TextStyle(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton.icon(
+                      onPressed: () =>
+                          MarketplaceNavigation.openShopAdmin(context),
+                      icon: const Icon(Icons.tune_rounded),
+                      label: const Text('Open Store Control'),
                     ),
                   ],
                 ),

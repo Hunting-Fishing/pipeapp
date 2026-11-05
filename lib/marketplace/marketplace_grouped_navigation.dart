@@ -19,6 +19,9 @@ class MarketplaceGroupedNavigation extends StatelessWidget {
     this.onInsuranceHub,
     this.onInsuranceProviderApply,
     this.onInsuranceAdmin,
+    this.onShopStore,
+    this.onShopVendorApply,
+    this.onShopAdmin,
     this.isAdmin = false,
   });
 
@@ -36,6 +39,9 @@ class MarketplaceGroupedNavigation extends StatelessWidget {
   final VoidCallback? onInsuranceHub;
   final VoidCallback? onInsuranceProviderApply;
   final VoidCallback? onInsuranceAdmin;
+  final VoidCallback? onShopStore;
+  final VoidCallback? onShopVendorApply;
+  final VoidCallback? onShopAdmin;
   final bool isAdmin;
 
   @override
@@ -123,6 +129,33 @@ class MarketplaceGroupedNavigation extends StatelessWidget {
                 label: 'Insurance Admin',
                 selected: false,
                 onTap: onInsuranceAdmin!,
+              ),
+          ],
+          if (onShopStore != null || onShopVendorApply != null) ...[
+            const _SectionLabel('SHOPPING & STORE'),
+            if (onShopStore != null)
+              _NavItem(
+                icon: Icons.shopping_bag_outlined,
+                selectedIcon: Icons.shopping_bag_rounded,
+                label: 'Shop Tools & Gear',
+                selected: false,
+                onTap: onShopStore!,
+              ),
+            if (onShopVendorApply != null)
+              _NavItem(
+                icon: Icons.store_mall_directory_outlined,
+                selectedIcon: Icons.store_mall_directory_rounded,
+                label: 'Vendor & Brand Portal',
+                selected: false,
+                onTap: onShopVendorApply!,
+              ),
+            if (isAdmin && onShopAdmin != null)
+              _NavItem(
+                icon: Icons.tune_rounded,
+                selectedIcon: Icons.tune_rounded,
+                label: 'Store & Affiliate Admin',
+                selected: false,
+                onTap: onShopAdmin!,
               ),
           ],
           const _SectionLabel('DEALS'),
