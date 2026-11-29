@@ -2895,7 +2895,7 @@ class _MarketplaceMessageTimelineState
         .doc(widget.conversationId)
         .collection('messages')
         .orderBy('createdAt', descending: true);
-    _listenToMessages();
+    _messagesStream = _messageQuery.limit(defaultActivityFeedLimit).snapshots();
   }
 
   void _listenToMessages() {
