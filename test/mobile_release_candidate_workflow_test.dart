@@ -163,7 +163,7 @@ void main() {
     expect(
       workflow,
       contains(
-        'Provisioning profile must include Associated Domains for applinks:pipebuyer.com and applinks:www.pipebuyer.com.',
+        'Provisioning profile must authorize Associated Domains with * or both Pipe Buyer domains.',
       ),
     );
     expect(
@@ -180,10 +180,15 @@ void main() {
     );
     expect(
       workflow.indexOf(
-        'Provisioning profile must include Associated Domains',
+        'Provisioning profile must authorize Associated Domains',
       ),
       lessThan(workflow.indexOf('flutter build ipa')),
     );
+    final profileStep = workflow.substring(
+      workflow.indexOf('profile_associated_domains='),
+      workflow.indexOf('flutter build ipa'),
+    );
+    expect(profileStep, contains(r'^[[:space:]]*\*[[:space:]]*$'));
     expect(workflow, contains('codesign -d --entitlements :-'));
     expect(workflow, contains('ios-embedded-entitlements.plist'));
     final appleCandidateStep = workflow.substring(
@@ -192,6 +197,14 @@ void main() {
       ),
       workflow.indexOf('- name: Upload signed IPA to App Store Connect'),
     );
+    final exportedDomains = appleCandidateStep.substring(
+      appleCandidateStep.indexOf('embedded_associated_domains='),
+      appleCandidateStep.indexOf('shasum -a 256'),
+    );
+    expect(exportedDomains, isNot(contains(r'^[[:space:]]*\*[[:space:]]*$')));
+    expect(exportedDomains, contains(r"applinks:pipebuyer\.com[[:space:]]*$"));
+    expect(exportedDomains,
+        contains(r"applinks:www\.pipebuyer\.com[[:space:]]*$"));
     for (final entitlement in <String>[
       'Exported IPA is missing the production Push Notifications entitlement.',
       'Exported IPA is missing the Sign in with Apple entitlement.',

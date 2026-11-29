@@ -88,14 +88,18 @@ bool userUsesAppleProvider(User user) =>
 /// obtained again at deletion time.
 Future<void> revokeAppleAuthorizationForAccountDeletion({
   required bool requiredByServer,
+  required Future<UserCredential> Function(FirebaseAuthMultiFactorException)
+      resolveSecondFactor,
 }) async {
-  var user = FirebaseAuth.instance.currentUser;
+  final auth = FirebaseAuth.instance;
+  var user = auth.currentUser;
   if (user == null) {
     throw StateError('Sign in again before deleting your account.');
   }
+  final uid = user.uid;
   await user.reload();
-  user = FirebaseAuth.instance.currentUser;
-  if (user == null) {
+  user = auth.currentUser;
+  if (user == null || user.uid != uid) {
     throw StateError('Sign in again before deleting your account.');
   }
   if (!userUsesAppleProvider(user)) {
@@ -142,13 +146,25 @@ Future<void> revokeAppleAuthorizationForAccountDeletion({
       familyName: appleCredential.familyName,
     ),
   );
-  await user.reauthenticateWithCredential(credential);
+  UserCredential reauthentication;
+  try {
+    reauthentication = await user.reauthenticateWithCredential(credential);
+  } on FirebaseAuthMultiFactorException catch (exception) {
+    reauthentication = await resolveSecondFactor(exception);
+  }
+  final reauthenticatedUser = reauthentication.user;
+  if (reauthenticatedUser == null ||
+      reauthenticatedUser.uid != uid ||
+      auth.currentUser?.uid != uid) {
+    throw StateError('Sign in again before deleting your account.');
+  }
   // Refresh the Firebase credential before the destructive Apple revocation.
   // If this fails, the account retains its Apple authorization and the caller
   // can retry safely. The refreshed auth_time is then available to the
   // short-lived backend sequencing check after revocation succeeds.
-  await user.getIdToken(true);
-  await FirebaseAuth.instance.revokeTokenWithAuthorizationCode(
-    authorizationCode,
-  );
+  await reauthenticatedUser.getIdToken(true);
+  if (auth.currentUser?.uid != uid) {
+    throw StateError('Sign in again before deleting your account.');
+  }
+  await auth.revokeTokenWithAuthorizationCode(authorizationCode);
 }

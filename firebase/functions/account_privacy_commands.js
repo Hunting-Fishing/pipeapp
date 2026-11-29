@@ -431,6 +431,26 @@ async function anonymizeListings(db, uid, FieldValue) {
   }
 }
 
+function deletionPhoneRegistryKey(requestData, userData) {
+  if (typeof requestData.claimedPhoneRegistryKey === "string") {
+    return requestData.claimedPhoneRegistryKey;
+  }
+  return String(
+    (userData ? userData.phoneRegistryKey : requestData.phoneRegistryKey) || "",
+  );
+}
+
+async function deleteOwnedPhoneRegistryEntry(db, uid, registryKey) {
+  if (!registryKey) return;
+  const registryRef = db.collection("account_phone_registry").doc(registryKey);
+  await db.runTransaction(async (transaction) => {
+    const registry = await transaction.get(registryRef);
+    if (registry.exists && registry.data().uid === uid) {
+      transaction.delete(registryRef);
+    }
+  });
+}
+
 function createAccountPrivacyCommands(admin) {
   const db = admin.firestore();
   const FieldValue = admin.firestore.FieldValue;
@@ -899,10 +919,9 @@ function createAccountPrivacyCommands(admin) {
       ]);
       const requestData = requestSnapshot.data();
       const quiescencePending = !tombstoneSnapshot.exists;
-      const phoneRegistryKey = String(
-        requestData.phoneRegistryKey ||
-          (userSnapshot.exists && userSnapshot.data().phoneRegistryKey) ||
-          "",
+      const phoneRegistryKey = deletionPhoneRegistryKey(
+        requestData,
+        userSnapshot.exists ? userSnapshot.data() : null,
       );
       transaction.update(requestRef, {
         status: "processing",
@@ -917,7 +936,9 @@ function createAccountPrivacyCommands(admin) {
               60 *
               1000,
         ),
-        phoneRegistryKey,
+        // The first pass for a scheduled request only creates the tombstone.
+        // Capture the live key after the drain, then retain it across retries.
+        ...(!quiescencePending ? {claimedPhoneRegistryKey: phoneRegistryKey} : {}),
       });
       transaction.set(
         tombstoneRef,
@@ -1134,12 +1155,7 @@ function createAccountPrivacyCommands(admin) {
       // Finish cross-service media cleanup first. A Storage outage therefore
       // leaves the processing request and its lease intact and safely retryable.
       await deleteOwnedAccountMedia(uid);
-      if (claim.phoneRegistryKey) {
-        await db
-          .collection("account_phone_registry")
-          .doc(claim.phoneRegistryKey)
-          .delete();
-      }
+      await deleteOwnedPhoneRegistryEntry(db, uid, claim.phoneRegistryKey);
       await Promise.all([
         db.recursiveDelete(db.collection("users").doc(uid)),
         db.recursiveDelete(
@@ -1195,6 +1211,8 @@ module.exports = {
   accountDeviceDocumentId,
   buildAccountExport,
   createAccountPrivacyCommands,
+  deleteOwnedPhoneRegistryEntry,
+  deletionPhoneRegistryKey,
   deletionRequestCanBeClaimed,
   deletionBlockers,
   normalizeExportValue,

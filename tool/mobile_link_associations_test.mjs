@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import {fileURLToPath} from "node:url";
 
 import {
   ANDROID_PACKAGE_NAME,
@@ -133,6 +136,44 @@ test("fingerprints are required, normalized, deduplicated, and validated", () =>
       normalizeAndroidFingerprints([FINGERPRINT, FINGERPRINT.toLowerCase()]),
       [FINGERPRINT],
   );
+});
+
+test("Firebase Hosting predeploy prepares production links and skips staging", () => {
+  const config = JSON.parse(fs.readFileSync(new URL("../firebase.json", import.meta.url)));
+  assert.equal(config.hosting.predeploy, "node tool/mobile_link_associations.mjs --firebase-predeploy");
+  const generator = fileURLToPath(new URL("./mobile_link_associations.mjs", import.meta.url));
+  const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), "pipe-link-hook-"));
+  const outputDir = path.join(projectDir, "build", "web", ".well-known");
+  const invoke = (projectId, fingerprint = "") => spawnSync(
+      process.execPath,
+      [generator, "--firebase-predeploy"],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          GCLOUD_PROJECT: projectId,
+          PROJECT_DIR: projectDir,
+          PIPE_ANDROID_APP_SIGNING_SHA256: fingerprint,
+        },
+      },
+  );
+  try {
+    const staging = invoke("pipebuyer-staging");
+    assert.equal(staging.status, 0, staging.stderr);
+    assert.equal(fs.existsSync(outputDir), false);
+    const missing = invoke("flutter-flow-pipe");
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /fingerprint is required/);
+    assert.equal(fs.existsSync(outputDir), false);
+    const production = invoke("flutter-flow-pipe", FINGERPRINT);
+    assert.equal(production.status, 0, production.stderr);
+    const android = JSON.parse(fs.readFileSync(path.join(outputDir, "assetlinks.json")));
+    const apple = JSON.parse(fs.readFileSync(path.join(outputDir, "apple-app-site-association")));
+    assert.deepEqual(android, androidAssociation([FINGERPRINT]));
+    assert.deepEqual(apple, appleAssociation());
+  } finally {
+    fs.rmSync(projectDir, {recursive: true, force: true});
+  }
 });
 
 test("writer only emits complete files under an explicit build directory", () => {

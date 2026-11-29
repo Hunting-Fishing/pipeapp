@@ -157,7 +157,17 @@ function optionValues(argv, name) {
 }
 
 function main(argv) {
-  const outputDir = optionValues(argv, "--output-dir").at(-1);
+  const firebasePredeploy = argv.includes("--firebase-predeploy");
+  if (firebasePredeploy) {
+    const {GCLOUD_PROJECT, PROJECT_DIR} = process.env;
+    if (!GCLOUD_PROJECT || !PROJECT_DIR) {
+      throw new Error("Firebase Hosting predeploy requires the active project and project directory.");
+    }
+    if (GCLOUD_PROJECT !== "flutter-flow-pipe") return;
+    process.chdir(PROJECT_DIR);
+  }
+  const outputDir = firebasePredeploy ?
+    "build/web/.well-known" : optionValues(argv, "--output-dir").at(-1);
   const commandLineFingerprints = optionValues(argv, "--android-sha256");
   const environmentFingerprints = process.env.PIPE_ANDROID_APP_SIGNING_SHA256 ?
     [process.env.PIPE_ANDROID_APP_SIGNING_SHA256] : [];

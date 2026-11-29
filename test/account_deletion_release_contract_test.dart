@@ -50,11 +50,16 @@ void main() {
     expect(apple, contains('revokeTokenWithAuthorizationCode'));
     expect(apple, contains('requiredByServer'));
     final reauthentication = apple.indexOf('reauthenticateWithCredential');
+    final secondFactor = apple.indexOf(
+      'await resolveSecondFactor(exception)',
+      reauthentication,
+    );
     final tokenRefresh = apple.indexOf('getIdToken(true)', reauthentication);
     final destructiveRevocation =
         apple.indexOf('revokeTokenWithAuthorizationCode', tokenRefresh);
     expect(reauthentication, greaterThanOrEqualTo(0));
-    expect(tokenRefresh, greaterThan(reauthentication));
+    expect(secondFactor, greaterThan(reauthentication));
+    expect(tokenRefresh, greaterThan(secondFactor));
     expect(destructiveRevocation, greaterThan(tokenRefresh));
     final readiness = account.indexOf("'checkAccountDeletionReadiness'");
     final revocation =
@@ -66,6 +71,10 @@ void main() {
     expect(
       account.substring(revocation, request),
       contains('requiredByServer: true'),
+    );
+    expect(
+      account.substring(revocation, request),
+      contains('resolveFirebaseMultiFactorSignIn'),
     );
     expect(
       account.substring(revocation, request),

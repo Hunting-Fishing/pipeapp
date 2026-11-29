@@ -23,6 +23,7 @@
   ],
   "hosting": {
     "public": "build/web",
+    "predeploy": "node tool/mobile_link_associations.mjs --firebase-predeploy",
     "appAssociation": "NONE",
     "cleanUrls": true,
     "trailingSlash": false,

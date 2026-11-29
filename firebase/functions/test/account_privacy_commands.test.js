@@ -7,6 +7,8 @@ const test = require("node:test");
 const {
   accountDeviceDocumentId,
   createAccountPrivacyCommands,
+  deleteOwnedPhoneRegistryEntry,
+  deletionPhoneRegistryKey,
   deletionRequestCanBeClaimed,
   normalizeExportValue,
   requireAppleDeletionAuthorization,
@@ -98,6 +100,53 @@ test("deletion claims are due once and processing leases prevent overlap", () =>
     status: "cancelled",
     deleteAt: due,
   }, 2_000), false);
+});
+
+test("deletion captures the live phone key and retains it across retries", () => {
+  const scheduled = {phoneRegistryKey: "previous-number"};
+  assert.equal(
+      deletionPhoneRegistryKey(scheduled, {phoneRegistryKey: "current-number"}),
+      "current-number",
+  );
+  assert.equal(deletionPhoneRegistryKey(scheduled, {}), "");
+  assert.equal(deletionPhoneRegistryKey(scheduled, null), "previous-number");
+  assert.equal(
+      deletionPhoneRegistryKey({
+        ...scheduled,
+        claimedPhoneRegistryKey: "current-number",
+      }, null),
+      "current-number",
+  );
+  assert.equal(
+      deletionPhoneRegistryKey({...scheduled, claimedPhoneRegistryKey: ""}, null),
+      "",
+  );
+});
+
+test("phone-registry cleanup deletes only the claimed account's entry", async () => {
+  const entries = new Map([
+    ["current-number", {uid: "deleted-account"}],
+    ["reassigned-number", {uid: "other-account"}],
+  ]);
+  const db = {
+    collection(name) {
+      assert.equal(name, "account_phone_registry");
+      return {doc: (key) => key};
+    },
+    async runTransaction(update) {
+      await update({
+        get: async (key) => ({
+          exists: entries.has(key),
+          data: () => entries.get(key),
+        }),
+        delete: (key) => entries.delete(key),
+      });
+    },
+  };
+  await deleteOwnedPhoneRegistryEntry(db, "deleted-account", "current-number");
+  await deleteOwnedPhoneRegistryEntry(db, "deleted-account", "current-number");
+  await deleteOwnedPhoneRegistryEntry(db, "deleted-account", "reassigned-number");
+  assert.deepEqual([...entries], [["reassigned-number", {uid: "other-account"}]]);
 });
 
 test("expired Apple deletion authorizations are bounded and removed", async () => {

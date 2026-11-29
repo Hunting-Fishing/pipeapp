@@ -544,10 +544,14 @@ jobs:
             echo "Provisioning profile must include Sign in with Apple with the Default entitlement." >&2
             exit 1
           }
-          if ! grep -Eq '^[[:space:]]*applinks:pipebuyer\.com[[:space:]]*$' <<< "$profile_associated_domains" ||
-             ! grep -Eq '^[[:space:]]*applinks:www\.pipebuyer\.com[[:space:]]*$' <<< "$profile_associated_domains"; then
-            echo "Provisioning profile must include Associated Domains for applinks:pipebuyer.com and applinks:www.pipebuyer.com." >&2
-            exit 1
+          # A profile may authorize all associated domains. The exported app
+          # must still declare both of the concrete domains below.
+          if ! grep -Eq '^[[:space:]]*\*[[:space:]]*$' <<< "$profile_associated_domains"; then
+            if ! grep -Eq '^[[:space:]]*applinks:pipebuyer\.com[[:space:]]*$' <<< "$profile_associated_domains" ||
+               ! grep -Eq '^[[:space:]]*applinks:www\.pipebuyer\.com[[:space:]]*$' <<< "$profile_associated_domains"; then
+              echo "Provisioning profile must authorize Associated Domains with * or both Pipe Buyer domains." >&2
+              exit 1
+            fi
           fi
           export_team="$(/usr/libexec/PlistBuddy -c 'Print :teamID' "$export_options_path")"
           export_style="$(/usr/libexec/PlistBuddy -c 'Print :signingStyle' "$export_options_path")"

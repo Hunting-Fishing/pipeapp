@@ -14,6 +14,7 @@ import '../core/design/pipe_buyer_modern_cards.dart';
 import 'marketplace_messages_page.dart';
 import 'marketplace_auth_action_page.dart';
 import 'marketplace_auth_page.dart';
+import 'marketplace_mfa.dart';
 import 'marketplace_policy_center.dart';
 import 'marketplace_admin_access.dart';
 import 'marketplace_account_security_page.dart';
@@ -4012,6 +4013,15 @@ class _AccountSettingsState extends State<_AccountSettings> {
           }
           await revokeAppleAuthorizationForAccountDeletion(
             requiredByServer: true,
+            resolveSecondFactor: (exception) {
+              if (!mounted) {
+                throw StateError('The verification screen was closed.');
+              }
+              return resolveFirebaseMultiFactorSignIn(
+                context: context,
+                exception: exception,
+              );
+            },
           );
           appleRevocationCompleted = true;
         }
