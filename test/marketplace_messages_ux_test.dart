@@ -158,6 +158,28 @@ void main() {
     expect(wideBubble.constraints?.maxWidth, 520);
   });
 
+  test('retrying the conversation timeline replaces the failed subscription',
+      () {
+    final source = File(
+      'lib/marketplace/marketplace_messages_page.dart',
+    ).readAsStringSync();
+    final timeline = source.substring(
+      source.indexOf('class _MarketplaceMessageTimelineState'),
+      source.indexOf('class MarketplaceChatPage'),
+    );
+
+    expect(timeline, contains('onRetry: () => setState(_listenToMessages)'));
+    expect(
+      timeline,
+      contains(
+          '_messagesStream = _messageQuery.limit(_messageLimit).snapshots()'),
+    );
+    expect(
+      timeline,
+      contains('snapshot.connectionState != ConnectionState.waiting'),
+    );
+  });
+
   test('messaging history and composer retain bounded safety guards', () {
     expect(maximumActivityHistoryLimit, 500);
 

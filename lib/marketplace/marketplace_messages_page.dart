@@ -2895,7 +2895,11 @@ class _MarketplaceMessageTimelineState
         .doc(widget.conversationId)
         .collection('messages')
         .orderBy('createdAt', descending: true);
-    _messagesStream = _messageQuery.limit(defaultActivityFeedLimit).snapshots();
+    _listenToMessages();
+  }
+
+  void _listenToMessages() {
+    _messagesStream = _messageQuery.limit(_messageLimit).snapshots();
   }
 
   void _loadEarlier() {
@@ -2905,7 +2909,7 @@ class _MarketplaceMessageTimelineState
         .toInt();
     setState(() {
       _messageLimit = nextLimit;
-      _messagesStream = _messageQuery.limit(_messageLimit).snapshots();
+      _listenToMessages();
     });
   }
 
@@ -2914,11 +2918,12 @@ class _MarketplaceMessageTimelineState
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: _messagesStream,
       builder: (context, snapshot) {
-        if (snapshot.hasError) {
+        if (snapshot.hasError &&
+            snapshot.connectionState != ConnectionState.waiting) {
           return MarketplaceDataStateView.failure(
             error: snapshot.error,
             resource: 'Conversation messages',
-            onRetry: () => setState(() {}),
+            onRetry: () => setState(_listenToMessages),
             compact: true,
           );
         }
