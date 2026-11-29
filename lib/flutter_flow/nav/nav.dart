@@ -200,11 +200,15 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
           name: MarketplaceDeepLinks.conversationRouteName,
           path: '/conversations/:conversationId',
           requireAuth: true,
-          builder: (context, params) => MarketplaceConversationRoutePage(
-            conversationId:
+          builder: (context, params) {
+            final conversationId =
                 params.getParam<String>('conversationId', ParamType.string) ??
-                    '',
-          ),
+                    '';
+            return MarketplaceConversationRoutePage(
+              key: ValueKey(conversationId),
+              conversationId: conversationId,
+            );
+          },
         ),
         FFRoute(
           name: MarketplaceDeepLinks.dispatchJobRouteName,
