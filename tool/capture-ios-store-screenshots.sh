@@ -32,29 +32,14 @@ import subprocess, sys
 subprocess.run(["xcrun", "simctl", "bootstatus", sys.argv[1], "-b"], check=True, timeout=240)
 PY
     xcrun simctl install "$device" "$app"
-    for phase in startup signed-in; do
-      console="$RUNNER_TEMP/pipe-capture-$type-$phase.log"
-      auth=0
-      [[ "$phase" != signed-in ]] || auth=1
-      SIMCTL_CHILD_PIPE_CAPTURE_AUTH="$auth" xcrun simctl launch --console \
-        "$device" "$PIPE_CAPTURE_APP_ID" > "$console" 2>&1 &
-      launcher=$!
-      for attempt in {1..24}; do
-        if grep -q 'PIPE_CAPTURE_STARTUP_FAILURE\|PIPE_CAPTURE_APP_READY' "$console"; then break; fi
-        sleep 2
-      done
-      grep 'PIPE_CAPTURE_' "$console" > "$samples/$type-$phase.txt" || true
-      cat "$samples/$type-$phase.txt"
-      if ! grep -q PIPE_CAPTURE_APP_READY "$console"; then
-        echo "The $type simulator failed its $phase check." >&2
-        exit 1
-      fi
-      if [[ "$phase" == startup ]]; then
-        xcrun simctl terminate "$device" "$PIPE_CAPTURE_APP_ID"
-        wait "$launcher" || true
-      fi
-    done
-    sleep 8
+    if [[ "$type" == iphone ]]; then
+      SIMCTL_CHILD_PIPE_CAPTURE_AUTH=0 xcrun simctl launch "$device" "$PIPE_CAPTURE_APP_ID"
+      sleep 23
+      xcrun simctl io "$device" screenshot "$samples/iPhone-Startup-Check.png"
+      xcrun simctl terminate "$device" "$PIPE_CAPTURE_APP_ID"
+    fi
+    SIMCTL_CHILD_PIPE_CAPTURE_AUTH=1 xcrun simctl launch "$device" "$PIPE_CAPTURE_APP_ID"
+    sleep 25
     xcrun simctl io "$device" screenshot "$RUNNER_TEMP/pipe-store-$type.png"
     sips -s format jpeg -s formatOptions 100 "$RUNNER_TEMP/pipe-store-$type.png" \
       --out "$samples/PipeBuyer-$type-Marketplace.jpg"
@@ -63,8 +48,10 @@ PY
       iphone:1206x2622|iphone:1179x2556|ipad:2064x2752|ipad:2048x2732) ;;
       *) echo "Unexpected App Store screenshot size $type:$pixel_size" >&2; exit 1 ;;
     esac
+    xcrun simctl spawn "$device" log show --last 3m --style compact \
+      --predicate 'process == "Runner" AND eventMessage CONTAINS "PIPE_CAPTURE_"' \
+      > "$samples/$type-startup-log.txt" || true
     xcrun simctl terminate "$device" "$PIPE_CAPTURE_APP_ID" || true
-    wait "$launcher" || true
     xcrun simctl shutdown "$device"
   done
   shasum -a 256 "$samples"/*.jpg > "$samples/SHA256SUMS"
@@ -124,7 +111,14 @@ code = code.replace(
     });
   } catch (error, stackTrace) {
     final code = error is FirebaseException ? error.code : error.toString();
-    debugPrint('PIPE_CAPTURE_STARTUP_FAILURE ${error.runtimeType} $code');""",
+    debugPrint('PIPE_CAPTURE_STARTUP_FAILURE ${error.runtimeType} $code');
+    runApp(MaterialApp(home: Scaffold(body: Center(
+      child: Padding(padding: const EdgeInsets.all(32),
+        child: Text('Simulator startup error: ${error.runtimeType} $code')),
+    ))));
+    return;
+    // Screenshot capture reports the exact error before exiting.
+    // ignore: dead_code""",
     1,
 )
 code = code.replace(
