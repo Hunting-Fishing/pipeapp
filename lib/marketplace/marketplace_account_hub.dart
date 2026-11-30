@@ -219,6 +219,17 @@ class _MarketplaceAccountHubState extends State<MarketplaceAccountHub>
     super.dispose();
   }
 
+  void _showImmediateDeletionAccepted() {
+    if (!mounted) return;
+    PipeFeedback.show(
+      context,
+      message:
+          'Immediate account deletion is processing. Account access has been disabled.',
+      tone: PipeStatusTone.success,
+    );
+    MarketplaceNavigation.goHome(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_pauseState == null) return _buildTabs(pauseAvailable: false);
@@ -231,6 +242,7 @@ class _MarketplaceAccountHubState extends State<MarketplaceAccountHub>
             adminState: _adminState,
             onRefreshAdmin: () => _checkAdmin(forceRefresh: true),
             onOpenTab: _tabs.animateTo,
+            onImmediateDeletionAccepted: _showImmediateDeletionAccepted,
             pauseAvailable: true,
             isPaused: true,
           );
@@ -338,6 +350,7 @@ class _MarketplaceAccountHubState extends State<MarketplaceAccountHub>
                 adminState: _adminState,
                 onRefreshAdmin: () => _checkAdmin(forceRefresh: true),
                 onOpenTab: _tabs.animateTo,
+                onImmediateDeletionAccepted: _showImmediateDeletionAccepted,
                 pauseAvailable: pauseAvailable,
               ),
               if (_isAdminUser)
@@ -3835,6 +3848,7 @@ class _AccountSettings extends StatefulWidget {
     required this.adminState,
     required this.onRefreshAdmin,
     required this.onOpenTab,
+    required this.onImmediateDeletionAccepted,
     required this.pauseAvailable,
     this.isPaused = false,
   });
@@ -3842,6 +3856,7 @@ class _AccountSettings extends StatefulWidget {
   final MarketplaceAdministratorState adminState;
   final Future<void> Function() onRefreshAdmin;
   final ValueChanged<int> onOpenTab;
+  final VoidCallback onImmediateDeletionAccepted;
   final bool pauseAvailable;
   final bool isPaused;
 
@@ -3985,6 +4000,7 @@ class _AccountSettingsState extends State<_AccountSettings> {
   Future<void> _requestDeletion() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
+    final onImmediateDeletionAccepted = widget.onImmediateDeletionAccepted;
     final usesApple = userUsesAppleProvider(user);
     var selectedMode = 'immediate';
     var confirmation = '';
@@ -4138,14 +4154,7 @@ class _AccountSettingsState extends State<_AccountSettings> {
         } catch (error) {
           debugPrint('Local sign-out after accepted deletion failed: $error');
         }
-        if (!mounted) return;
-        PipeFeedback.show(
-          context,
-          message:
-              'Immediate account deletion is processing. Account access has been disabled.',
-          tone: PipeStatusTone.success,
-        );
-        MarketplaceNavigation.goHome(context);
+        onImmediateDeletionAccepted();
       } else {
         _notice('Account deletion is scheduled for ${result['deleteAt']}.');
       }
