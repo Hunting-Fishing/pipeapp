@@ -27,7 +27,7 @@ enforcement state are retained in the exact release manifest.
 
 - Firebase project: `flutter-flow-pipe`
 - Web Firebase app ID: `1:426221783223:web:179633eb8c8378e6e26532`
-- Android application ID: `Pipe.Buyerapp`
+- Android application ID for Google Play: `com.pipebuyer.app`
 - Apple bundle ID: `Pipe.Buyerapp`
 
 Confirm these identifiers in Firebase Console before registration. Correct any

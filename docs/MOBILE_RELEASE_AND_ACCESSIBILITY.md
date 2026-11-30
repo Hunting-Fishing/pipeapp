@@ -9,11 +9,9 @@ The user-facing product name is **Pipe Buyer** on Android, iOS, web, Windows,
 Linux, and macOS. Public metadata must not contain the FlutterFlow template name
 or the former `PipeApp` display name.
 
-The existing Android application ID and Apple bundle ID remain
-`Pipe.Buyerapp`. They match the currently installed Firebase registrations and
-must not be changed as an incidental source edit. A future identifier migration
-requires coordinated Firebase, App Store, Play Console, deep-link, signing, and
-upgrade-path approval.
+The Google Play application ID is `com.pipebuyer.app`. Android staging and
+the Apple bundle ID use `Pipe.Buyerapp`. Each platform uses its associated
+Firebase registration.
 
 ### Release artwork
 
@@ -293,7 +291,7 @@ privacy review, and the complete physical-device/browser matrix described in
 `docs/PHASE_1_RELEASE_ACCEPTANCE.md`.
 
 The validator binds every candidate and test run to the full release SHA,
-requires the approved `Pipe.Buyerapp` application identifier, and rejects an
+requires the approved application identifier for each platform, and rejects an
 unsigned candidate, missing AAB/IPA, insecure or placeholder public URL,
 incomplete target/scenario set, stale SHA, or missing evidence. Actual artifacts
 are hashed in one-megabyte chunks and canonical-path checks keep directory links

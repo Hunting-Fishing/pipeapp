@@ -3,7 +3,8 @@
 Status: production release procedure  
 Firebase production project: `flutter-flow-pipe`  
 Web domain: `https://www.pipebuyer.com`  
-Android application ID: `Pipe.Buyerapp`  
+Android application ID for Google Play: `com.pipebuyer.app`
+
 Apple bundle ID: `Pipe.Buyerapp`
 
 ## Release boundary
@@ -104,7 +105,7 @@ Complete these checks in project `flutter-flow-pipe`:
 
 Register every production app before enforcement:
 
-- Android: Play Integrity for `Pipe.Buyerapp`
+- Android: Play Integrity for `com.pipebuyer.app`
 - Apple: App Attest or DeviceCheck for `Pipe.Buyerapp`
 - Web: the approved Firebase web App Check provider and production site key
 
@@ -174,7 +175,7 @@ Retain the `firebase-release-evidence-*` artifact and the workflow URL.
 
 ## 7. Android publication
 
-- Create or verify the Google Play application for package `Pipe.Buyerapp`.
+- Create or verify the Google Play application for package `com.pipebuyer.app`.
 - Enroll in Play App Signing.
 - Keep the upload key separate from the Google-managed app-signing key.
 - Add the Play app-signing SHA-1 and SHA-256 certificate fingerprints to the

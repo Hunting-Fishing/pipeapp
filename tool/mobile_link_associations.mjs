@@ -3,7 +3,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 
 export const APPLE_APPLICATION_ID = "4L3S6Y2KGQ.Pipe.Buyerapp";
-export const ANDROID_PACKAGE_NAME = "Pipe.Buyerapp";
+export const ANDROID_PACKAGE_NAME = "com.pipebuyer.app";
 
 const APPLE_COMPONENTS = Object.freeze([
   {

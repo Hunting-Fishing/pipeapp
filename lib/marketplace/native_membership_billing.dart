@@ -447,7 +447,7 @@ class _NativeMembershipPlanButtonState
     final uri = switch (platform) {
       'ios' => Uri.parse('https://apps.apple.com/account/subscriptions'),
       'android' => Uri.parse(
-          'https://play.google.com/store/account/subscriptions?package=Pipe.Buyerapp'),
+          'https://play.google.com/store/account/subscriptions?package=com.pipebuyer.app'),
       _ => null,
     };
     if (uri == null) return;

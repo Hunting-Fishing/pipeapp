@@ -119,7 +119,7 @@ class _MembershipPlanManagementButtonState
     final uri = provider == 'app_store'
         ? Uri.parse('https://apps.apple.com/account/subscriptions')
         : Uri.parse(
-            'https://play.google.com/store/account/subscriptions?package=Pipe.Buyerapp',
+            'https://play.google.com/store/account/subscriptions?package=com.pipebuyer.app',
           );
     setState(() => _busy = true);
     try {

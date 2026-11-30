@@ -62,7 +62,7 @@ function fixture() {
       id,
       status: "passed",
       platform: isAndroid ? "android" : "ios",
-      applicationId: "Pipe.Buyerapp",
+      applicationId: isAndroid ? "com.pipebuyer.app" : "Pipe.Buyerapp",
       builtFromSha: releaseSha,
       versionName: "1.0.0",
       buildNumber: "1",

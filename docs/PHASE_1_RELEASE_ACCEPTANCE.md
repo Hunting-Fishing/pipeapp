@@ -66,7 +66,7 @@ staging dispatches reject that combination. The Android artifact is always
 retained for a separate controlled Play Console upload.
 
 Copy the exact Android AAB and exported Apple IPA into the private evidence
-directory. Each record must name the current `Pipe.Buyerapp` identifier, exact
+directory. Each record must name its platform’s approved application identifier, exact
 release SHA, semantic version, positive store build number, and retained
 signature/store-validation output. A debug APK, unsigned archive, simulator
 build, or declaration without the actual artifact cannot pass.

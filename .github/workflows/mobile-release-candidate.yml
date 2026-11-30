@@ -27,6 +27,11 @@ on:
         required: true
         default: false
         type: boolean
+      android_only:
+        description: Build and retain only the Android candidate
+        required: false
+        default: false
+        type: boolean
       upload_ios:
         description: Explicitly upload the signed production IPA to App Store Connect
         required: true
@@ -64,6 +69,7 @@ jobs:
           BUILD_NUMBER: ${{ inputs.build_number }}
           TARGET_ENVIRONMENT: ${{ inputs.target_environment }}
           UPLOAD_IOS: ${{ inputs.upload_ios }}
+          ANDROID_ONLY: ${{ inputs.android_only }}
         run: |
           set -euo pipefail
           [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
@@ -101,6 +107,10 @@ jobs:
             echo "Release source is not clean." >&2
             exit 1
           }
+          if [[ "$UPLOAD_IOS" == "true" && "$ANDROID_ONLY" == "true" ]]; then
+            echo "upload_ios is incompatible with an Android-only build." >&2
+            exit 1
+          fi
           if [[ "$UPLOAD_IOS" == "true" && "$TARGET_ENVIRONMENT" != "production" ]]; then
             echo "upload_ios may be enabled only for the production environment." >&2
             exit 1
@@ -330,13 +340,29 @@ jobs:
           sha256sum "$candidate" > "$candidate.sha256"
 
 
-          CANDIDATE_PATH="$candidate" node <<'NODE'
+          application_id=com.pipebuyer.app
+          if [[ "$PIPE_ENV" == "staging" ]]; then
+            application_id=Pipe.Buyerapp
+          fi
+          bundletool="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          curl --fail --silent --show-error --location \
+            'https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar' \
+            --output "$bundletool"
+          printf '%s  %s\n' 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29' "$bundletool" \
+            | sha256sum --check --status
+          bundle_application_id="$(java -jar "$bundletool" dump manifest \
+            --bundle="$candidate" --xpath=/manifest/@package)"
+          if [[ "$bundle_application_id" != "$application_id" ]]; then
+            echo "The Android manifest package does not match the expected $application_id." >&2
+            exit 1
+          fi
+          CANDIDATE_PATH="$candidate" ANDROID_APPLICATION_ID="$bundle_application_id" node <<'NODE'
           const fs = require('node:fs');
           const metadata = {
             schemaVersion: 1,
             candidateId: 'android-aab',
             platform: 'android',
-            applicationId: 'Pipe.Buyerapp',
+            applicationId: process.env.ANDROID_APPLICATION_ID,
             environment: process.env.PIPE_ENV,
             builtFromSha: process.env.PIPE_RELEASE_SHA,
             versionName: process.env.BUILD_NAME,
@@ -357,7 +383,7 @@ jobs:
             echo ""
             echo "- Commit: \`$PIPE_RELEASE_SHA\`"
             echo "- Version: \`$BUILD_NAME+$BUILD_NUMBER\`"
-            echo "- Application ID: \`Pipe.Buyerapp\`"
+            echo "- Application ID: \`$bundle_application_id\`"
             echo "- Signature: strict jarsigner verification passed"
             echo "- Upload certificate: exact protected-key match ($candidate_certificate_sha256)"
             echo "- Store validation: not performed by this workflow"
@@ -386,6 +412,7 @@ jobs:
 
   ios:
     name: Build signed Apple IPA
+    if: ${{ !inputs.android_only }}
     needs: preflight
     runs-on: macos-26
     timeout-minutes: 45

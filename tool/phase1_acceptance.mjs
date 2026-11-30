@@ -263,8 +263,16 @@ function validateMobileReleaseEvidence({evidence, evidenceRoot, findings,
       findings,
   );
   const candidateRequirements = {
-    "android-aab": {platform: "android", extension: ".aab"},
-    "ios-ipa": {platform: "ios", extension: ".ipa"},
+    "android-aab": {
+      platform: "android",
+      applicationId: "com.pipebuyer.app",
+      extension: ".aab",
+    },
+    "ios-ipa": {
+      platform: "ios",
+      applicationId: "Pipe.Buyerapp",
+      extension: ".ipa",
+    },
   };
   for (const id of releaseCandidateIds) {
     const candidate = candidates.get(id);
@@ -276,7 +284,7 @@ function validateMobileReleaseEvidence({evidence, evidenceRoot, findings,
     if (candidate.platform !== requirement.platform) {
       findings.push(`Release candidate ${id} has the wrong platform.`);
     }
-    if (candidate.applicationId !== "Pipe.Buyerapp") {
+    if (candidate.applicationId !== requirement.applicationId) {
       findings.push(`Release candidate ${id} has an unapproved application id.`);
     }
     if (candidate.builtFromSha !== releaseSha) {
