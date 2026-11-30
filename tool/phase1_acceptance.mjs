@@ -100,6 +100,10 @@ export const webScenarioIds = Object.freeze([
 
 const blockingSeverities = new Set(["p0", "critical", "high"]);
 const allowedEnvironments = new Set(["staging", "production"]);
+export const androidReleaseApplicationIds = Object.freeze({
+  staging: "Pipe.Buyerapp",
+  production: "com.pipebuyer.app",
+});
 
 function hashFile(resolved) {
   const digest = createHash("sha256");
@@ -248,7 +252,7 @@ function validateNamedReview(record, label, findings) {
 }
 
 function validateMobileReleaseEvidence({evidence, evidenceRoot, findings,
-  artifacts, releaseSha}) {
+  artifacts, releaseSha, environment}) {
   const mobile = evidence?.mobileRelease;
   if (!mobile || typeof mobile !== "object") {
     findings.push("mobileRelease evidence is required.");
@@ -263,8 +267,16 @@ function validateMobileReleaseEvidence({evidence, evidenceRoot, findings,
       findings,
   );
   const candidateRequirements = {
-    "android-aab": {platform: "android", extension: ".aab"},
-    "ios-ipa": {platform: "ios", extension: ".ipa"},
+    "android-aab": {
+      platform: "android",
+      applicationId: androidReleaseApplicationIds[environment],
+      extension: ".aab",
+    },
+    "ios-ipa": {
+      platform: "ios",
+      applicationId: "Pipe.Buyerapp",
+      extension: ".ipa",
+    },
   };
   for (const id of releaseCandidateIds) {
     const candidate = candidates.get(id);
@@ -276,7 +288,7 @@ function validateMobileReleaseEvidence({evidence, evidenceRoot, findings,
     if (candidate.platform !== requirement.platform) {
       findings.push(`Release candidate ${id} has the wrong platform.`);
     }
-    if (candidate.applicationId !== "Pipe.Buyerapp") {
+    if (candidate.applicationId !== requirement.applicationId) {
       findings.push(`Release candidate ${id} has an unapproved application id.`);
     }
     if (candidate.builtFromSha !== releaseSha) {
@@ -547,6 +559,7 @@ export function evaluateAcceptanceEvidence({
     findings,
     artifacts,
     releaseSha,
+    environment,
   });
 
   const uniqueArtifacts = [...new Map(

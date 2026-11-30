@@ -31,7 +31,7 @@ test("native membership catalog maps only approved store products", () => {
       "vip_monthly");
   assert.equal(nativeMembershipProduct("unknown"), null);
   assert.equal(APPLE_BUNDLE_ID, "Pipe.Buyerapp");
-  assert.equal(GOOGLE_PACKAGE_NAME, "Pipe.Buyerapp");
+  assert.equal(GOOGLE_PACKAGE_NAME, "com.pipebuyer.app");
   assert.equal(normalizeNativePlatform("IOS"), "ios");
   assert.equal(normalizeNativePlatform("android"), "android");
   assert.equal(normalizeNativePlatform("web"), "");

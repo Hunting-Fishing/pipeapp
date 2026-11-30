@@ -1,7 +1,7 @@
 "use strict";
 
 const APPLE_BUNDLE_ID = "Pipe.Buyerapp";
-const GOOGLE_PACKAGE_NAME = "Pipe.Buyerapp";
+const GOOGLE_PACKAGE_NAME = "com.pipebuyer.app";
 
 const NATIVE_MEMBERSHIP_PRODUCTS = Object.freeze({
   pipebuyer_dispatch_monthly: Object.freeze({

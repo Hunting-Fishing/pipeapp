@@ -38,6 +38,10 @@ test("prepares a pending bundle bound to one controlled release", () => {
   });
   const evidence = JSON.parse(readFileSync(result.evidenceFile));
   assert.equal(evidence.environment, "staging");
+  assert.equal(
+      evidence.mobileRelease.releaseCandidates.find(({id}) => id === "android-aab").applicationId,
+      "Pipe.Buyerapp",
+  );
   assert.equal(evidence.releaseSha, "a".repeat(40));
   assert.ok(evidence.journeys.every((item) => item.status === "pending"));
   assert.ok(evidence.signoffs.every((item) => item.status === "pending"));
@@ -92,6 +96,11 @@ test("never overwrites an existing acceptance bundle", () => {
   preparePhase1AcceptanceBundle(input);
   const evidencePath = path.join(outputRoot, "phase1-acceptance.json");
   const original = readFileSync(evidencePath, "utf8");
+  assert.equal(
+      JSON.parse(original).mobileRelease.releaseCandidates.find(({id}) =>
+        id === "android-aab").applicationId,
+      "com.pipebuyer.app",
+  );
   assert.throws(() => preparePhase1AcceptanceBundle(input), /refusing to overwrite/u);
   writeFileSync(path.join(outputRoot, "unrelated.txt"), "retained");
   assert.equal(readFileSync(evidencePath, "utf8"), original);

@@ -40,9 +40,12 @@ def releaseStoreFile = releaseSigningConfigured
     : null
 releaseSigningConfigured = releaseSigningConfigured && releaseStoreFile.exists()
 
+// Existing staging builds use the legacy Android/Firebase registration.
+def stagingBuild = providers.gradleProperty('dart-defines').getOrElse('').split(',').any { define ->
+    new String(define.decodeBase64(), 'UTF-8').trim() == 'PIPE_ENV=staging'
+}
+
 android {
-    // This identifier already matches the installed Firebase registrations.
-    // Store enrollment must approve any future identifier migration first.
     namespace = "Pipe.Buyerapp"
     compileSdk = 36
     ndkVersion = "28.2.13676358"
@@ -67,7 +70,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "Pipe.Buyerapp"
+        applicationId = stagingBuild ? "Pipe.Buyerapp" : "com.pipebuyer.app"
         minSdk = flutter.minSdkVersion
         targetSdk = 36
         versionCode = flutterVersionCode.toInteger()

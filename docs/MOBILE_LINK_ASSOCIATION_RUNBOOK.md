@@ -6,7 +6,7 @@ release gates.
 
 ## Approved identities and domains
 
-- Android application ID: `Pipe.Buyerapp`
+- Android application ID for Google Play: `com.pipebuyer.app`
 - Apple application identifier: `4L3S6Y2KGQ.Pipe.Buyerapp`
 - Domains: `pipebuyer.com` and `www.pipebuyer.com`
 
@@ -122,9 +122,9 @@ Then test the signed store candidate, not a debug build.
 Android examples:
 
 ```text
-adb shell pm set-app-links --package Pipe.Buyerapp 0 all
-adb shell pm verify-app-links --re-verify Pipe.Buyerapp
-adb shell pm get-app-links Pipe.Buyerapp
+adb shell pm set-app-links --package com.pipebuyer.app 0 all
+adb shell pm verify-app-links --re-verify com.pipebuyer.app
+adb shell pm get-app-links com.pipebuyer.app
 adb shell am start -W -a android.intent.action.VIEW -d https://www.pipebuyer.com/listings/RELEASE_TEST_ID
 ```
 

@@ -23,7 +23,7 @@ import {
   webScenarioIds,
 } from "./phase1_acceptance.mjs";
 
-function fixture() {
+function fixture(environment = "staging") {
   const root = mkdtempSync(path.join(os.tmpdir(), "pipe-acceptance-"));
   mkdirSync(path.join(root, "journeys"));
   mkdirSync(path.join(root, "recovery"));
@@ -62,7 +62,8 @@ function fixture() {
       id,
       status: "passed",
       platform: isAndroid ? "android" : "ios",
-      applicationId: "Pipe.Buyerapp",
+      applicationId: isAndroid && environment === "production"
+        ? "com.pipebuyer.app" : "Pipe.Buyerapp",
       builtFromSha: releaseSha,
       versionName: "1.0.0",
       buildNumber: "1",
@@ -134,11 +135,11 @@ function fixture() {
   return {
     root,
     releaseManifest: {
-      release: {environment: "staging", commitSha: releaseSha},
+      release: {environment, commitSha: releaseSha},
     },
     evidence: {
       schemaVersion: 2,
-      environment: "staging",
+      environment,
       releaseSha,
       executedAt: "2026-07-27T12:00:00.000Z",
       journeys,
@@ -188,6 +189,22 @@ test("complete evidence for one release SHA is accepted", () => {
         privacyReviewIds.length + deviceTargetIds.length,
   );
   assert.match(result.evidenceArtifacts[0].sha256, /^[0-9a-f]{64}$/u);
+});
+
+test("Android evidence must match the release environment", () => {
+  const data = fixture("production");
+  const evaluate = () => evaluateAcceptanceEvidence({
+    releaseManifest: data.releaseManifest,
+    evidence: data.evidence,
+    evidenceRoot: data.root,
+  });
+  assert.equal(evaluate().ready, true);
+  const android = data.evidence.mobileRelease.releaseCandidates.find(({id}) =>
+    id === "android-aab");
+  android.applicationId = "Pipe.Buyerapp";
+  assert.ok(evaluate().findings.includes(
+      "Release candidate android-aab has an unapproved application id.",
+  ));
 });
 
 test("unsigned artifacts, insecure policy URLs, and missing devices fail closed", () => {

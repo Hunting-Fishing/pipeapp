@@ -110,8 +110,15 @@ void main() {
         "'jarsigner-strict-and-upload-certificate-match'",
       ),
     );
-    expect(workflow, contains("applicationId: 'Pipe.Buyerapp'"));
+    expect(androidBuildStep, contains('application_id=com.pipebuyer.app'));
+    expect(androidBuildStep, contains('application_id=Pipe.Buyerapp'));
+    expect(androidBuildStep, contains('--xpath=/manifest/@package'));
+    expect(
+      androidBuildStep,
+      contains('applicationId: process.env.ANDROID_APPLICATION_ID'),
+    );
     expect(workflow, contains("candidateId: 'android-aab'"));
+    expect(workflow, contains('if: \${{ !inputs.android_only }}'));
     expect(
       workflow.indexOf('jarsigner -verify -strict'),
       lessThan(workflow.indexOf("signatureVerified: true")),

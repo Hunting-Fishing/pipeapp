@@ -66,9 +66,10 @@ staging dispatches reject that combination. The Android artifact is always
 retained for a separate controlled Play Console upload.
 
 Copy the exact Android AAB and exported Apple IPA into the private evidence
-directory. Each record must name the current `Pipe.Buyerapp` identifier, exact
-release SHA, semantic version, positive store build number, and retained
-signature/store-validation output. A debug APK, unsigned archive, simulator
+directory. The approved Android application ID is `com.pipebuyer.app` for
+production and `Pipe.Buyerapp` for staging. The Apple bundle ID is
+`Pipe.Buyerapp` in both environments. Each record must include the exact release
+SHA, semantic version, positive build number, and signature/store validation. A debug APK, unsigned archive, simulator
 build, or declaration without the actual artifact cannot pass.
 
 ### Store and privacy review
