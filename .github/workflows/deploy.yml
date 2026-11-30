@@ -351,7 +351,17 @@ jobs:
           targets() {
             node -p "require('./build/account-deletion-rollout.json').$1.join(',')"
           }
-          deploy "$(targets protect),firestore:rules,storage"
+          deploy "firestore:rules,storage"
+          deploy "$(targets agent)"
+          mapfile -t callable_targets < <(node -p "require('./build/account-deletion-rollout.json').protect.join('\n')")
+          if (( ${#callable_targets[@]} == 0 )); then
+            echo "::error::No marketplace protection targets were generated."
+            exit 1
+          fi
+          for (( offset=0; offset < ${#callable_targets[@]}; offset+=20 )); do
+            batch=("${callable_targets[@]:offset:20}")
+            deploy "$(IFS=,; echo "${batch[*]}")"
+          done
           deploy "$(targets finalize)"
           deploy "$(targets entry)"
           firebase functions:list --project "$PIPE_FIREBASE_PROJECT_ID" --token "$FIREBASE_TOKEN" --json > build/deployed-functions.json

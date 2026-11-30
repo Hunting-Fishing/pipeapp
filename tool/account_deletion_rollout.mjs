@@ -44,14 +44,20 @@ for (const endpoint of protectedCallables) {
 }
 
 const plan = {
+  agent: protectedCallables.filter(({ codebase }) => codebase === 'functions')
+    .map(({ codebase, id }) => target(codebase, id)).sort(),
   protect: [
-    ...protectedCallables.filter(({ id }) => !entryNames.includes(id))
+    ...protectedCallables.filter(({ codebase, id }) =>
+      codebase === 'marketplace' && !entryNames.includes(id))
       .map(({ codebase, id }) => target(codebase, id)),
     ...projectionNames.map((name) => target('marketplace', name)),
   ].sort(),
   finalize: workerNames.map((name) => target('marketplace', name)),
   entry: entryNames.map((name) => target('marketplace', name)),
 };
+if (plan.agent.length === 0 || plan.protect.length === 0) {
+  throw new Error('Both protected Functions codebases must be present before opening account deletion.');
+}
 
 if (process.argv[3]) {
   const deployed = new Map(readInventory(process.argv[3])
