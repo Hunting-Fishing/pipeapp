@@ -16,6 +16,7 @@ concurrency:
 jobs:
   android-release-compile:
     name: Compile Android release bundle with disposable signing
+    if: github.ref_name != 'codex/ios-store-screenshot-capture'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -109,6 +110,7 @@ jobs:
 
   ios-release-compile:
     name: Compile unsigned Apple release application
+    if: github.ref_name != 'codex/ios-store-screenshot-capture'
     runs-on: macos-26
     timeout-minutes: 45
 
@@ -171,3 +173,32 @@ jobs:
             echo '- The release Runner application compiled with the current App Store SDK baseline.'
             echo '- This job does not sign, export, retain, upload, or validate an IPA.'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  capture-store-screenshots:
+    name: Capture Pipe Buyer on iPhone and iPad
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'codex/ios-store-screenshot-capture'
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7.0.0
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: 3.44.6
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v6.4.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-java@v5.6.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build the simulator app and capture both device sizes
+        shell: bash
+        run: bash tool/capture-ios-store-screenshots.sh
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: pipe-buyer-ios-store-screenshots
+          path: build/ios-store-screenshots/
+          if-no-files-found: error
+          retention-days: 7
