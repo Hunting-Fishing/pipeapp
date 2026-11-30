@@ -256,16 +256,21 @@ exports.revokeAccountSessions = onCall(
   protectedCallableOptions,
   accountPrivacyCommands.revokeAccountSessions,
 );
+const accountDeletionCallableOptions = {
+  ...protectedCallableOptions,
+  enforceAppCheck: process.env.FUNCTIONS_EMULATOR === "true" ?
+    protectedCallableOptions.enforceAppCheck : true,
+};
 exports.requestAccountDeletion = onCall(
-  protectedCallableOptions,
+  accountDeletionCallableOptions,
   accountPrivacyCommands.requestAccountDeletion,
 );
 exports.checkAccountDeletionReadiness = onCall(
-  protectedCallableOptions,
+  accountDeletionCallableOptions,
   accountPrivacyCommands.checkAccountDeletionReadiness,
 );
 exports.cancelAccountDeletion = onCall(
-  protectedCallableOptions,
+  accountDeletionCallableOptions,
   accountPrivacyCommands.cancelAccountDeletion,
 );
 exports.cleanupExpiredSecurityRateLimits = onSchedule(

@@ -23,6 +23,14 @@ on:
           - disabled
           - observe
           - enforce
+      deployment_scope:
+        description: Publish the full release or only account deletion protections
+        required: true
+        default: full
+        type: choice
+        options:
+          - full
+          - account-deletion
 
 permissions:
   contents: read
@@ -54,6 +62,7 @@ jobs:
       PIPE_FIREBASE_WEB_PUSH_VAPID_KEY: ${{ vars.PIPE_FIREBASE_WEB_PUSH_VAPID_KEY }}
       PIPE_ANDROID_APP_SIGNING_SHA256: ${{ vars.PIPE_ANDROID_APP_SIGNING_SHA256 }}
       PIPE_APP_CHECK_MODE: ${{ inputs.app_check_mode }}
+      PIPE_DEPLOYMENT_SCOPE: ${{ inputs.deployment_scope }}
       PIPE_APP_CHECK_REQUIRED: ${{ inputs.app_check_mode == 'disabled' && 'false' || 'true' }}
       PIPE_REMOTE_DIAGNOSTICS_ENABLED: "true"
       PIPE_ENFORCE_APP_CHECK: ${{ inputs.app_check_mode == 'enforce' && 'true' || 'false' }}
@@ -97,6 +106,16 @@ jobs:
               exit 1
               ;;
           esac
+          case "$PIPE_DEPLOYMENT_SCOPE" in
+            full) ;;
+            account-deletion)
+              if [[ "$PIPE_APP_CHECK_MODE" != "enforce" ]]; then
+                echo "::error::The account deletion rollout requires App Check."
+                exit 1
+              fi
+              ;;
+            *) exit 1 ;;
+          esac
           if [[ "$PIPE_APP_CHECK_MODE" != "disabled" && -z "$PIPE_APP_CHECK_WEB_RECAPTCHA_KEY" ]]; then
             echo "::error::PIPE_APP_CHECK_WEB_RECAPTCHA_KEY is required in observe and enforce modes."
             exit 1
@@ -105,7 +124,7 @@ jobs:
             echo "::error::Production releases are approved only for flutter-flow-pipe."
             exit 1
           fi
-          if [[ "$PIPE_ENV" == "production" && -z "${PIPE_ANDROID_APP_SIGNING_SHA256:-}" ]]; then
+          if [[ "$PIPE_DEPLOYMENT_SCOPE" == "full" && "$PIPE_ENV" == "production" && -z "${PIPE_ANDROID_APP_SIGNING_SHA256:-}" ]]; then
             echo "::error::PIPE_ANDROID_APP_SIGNING_SHA256 must contain the Play App Signing certificate fingerprint in the protected production Environment."
             exit 1
           fi
@@ -210,6 +229,7 @@ jobs:
           "node firebase/functions/integration/callable_integration.mjs"
 
       - name: Build exact web release
+        if: ${{ inputs.deployment_scope == 'full' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -258,6 +278,7 @@ jobs:
           fi
 
       - name: Confirm web notification worker
+        if: ${{ inputs.deployment_scope == 'full' }}
         run: >
           test -s build/web/firebase-messaging-sw.js
 
@@ -265,13 +286,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          web_requirement=()
+          if [[ "$PIPE_DEPLOYMENT_SCOPE" == "full" ]]; then
+            web_requirement=(--require-web)
+          fi
           node tool/release_manifest.mjs \
             --environment "$PIPE_ENV" \
             --release-sha "$PIPE_RELEASE_SHA" \
             --firebase-project "$PIPE_FIREBASE_PROJECT_ID" \
             --app-check-mode "$PIPE_APP_CHECK_MODE" \
             --output build/release-manifest.json \
-            --require-web
+            "${web_requirement[@]}"
           {
             echo "## Verified release manifest"
             echo ""
@@ -291,6 +316,7 @@ jobs:
           echo "Firebase CI token is present."
 
       - name: Deploy explicitly selected Firebase project
+        if: ${{ inputs.deployment_scope == 'full' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -304,8 +330,33 @@ jobs:
             --force \
             --non-interactive 2>&1 | tee build/firebase-deploy.log
 
+      - name: Deploy account protections before opening deletion
+        if: ${{ inputs.deployment_scope == 'account-deletion' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          firebase functions:list --project "$PIPE_FIREBASE_PROJECT_ID" --token "$FIREBASE_TOKEN" --json > build/predeploy-functions.json
+          node tool/account_deletion_rollout.mjs build/predeploy-functions.json > build/account-deletion-rollout.json
+          deploy() {
+            firebase deploy \
+              --project "$PIPE_FIREBASE_PROJECT_ID" \
+              --token "$FIREBASE_TOKEN" \
+              --config firebase.json \
+              --only "$1" \
+              --message "Account deletion protections $PIPE_RELEASE_SHA workflow $GITHUB_RUN_ID" \
+              --non-interactive 2>&1 | tee -a build/firebase-deploy.log
+          }
+          targets() {
+            node -p "require('./build/account-deletion-rollout.json').$1.join(',')"
+          }
+          deploy "$(targets protect),firestore:rules,storage"
+          deploy "$(targets finalize)"
+          deploy "$(targets entry)"
+          firebase functions:list --project "$PIPE_FIREBASE_PROJECT_ID" --token "$FIREBASE_TOKEN" --json > build/deployed-functions.json
+          node tool/account_deletion_rollout.mjs build/predeploy-functions.json build/deployed-functions.json
+
       - name: Verify production mobile association documents
-        if: ${{ inputs.environment == 'production' }}
+        if: ${{ inputs.environment == 'production' && inputs.deployment_scope == 'full' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -364,6 +415,7 @@ jobs:
           done
 
       - name: Prove deployed Function parity
+        if: ${{ inputs.deployment_scope == 'full' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -408,6 +460,7 @@ jobs:
             echo "- Commit: \`$PIPE_RELEASE_SHA\`"
             echo "- Firebase project: \`$PIPE_FIREBASE_PROJECT_ID\`"
             echo "- App Check mode: \`$PIPE_APP_CHECK_MODE\`"
+            echo "- Deployment scope: \`$PIPE_DEPLOYMENT_SCOPE\`"
             echo "- Workflow run: \`${{ github.run_id }}\`"
             echo "- Result: \`${{ job.status }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -421,6 +474,7 @@ jobs:
             build/release-manifest.json
             build/firebase-deploy.log
             build/deployed-functions.json
+            build/account-deletion-rollout.json
             build/function-parity-marketplace.json
             build/function-parity-agent.json
             build/web/.well-known/assetlinks.json
@@ -430,6 +484,7 @@ jobs:
 
   visual-acceptance:
     name: Visual acceptance ${{ inputs.environment }}
+    if: ${{ inputs.deployment_scope == 'full' }}
     needs: deploy
     runs-on: windows-latest
     timeout-minutes: 10
