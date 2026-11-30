@@ -9,10 +9,13 @@ capture() {
   }
   node <<'JS'
 const assert = require('node:assert/strict');
+const {createRequire} = require('node:module');
+const {resolve} = require('node:path');
 assert.ok(process.env.FIREBASE_AUTH_EMULATOR_HOST);
 assert.match(process.env.GCLOUD_PROJECT, /^demo-/);
-const {initializeApp} = require('./firebase/functions/node_modules/firebase-admin/app');
-const {getAuth} = require('./firebase/functions/node_modules/firebase-admin/auth');
+const functionsRequire = createRequire(resolve('firebase/functions/package.json'));
+const {initializeApp} = functionsRequire('firebase-admin/app');
+const {getAuth} = functionsRequire('firebase-admin/auth');
 initializeApp({projectId: process.env.GCLOUD_PROJECT});
 getAuth().updateUser('visual-buyer', {password: process.env.PIPE_CAPTURE_PASSWORD})
   .catch((error) => { console.error(error.message); process.exitCode = 1; });
@@ -84,6 +87,8 @@ raise SystemExit("No supported 13-inch iPad simulator was found")
 # The simulator uses a demo project and a synthetic buyer in local emulators.
 /usr/libexec/PlistBuddy -c "Set :PROJECT_ID $PIPE_CAPTURE_PROJECT" ios/Runner/GoogleService-Info.plist
 /usr/libexec/PlistBuddy -c "Set :STORAGE_BUCKET $PIPE_CAPTURE_PROJECT.appspot.com" ios/Runner/GoogleService-Info.plist
+/usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' ios/Runner/Info.plist
+/usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' ios/Runner/Info.plist
 python3 - <<'PY'
 from pathlib import Path
 source = Path("lib/main.dart")
