@@ -9,6 +9,7 @@ import {pathToFileURL} from "node:url";
 
 import {
   acceptanceJourneyIds,
+  androidReleaseApplicationIds,
   deviceTargetIds,
   privacyReviewIds,
   recoveryControlIds,
@@ -140,6 +141,9 @@ export function preparePhase1AcceptanceBundle({
   evidence.environment = environment;
   evidence.releaseSha = releaseSha;
   for (const candidate of evidence.mobileRelease.releaseCandidates) {
+    if (candidate.id === "android-aab") {
+      candidate.applicationId = androidReleaseApplicationIds[environment];
+    }
     candidate.builtFromSha = releaseSha;
     candidate.versionName = normalizedVersion;
     candidate.buildNumber = normalizedBuild;
