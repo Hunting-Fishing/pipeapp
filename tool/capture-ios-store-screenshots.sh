@@ -32,8 +32,29 @@ import subprocess, sys
 subprocess.run(["xcrun", "simctl", "bootstatus", sys.argv[1], "-b"], check=True, timeout=240)
 PY
     xcrun simctl install "$device" "$app"
-    xcrun simctl launch "$device" "$PIPE_CAPTURE_APP_ID"
-    sleep 25
+    for phase in startup signed-in; do
+      console="$RUNNER_TEMP/pipe-capture-$type-$phase.log"
+      auth=0
+      [[ "$phase" != signed-in ]] || auth=1
+      SIMCTL_CHILD_PIPE_CAPTURE_AUTH="$auth" xcrun simctl launch --console \
+        "$device" "$PIPE_CAPTURE_APP_ID" > "$console" 2>&1 &
+      launcher=$!
+      for attempt in {1..24}; do
+        if grep -q 'PIPE_CAPTURE_STARTUP_FAILURE\|PIPE_CAPTURE_APP_READY' "$console"; then break; fi
+        sleep 2
+      done
+      grep 'PIPE_CAPTURE_' "$console" > "$samples/$type-$phase.txt" || true
+      cat "$samples/$type-$phase.txt"
+      if ! grep -q PIPE_CAPTURE_APP_READY "$console"; then
+        echo "The $type simulator failed its $phase check." >&2
+        exit 1
+      fi
+      if [[ "$phase" == startup ]]; then
+        xcrun simctl terminate "$device" "$PIPE_CAPTURE_APP_ID"
+        wait "$launcher" || true
+      fi
+    done
+    sleep 8
     xcrun simctl io "$device" screenshot "$RUNNER_TEMP/pipe-store-$type.png"
     sips -s format jpeg -s formatOptions 100 "$RUNNER_TEMP/pipe-store-$type.png" \
       --out "$samples/PipeBuyer-$type-Marketplace.jpg"
@@ -42,6 +63,8 @@ PY
       iphone:1206x2622|iphone:1179x2556|ipad:2064x2752|ipad:2048x2732) ;;
       *) echo "Unexpected App Store screenshot size $type:$pixel_size" >&2; exit 1 ;;
     esac
+    xcrun simctl terminate "$device" "$PIPE_CAPTURE_APP_ID" || true
+    wait "$launcher" || true
     xcrun simctl shutdown "$device"
   done
   shasum -a 256 "$samples"/*.jpg > "$samples/SHA256SUMS"
@@ -86,19 +109,38 @@ raise SystemExit("No supported 13-inch iPad simulator was found")
 /usr/libexec/PlistBuddy -c "Set :STORAGE_BUCKET $PIPE_CAPTURE_PROJECT.appspot.com" ios/Runner/GoogleService-Info.plist
 /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' ios/Runner/Info.plist
 /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' ios/Runner/Info.plist
+/usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true' ios/Runner/Info.plist
 python3 - <<'PY'
 from pathlib import Path
 source = Path("lib/main.dart")
 code = source.read_text()
-assert code.count("  await FlutterFlowTheme.initialize();") == 1
-code = "import 'package:firebase_auth/firebase_auth.dart';\n" + code
+assert code.count("  await appState.initializePersistedState();") == 1
+code = "import 'dart:io';\nimport 'package:firebase_auth/firebase_auth.dart';\n" + code
 code = code.replace(
-    "  await FlutterFlowTheme.initialize();",
-    """  await FirebaseAuth.instance.signInWithEmailAndPassword(
-    email: 'buyer.visual@pipebuyer.test',
-    password: const String.fromEnvironment('PIPE_CAPTURE_PASSWORD'),
-  );
-  await FlutterFlowTheme.initialize();""",
+    "    ));\n  } catch (error, stackTrace) {",
+    """    ));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      debugPrint('PIPE_CAPTURE_APP_READY');
+    });
+  } catch (error, stackTrace) {
+    final code = error is FirebaseException ? error.code : error.toString();
+    debugPrint('PIPE_CAPTURE_STARTUP_FAILURE ${error.runtimeType} $code');""",
+    1,
+)
+code = code.replace(
+    "  await appState.initializePersistedState();",
+    """  await appState.initializePersistedState();
+  if (Platform.environment['PIPE_CAPTURE_AUTH'] == '1') {
+    startupMonitor.startStage(
+      id: 'capture_fixture', label: 'Signing in to the screenshot fixture',
+      progress: .97,
+    );
+    await FirebaseAuth.instance.signInWithEmailAndPassword(
+      email: 'buyer.visual@pipebuyer.test',
+      password: const String.fromEnvironment('PIPE_CAPTURE_PASSWORD'),
+    );
+    debugPrint('PIPE_CAPTURE_FIXTURE_SIGNED_IN');
+  }""",
 )
 source.write_text(code)
 PY
