@@ -3895,11 +3895,11 @@ class _AccountSettingsState extends State<_AccountSettings> {
   }
 
   Future<void> _requestDeletion() async {
-    final controller = TextEditingController();
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
     final usesApple = userUsesAppleProvider(user);
     var selectedMode = 'immediate';
+    var confirmation = '';
     final selected = await showDialog<String>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -3950,7 +3950,7 @@ class _AccountSettingsState extends State<_AccountSettings> {
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  controller: controller,
+                  onChanged: (value) => confirmation = value.trim(),
                   decoration: const InputDecoration(
                     labelText: 'Enter DELETE MY ACCOUNT',
                     border: OutlineInputBorder(),
@@ -3982,8 +3982,6 @@ class _AccountSettingsState extends State<_AccountSettings> {
         ),
       ),
     );
-    final confirmation = controller.text.trim();
-    controller.dispose();
     if (selected == null || !mounted) return;
     setState(() => _deleting = true);
     var appleRevocationCompleted = false;

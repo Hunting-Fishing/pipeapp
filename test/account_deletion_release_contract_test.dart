@@ -108,4 +108,18 @@ void main() {
         supportSection, isNot(contains('configuration.accountDeletionMailto')));
     expect(deletionSection, contains('configuration.accountDeletionMailto'));
   });
+
+  test('closing the deletion dialog lets the text field release its controller',
+      () {
+    final account = source('lib/marketplace/marketplace_account_hub.dart');
+    final start = account.indexOf('Future<void> _requestDeletion()');
+    final end = account.indexOf('Future<void> _cancelDeletion()', start);
+    final request = account.substring(start, end);
+
+    expect(
+        request, contains('onChanged: (value) => confirmation = value.trim()'));
+    expect(request, isNot(contains('TextEditingController')));
+    expect(request, contains("{'confirmation': confirmation}"));
+    expect(request, contains("'confirmation': confirmation,"));
+  });
 }
