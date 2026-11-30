@@ -31,9 +31,6 @@ JS
 import subprocess, sys
 subprocess.run(["xcrun", "simctl", "bootstatus", sys.argv[1], "-b"], check=True, timeout=240)
 PY
-    xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi \
-      --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
-      --batteryState unplugged --batteryLevel 100
     xcrun simctl install "$device" "$app"
     xcrun simctl launch "$device" "$PIPE_CAPTURE_APP_ID"
     sleep 25

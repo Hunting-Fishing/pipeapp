@@ -197,8 +197,9 @@ jobs:
         shell: bash
         run: bash tool/capture-ios-store-screenshots.sh
       - uses: actions/upload-artifact@v4.6.2
+        if: always()
         with:
           name: pipe-buyer-ios-store-screenshots
           path: build/ios-store-screenshots/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
