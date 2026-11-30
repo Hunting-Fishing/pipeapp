@@ -173,14 +173,18 @@ void main() {
     final start = workflow.indexOf('Deploy account protections before opening');
     final end = workflow.indexOf('Verify production mobile association');
     final scope = workflow.substring(start, end);
+    final rules = scope.indexOf('deploy "firestore:rules,storage"');
+    final agent = scope.indexOf(r'deploy "$(targets agent)"');
     final protect =
-        scope.indexOf(r'deploy "$(targets protect),firestore:rules,storage"');
+        scope.indexOf(r'batch=("${callable_targets[@]:offset:20}")');
     final finalize = scope.indexOf(r'deploy "$(targets finalize)"');
     final entry = scope.indexOf(r'deploy "$(targets entry)"');
 
     expect(scope,
         contains(r"if: ${{ inputs.deployment_scope == 'account-deletion' }}"));
-    expect(protect, greaterThan(-1));
+    expect(rules, greaterThan(-1));
+    expect(agent, greaterThan(rules));
+    expect(protect, greaterThan(agent));
     expect(finalize, greaterThan(protect));
     expect(entry, greaterThan(finalize));
     expect(scope, isNot(contains('auth,hosting')));
