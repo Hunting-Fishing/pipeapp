@@ -124,9 +124,11 @@ jobs:
             echo "::error::Production releases are approved only for flutter-flow-pipe."
             exit 1
           fi
-          if [[ "$PIPE_DEPLOYMENT_SCOPE" == "full" && "$PIPE_ENV" == "production" && -z "${PIPE_ANDROID_APP_SIGNING_SHA256:-}" ]]; then
-            echo "::error::PIPE_ANDROID_APP_SIGNING_SHA256 must contain the Play App Signing certificate fingerprint in the protected production Environment."
-            exit 1
+          if [[ "$PIPE_DEPLOYMENT_SCOPE" == "full" ]]; then
+            if [[ "$PIPE_ENV" == "production" && -z "${PIPE_ANDROID_APP_SIGNING_SHA256:-}" ]]; then
+              echo "::error::PIPE_ANDROID_APP_SIGNING_SHA256 must contain the Play App Signing certificate fingerprint in the protected production Environment."
+              exit 1
+            fi
           fi
           if [[ "$PIPE_ENV" == "staging" && "$PIPE_FIREBASE_PROJECT_ID" == "flutter-flow-pipe" ]]; then
             echo "::error::Staging cannot deploy to the production Firebase project."
