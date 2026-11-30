@@ -134,7 +134,10 @@ void main() {
     expect(parityIndex, greaterThan(hostedCheckIndex));
     expect(
       workflow,
-      contains(r"if: ${{ inputs.environment == 'production' }}"),
+      contains(
+        r"if: ${{ inputs.environment == 'production' && "
+        r"inputs.deployment_scope == 'full' }}",
+      ),
     );
     expect(workflow, contains('for host in pipebuyer.com www.pipebuyer.com'));
     expect(workflow, contains('--max-redirs 0'));
@@ -164,6 +167,24 @@ void main() {
     expect(workflow, contains('mobile-390x844.png'));
     expect(workflow, contains('desktop-1440x1000.png'));
     expect(workflow, contains('retention-days: 30'));
+  });
+
+  test('deletion rollout installs protections before opening the routes', () {
+    final start = workflow.indexOf('Deploy account protections before opening');
+    final end = workflow.indexOf('Verify production mobile association');
+    final scope = workflow.substring(start, end);
+    final protect =
+        scope.indexOf(r'deploy "$(targets protect),firestore:rules,storage"');
+    final finalize = scope.indexOf(r'deploy "$(targets finalize)"');
+    final entry = scope.indexOf(r'deploy "$(targets entry)"');
+
+    expect(scope,
+        contains(r"if: ${{ inputs.deployment_scope == 'account-deletion' }}"));
+    expect(protect, greaterThan(-1));
+    expect(finalize, greaterThan(protect));
+    expect(entry, greaterThan(finalize));
+    expect(scope, isNot(contains('auth,hosting')));
+    expect(scope, isNot(contains('--force')));
   });
 
   test('deployment retains exact-release machine-readable evidence', () {

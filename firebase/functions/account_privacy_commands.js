@@ -410,6 +410,21 @@ async function deleteMatching(db, collection, fields, uid) {
   }
 }
 
+async function deleteShopClickEvents(db, uid) {
+  const pageSize = 400;
+  const query = db.collection("shop_click_events")
+      .where("actorUid", "==", uid)
+      .limit(pageSize);
+  let page = await query.get();
+  while (!page.empty) {
+    const batch = db.batch();
+    for (const event of page.docs) batch.delete(event.ref);
+    await batch.commit();
+    if (page.size < pageSize) return;
+    page = await query.get();
+  }
+}
+
 async function anonymizeListings(db, uid, FieldValue) {
   const records = await queryForUser(db, "public_listings", ["sellerUid"], uid);
   for (let offset = 0; offset < records.length; offset += 400) {
@@ -1181,6 +1196,8 @@ function createAccountPrivacyCommands(admin) {
         ),
         deleteMatching(db, "media_upload_authorizations", ["ownerUid"], uid),
         deleteMatching(db, "account_exports", ["ownerUid"], uid),
+        // Product click totals are separate from these account-linked events.
+        deleteShopClickEvents(db, uid),
       ]);
       try {
         await admin.auth().deleteUser(uid);
