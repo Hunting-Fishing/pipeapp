@@ -12,6 +12,13 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    function ownsAccountPrivacy(uid) {
+      return request.auth != null && request.auth.uid == uid &&
+        (signedIn() || get(
+          /databases/$(database)/documents/account_deletion_tombstones/$(uid)
+        ).data.status == 'paused');
+    }
+
     function verifiedEmail() {
       return signedIn() && request.auth.token.email_verified == true;
     }
@@ -444,19 +451,19 @@ service cloud.firestore {
     }
 
     match /account_exports/{exportId} {
-      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow read: if ownsAccountPrivacy(resource.data.ownerUid);
       allow create, update, delete: if false;
 
       match /chunks/{chunkId} {
-        allow read: if signedIn() &&
-          resource.data.ownerUid == request.auth.uid &&
-          get(/databases/$(database)/documents/account_exports/$(exportId)).data.ownerUid == request.auth.uid;
+        allow read: if ownsAccountPrivacy(
+          get(/databases/$(database)/documents/account_exports/$(exportId)).data.ownerUid
+        );
         allow create, update, delete: if false;
       }
     }
 
     match /account_deletion_requests/{uid} {
-      allow read: if owns(uid) || isAdmin();
+      allow read: if ownsAccountPrivacy(uid) || isAdmin();
       allow create, update, delete: if false;
     }
 
@@ -467,6 +474,7 @@ service cloud.firestore {
 
     match /account_deletion_tombstones/{uid} {
       allow read: if isAdmin();
+      allow get: if ownsAccountPrivacy(uid);
       allow create, update, delete: if false;
     }
 
@@ -478,6 +486,11 @@ service cloud.firestore {
 
     match /account_deletion_audits/{auditId} {
       allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /anonymous_usage_totals/{day} {
+      allow read: if isAdmin() && resource.data.expiresAt > request.time;
       allow create, update, delete: if false;
     }
 
@@ -607,6 +620,7 @@ service cloud.firestore {
     match /listing_events/{eventId} {
       allow create: if signedIn() &&
         request.resource.data.actorUid == request.auth.uid &&
+        !('anonymousUsageRecorded' in request.resource.data) &&
         request.resource.data.type in
           ['view', 'share', 'message_start', 'offer'];
       allow read: if isAdmin() ||

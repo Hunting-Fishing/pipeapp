@@ -24,13 +24,14 @@ on:
           - observe
           - enforce
       deployment_scope:
-        description: Publish the full release or only account deletion protections
+        description: Publish the full release or only account protections
         required: true
         default: full
         type: choice
         options:
           - full
           - account-deletion
+          - account-privacy
 
 permissions:
   contents: read
@@ -108,9 +109,9 @@ jobs:
           esac
           case "$PIPE_DEPLOYMENT_SCOPE" in
             full) ;;
-            account-deletion)
+            account-deletion|account-privacy)
               if [[ "$PIPE_APP_CHECK_MODE" != "enforce" ]]; then
-                echo "::error::The account deletion rollout requires App Check."
+                echo "::error::Account protection rollouts require App Check."
                 exit 1
               fi
               ;;
@@ -323,6 +324,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
+          if [[ "$PIPE_ENV" == "production" ]]; then
+            firebase functions:list --project "$PIPE_FIREBASE_PROJECT_ID" --token "$FIREBASE_TOKEN" --json > build/predeploy-functions.json
+            node -e '
+              const inventory = require("./build/predeploy-functions.json");
+              const ready = inventory.status === "success" &&
+                ["pauseAccount", "resumeAccount"].every((id) =>
+                  inventory.result.some((entry) =>
+                    entry.id === id && entry.codebase === "marketplace" && entry.state === "ACTIVE"));
+              if (!ready) {
+                throw new Error("Run the protected account-privacy rollout before the first full deployment of Pause Account.");
+              }
+            '
+          fi
           firebase deploy \
             --project "$PIPE_FIREBASE_PROJECT_ID" \
             --token "$FIREBASE_TOKEN" \
@@ -332,8 +346,8 @@ jobs:
             --force \
             --non-interactive 2>&1 | tee build/firebase-deploy.log
 
-      - name: Deploy account protections before opening deletion
-        if: ${{ inputs.deployment_scope == 'account-deletion' }}
+      - name: Deploy account protections before opening privacy actions
+        if: ${{ inputs.deployment_scope == 'account-deletion' || inputs.deployment_scope == 'account-privacy' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -345,7 +359,7 @@ jobs:
               --token "$FIREBASE_TOKEN" \
               --config firebase.json \
               --only "$1" \
-              --message "Account deletion protections $PIPE_RELEASE_SHA workflow $GITHUB_RUN_ID" \
+              --message "Account protections $PIPE_RELEASE_SHA workflow $GITHUB_RUN_ID" \
               --non-interactive 2>&1 | tee -a build/firebase-deploy.log
           }
           targets() {
@@ -364,6 +378,9 @@ jobs:
           done
           deploy "$(targets finalize)"
           deploy "$(targets entry)"
+          if [[ "$PIPE_DEPLOYMENT_SCOPE" == "account-privacy" ]]; then
+            deploy "$(targets activate)"
+          fi
           firebase functions:list --project "$PIPE_FIREBASE_PROJECT_ID" --token "$FIREBASE_TOKEN" --json > build/deployed-functions.json
           node tool/account_deletion_rollout.mjs build/predeploy-functions.json build/deployed-functions.json
 

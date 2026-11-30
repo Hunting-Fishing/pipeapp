@@ -11,6 +11,7 @@ const {
   requireAuthenticatedIdentity,
 } = require("./account_security");
 const {enforceUserRateLimit} = require("./abuse_rate_limit");
+const {addAnonymousUsageTotal} = require("./anonymous_usage_totals");
 const {createVendorPortalNotifier} = require("./vendor_portal_notifications");
 const {
   AFFILIATE_PLATFORMS_DIRECTORY,
@@ -850,6 +851,7 @@ function createShopStoreCommands(admin, {
 
     const batch = db().batch();
     batch.set(db().collection(SHOP_CLICKS_COLLECTION).doc(), clickPayload);
+    addAnonymousUsageTotal(db(), batch, admin.firestore.FieldValue, "shopOutboundClicks");
     if (productSnap.exists) {
       batch.update(productRef, {
         clickCount: increment(1),

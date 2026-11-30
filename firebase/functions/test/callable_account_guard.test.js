@@ -9,14 +9,14 @@ const {
   requireCallableAccountActive,
 } = require("../callable_account_guard");
 
-function fakeAdmin(tombstoneExists) {
+function fakeAdmin(status) {
   return {
     firestore: () => ({
       collection: (name) => {
         assert.equal(name, "account_deletion_tombstones");
         return {
           doc: (uid) => ({
-            get: async () => ({exists: tombstoneExists, id: uid}),
+            get: async () => ({exists: status !== null, id: uid, data: () => ({status})}),
           }),
         };
       },
@@ -26,10 +26,10 @@ function fakeAdmin(tombstoneExists) {
 
 test("callable guard allows signed-out and active-account requests", async () => {
   await assert.doesNotReject(
-      requireCallableAccountActive(fakeAdmin(false), {}),
+      requireCallableAccountActive(fakeAdmin(null), {}),
   );
   const guarded = guardCallableHandler(
-      fakeAdmin(false),
+      fakeAdmin(null),
       async (request) => ({uid: request.auth.uid}),
   );
   assert.deepEqual(
@@ -40,13 +40,28 @@ test("callable guard allows signed-out and active-account requests", async () =>
 
 test("callable guard rejects cached tokens after deletion starts", async () => {
   const guarded = guardCallableHandler(
-      fakeAdmin(true),
+      fakeAdmin("processing"),
       async () => ({unsafe: true}),
   );
   await assert.rejects(
       guarded({auth: {uid: "deleting-user"}}),
       /Account deletion is processing/,
   );
+});
+
+test("only opted-in privacy handlers pass the pause lock", async () => {
+  const request = {auth: {uid: "paused-user"}, data: {allowPaused: true}};
+  const guarded = guardCallableHandler(fakeAdmin("paused"), async () => "success");
+  await assert.rejects(guarded(request), /Your account is paused/);
+  for (const status of ["paused", "processing", "completed"]) {
+    const privacy = guardCallableHandler(
+        fakeAdmin(status),
+        async () => "success",
+        {allowPaused: true},
+    );
+    if (status === "paused") assert.equal(await privacy(request), "success");
+    else await assert.rejects(privacy(request), /Account deletion is processing/);
+  }
 });
 
 test("every Functions callable entrypoint applies the shared guard", () => {
@@ -59,7 +74,7 @@ test("every Functions callable entrypoint applies the shared guard", () => {
     );
     assert.match(
         source,
-        /guardCallableHandler\(admin, handler\)/,
+        /guardCallableHandler\(admin, handler(?:, accountAccess)?\)/,
         `${fileName} must wrap Firebase onCall with the account guard`,
     );
     assert.doesNotMatch(

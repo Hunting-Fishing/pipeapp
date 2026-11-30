@@ -19,6 +19,7 @@ import 'marketplace_policy_center.dart';
 import 'marketplace_admin_access.dart';
 import 'marketplace_account_security_page.dart';
 import 'marketplace_account_device_repository.dart';
+import 'marketplace_account_pause_state.dart';
 import 'marketplace_auction_repository.dart';
 import 'marketplace_profile_page.dart';
 import 'marketplace_support.dart';
@@ -78,6 +79,8 @@ class _MarketplaceAccountHubState extends State<MarketplaceAccountHub>
       const MarketplaceStaffPermissionsState.none();
   StreamSubscription<User?>? _adminTokenSubscription;
   StreamSubscription<MarketplaceStaffPermissionsState>? _staffSubscription;
+  String? _pauseUid;
+  Stream<DocumentSnapshot<Map<String, dynamic>>>? _pauseState;
 
   bool get _isAdminUser =>
       _adminState == MarketplaceAdministratorState.authorized &&
@@ -105,9 +108,21 @@ class _MarketplaceAccountHubState extends State<MarketplaceAccountHub>
       _handleAccountSubTabRequest,
     );
     marketplaceAdminViewAsUserMode.addListener(_handleViewModeChanged);
-    _adminTokenSubscription = FirebaseAuth.instance.idTokenChanges().listen(
-          (_) => _checkAdmin(),
-        );
+    _pauseUid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _pauseUid;
+    if (uid != null) _pauseState = accountPauseStateRef(uid).snapshots();
+    _adminTokenSubscription =
+        FirebaseAuth.instance.idTokenChanges().listen((user) {
+      final uid = user?.uid;
+      if (mounted && uid != _pauseUid) {
+        setState(() {
+          _pauseUid = uid;
+          _pauseState =
+              uid == null ? null : accountPauseStateRef(uid).snapshots();
+        });
+      }
+      _checkAdmin();
+    });
     _staffSubscription = watchMarketplaceStaffPermissions().listen((next) {
       if (!mounted) return;
       _rebuildTabsForAdminVisibility(_adminState, nextStaff: next);
@@ -206,6 +221,27 @@ class _MarketplaceAccountHubState extends State<MarketplaceAccountHub>
 
   @override
   Widget build(BuildContext context) {
+    if (_pauseState == null) return _buildTabs(pauseAvailable: false);
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      key: ValueKey(_pauseUid),
+      stream: _pauseState,
+      builder: (context, snapshot) {
+        if (isAccountPaused(snapshot.data)) {
+          return _AccountSettings(
+            adminState: _adminState,
+            onRefreshAdmin: () => _checkAdmin(forceRefresh: true),
+            onOpenTab: _tabs.animateTo,
+            pauseAvailable: true,
+            isPaused: true,
+          );
+        }
+        return _buildTabs(
+            pauseAvailable: snapshot.hasData && !snapshot.hasError);
+      },
+    );
+  }
+
+  Widget _buildTabs({required bool pauseAvailable}) {
     return Column(
       children: [
         Material(
@@ -302,6 +338,7 @@ class _MarketplaceAccountHubState extends State<MarketplaceAccountHub>
                 adminState: _adminState,
                 onRefreshAdmin: () => _checkAdmin(forceRefresh: true),
                 onOpenTab: _tabs.animateTo,
+                pauseAvailable: pauseAvailable,
               ),
               if (_isAdminUser)
                 const MarketplaceAdminDashboard(embedded: true)
@@ -3798,11 +3835,15 @@ class _AccountSettings extends StatefulWidget {
     required this.adminState,
     required this.onRefreshAdmin,
     required this.onOpenTab,
+    required this.pauseAvailable,
+    this.isPaused = false,
   });
 
   final MarketplaceAdministratorState adminState;
   final Future<void> Function() onRefreshAdmin;
   final ValueChanged<int> onOpenTab;
+  final bool pauseAvailable;
+  final bool isPaused;
 
   @override
   State<_AccountSettings> createState() => _AccountSettingsState();
@@ -3812,6 +3853,7 @@ class _AccountSettingsState extends State<_AccountSettings> {
   bool _exporting = false;
   bool _revoking = false;
   bool _deleting = false;
+  bool _changingPause = false;
 
   void _notice(String message, {bool error = false}) {
     if (!mounted) return;
@@ -3820,6 +3862,52 @@ class _AccountSettingsState extends State<_AccountSettings> {
       message: message,
       tone: error ? PipeStatusTone.error : PipeStatusTone.success,
     );
+  }
+
+  Future<void> _changePause() async {
+    if (_changingPause || _deleting) return;
+    final pausing = !widget.isPaused;
+    if (pausing) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Pause account?'),
+          content: const Text(
+            'You can sign in and resume later with your profile and history. '
+            'Close open listings, offers, transactions, and Dispatch work first. '
+            'Manage any paid memberships separately.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep account active'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Pause account'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    setState(() => _changingPause = true);
+    try {
+      await MarketplaceCommandClient().execute(
+        pausing ? 'pauseAccount' : 'resumeAccount',
+        const {},
+      );
+    } catch (error) {
+      _notice(
+        marketplaceCommandErrorMessage(
+          error,
+          fallback: 'The account status could not be changed. Try again.',
+        ),
+        error: true,
+      );
+    } finally {
+      if (mounted) setState(() => _changingPause = false);
+    }
   }
 
   Future<void> _exportData() async {
@@ -4092,113 +4180,149 @@ class _AccountSettingsState extends State<_AccountSettings> {
           'Account settings',
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
         ),
-        const SizedBox(height: 12),
-        ListTile(
-          leading: const Icon(Icons.email_outlined),
-          title: const Text('Sign-in email'),
-          subtitle: Text(user.email ?? ''),
-        ),
-        ListTile(
-          leading: Icon(
-            user.emailVerified && user.phoneNumber != null
-                ? Icons.verified_user_outlined
-                : Icons.security_outlined,
-            color: user.emailVerified && user.phoneNumber != null
-                ? Colors.green
-                : null,
-          ),
-          title: const Text('Verification & Security'),
-          subtitle: Text(
-            user.emailVerified && user.phoneNumber != null
-                ? 'Email and mobile phone verified'
-                : 'Manage email verification, optional SMS, and two-step sign-in',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () =>
-              widget.onOpenTab(MarketplaceAccountHub.verificationTabIndex),
-        ),
-        ListTile(
-          leading: const Icon(
-            Icons.account_balance_outlined,
-            color: Color(0xFF0878E8),
-          ),
-          title: const Text('Seller Payout Setup'),
-          subtitle: const Text(
-            'Connect or update seller payouts securely with Stripe. Pipe Buyer does not store your bank account details.',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const MarketplacePayoutSettingsPage(),
+        if (widget.pauseAvailable) ...[
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.isPaused
+                        ? 'Your account is paused'
+                        : 'Pause account',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    widget.isPaused
+                        ? 'Your profile and history are saved. Resume to use your account again. You can still download your data or request permanent deletion.'
+                        : 'Take a break from account activity and keep your profile and history for when you return.',
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed:
+                        _changingPause || _deleting ? null : _changePause,
+                    icon:
+                        Icon(widget.isPaused ? Icons.play_arrow : Icons.pause),
+                    label: Text(
+                        widget.isPaused ? 'Resume account' : 'Pause account'),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        if ((widget.adminState == MarketplaceAdministratorState.authorized &&
-                !marketplaceAdminViewAsUserMode.value) ||
-            widget.adminState == MarketplaceAdministratorState.mfaRequired)
-          _AdministratorAccessCard(
-            state: widget.adminState,
-            onRefresh: widget.onRefreshAdmin,
+        ],
+        if (!widget.isPaused) ...[
+          const SizedBox(height: 12),
+          ListTile(
+            leading: const Icon(Icons.email_outlined),
+            title: const Text('Sign-in email'),
+            subtitle: Text(user.email ?? ''),
           ),
-        const ExpRealtyAccountApplicationCard(),
-        ListTile(
-          leading: const Icon(Icons.lock_reset_outlined),
-          title: const Text('Send password reset email'),
-          onTap: user.email == null
-              ? null
-              : () async {
-                  await FirebaseAuth.instance.sendPasswordResetEmail(
-                    email: user.email!,
-                    actionCodeSettings: marketplaceEmailActionCodeSettings(
-                      returnPath: '/',
-                    ),
-                  );
-                  _notice(
-                    'Password reset instructions sent to ${user.email!}.',
-                  );
-                },
-        ),
-        ListTile(
-          leading: const Icon(Icons.support_agent_outlined),
-          title: const Text('Help & Support'),
-          subtitle: const Text(
-            'Submit a private case and review response history.',
+          ListTile(
+            leading: Icon(
+              user.emailVerified && user.phoneNumber != null
+                  ? Icons.verified_user_outlined
+                  : Icons.security_outlined,
+              color: user.emailVerified && user.phoneNumber != null
+                  ? Colors.green
+                  : null,
+            ),
+            title: const Text('Verification & Security'),
+            subtitle: Text(
+              user.emailVerified && user.phoneNumber != null
+                  ? 'Email and mobile phone verified'
+                  : 'Manage email verification, optional SMS, and two-step sign-in',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () =>
+                widget.onOpenTab(MarketplaceAccountHub.verificationTabIndex),
           ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const MarketplaceSupportPage()),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.policy_outlined),
-          title: const Text('Policies and agreements'),
-          subtitle: const Text(
-            'Check current versions and review your account acceptance.',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const MarketplacePolicyCenterPage(),
+          ListTile(
+            leading: const Icon(
+              Icons.account_balance_outlined,
+              color: Color(0xFF0878E8),
+            ),
+            title: const Text('Seller Payout Setup'),
+            subtitle: const Text(
+              'Connect or update seller payouts securely with Stripe. Pipe Buyer does not store your bank account details.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const MarketplacePayoutSettingsPage(),
+              ),
             ),
           ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.info_outline),
-          title: const Text('About Pipe Buyer'),
-          subtitle: const Text(
-            'Version, environment, support, and legal information.',
+          if ((widget.adminState == MarketplaceAdministratorState.authorized &&
+                  !marketplaceAdminViewAsUserMode.value) ||
+              widget.adminState == MarketplaceAdministratorState.mfaRequired)
+            _AdministratorAccessCard(
+              state: widget.adminState,
+              onRefresh: widget.onRefreshAdmin,
+            ),
+          const ExpRealtyAccountApplicationCard(),
+          ListTile(
+            leading: const Icon(Icons.lock_reset_outlined),
+            title: const Text('Send password reset email'),
+            onTap: user.email == null
+                ? null
+                : () async {
+                    await FirebaseAuth.instance.sendPasswordResetEmail(
+                      email: user.email!,
+                      actionCodeSettings: marketplaceEmailActionCodeSettings(
+                        returnPath: '/',
+                      ),
+                    );
+                    _notice(
+                      'Password reset instructions sent to ${user.email!}.',
+                    );
+                  },
           ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const MarketplaceAboutPage()),
+          ListTile(
+            leading: const Icon(Icons.support_agent_outlined),
+            title: const Text('Help & Support'),
+            subtitle: const Text(
+              'Submit a private case and review response history.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MarketplaceSupportPage()),
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        const _WatchKeywords(),
-        const SizedBox(height: 12),
-        const _ModerationNoticesCard(),
-        const SizedBox(height: 12),
-        const _AccountDevicesCard(),
+          ListTile(
+            leading: const Icon(Icons.policy_outlined),
+            title: const Text('Policies and agreements'),
+            subtitle: const Text(
+              'Check current versions and review your account acceptance.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const MarketplacePolicyCenterPage(),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('About Pipe Buyer'),
+            subtitle: const Text(
+              'Version, environment, support, and legal information.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MarketplaceAboutPage()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const _WatchKeywords(),
+          const SizedBox(height: 12),
+          const _ModerationNoticesCard(),
+          const SizedBox(height: 12),
+          const _AccountDevicesCard(),
+        ],
         const SizedBox(height: 12),
         Card(
           child: Column(
@@ -4217,21 +4341,22 @@ class _AccountSettingsState extends State<_AccountSettings> {
                     : const Icon(Icons.chevron_right),
                 onTap: _exporting ? null : _exportData,
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.devices_outlined),
-                title: const Text('Sign out all devices'),
-                subtitle: const Text(
-                  'Revoke active refresh sessions for this account.',
+              if (!widget.isPaused) const Divider(height: 1),
+              if (!widget.isPaused)
+                ListTile(
+                  leading: const Icon(Icons.devices_outlined),
+                  title: const Text('Sign out all devices'),
+                  subtitle: const Text(
+                    'Revoke active refresh sessions for this account.',
+                  ),
+                  trailing: _revoking
+                      ? const SizedBox.square(
+                          dimension: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_right),
+                  onTap: _revoking ? null : _revokeSessions,
                 ),
-                trailing: _revoking
-                    ? const SizedBox.square(
-                        dimension: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.chevron_right),
-                onTap: _revoking ? null : _revokeSessions,
-              ),
             ],
           ),
         ),
@@ -4271,12 +4396,14 @@ class _AccountSettingsState extends State<_AccountSettings> {
                     const SizedBox(height: 6),
                     Text(
                       scheduled
-                          ? 'Your account remains available during the cancellation period.'
+                          ? widget.isPaused
+                              ? 'Your account stays paused during the cancellation period.'
+                              : 'Your account remains available during the cancellation period.'
                           : 'Delete immediately, or choose a 14-day cancellation period when eligible. Apple-linked accounts use immediate deletion so Apple authorization can be revoked. Shared transaction and safety records may be retained where required.',
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
-                      onPressed: _deleting
+                      onPressed: _deleting || _changingPause
                           ? null
                           : scheduled
                               ? _cancelDeletion

@@ -69,9 +69,9 @@ class SerializedTransactionDb {
 
 test("every protected command group has a bounded hourly policy", () => {
   assert.deepEqual(Object.keys(RATE_LIMITS).sort(), [
-    "account", "administration", "auctions", "directory", "dispatch",
+    "account", "accountPause", "administration", "auctions", "directory", "dispatch",
     "marketplace", "media",
-    "messaging", "offers", "privacy", "reporting", "support",
+    "messaging", "offers", "privacy", "reporting", "search", "support",
   ]);
   for (const scope of Object.keys(RATE_LIMITS)) {
     const policy = rateLimitSpec(scope);

@@ -6,12 +6,18 @@ const marketplace = require('../firebase/functions/production_bootstrap');
 const agents = require('../firebase/agent-functions');
 const exportsByCodebase = { marketplace, functions: agents };
 
-const entryNames = ['requestAccountDeletion', 'checkAccountDeletionReadiness'];
+const accountPrivacy = process.env.PIPE_DEPLOYMENT_SCOPE === 'account-privacy';
+const entryNames = [
+  'requestAccountDeletion', 'checkAccountDeletionReadiness',
+  ...(accountPrivacy ? ['resumeAccount'] : []),
+];
 const workerNames = [
   'finalizeScheduledAccountDeletions',
   'cleanupExpiredAccountDeletionAuthorizations',
   'cleanupExpiredDeletionTombstones',
+  ...(accountPrivacy ? ['onListingEventCreated', 'cleanupExpiredAnonymousUsageTotals'] : []),
 ];
+const activityNames = accountPrivacy ? ['recordShopAffiliateClick'] : [];
 const projectionNames = Object.keys(marketplace).filter((name) =>
   name.startsWith('syncPublicTrustOn') || name === 'reconcilePublicTrust');
 
@@ -47,13 +53,17 @@ const plan = {
   agent: protectedCallables.filter(({ codebase }) => codebase === 'functions')
     .map(({ codebase, id }) => target(codebase, id)).sort(),
   protect: [
-    ...protectedCallables.filter(({ codebase, id }) =>
-      codebase === 'marketplace' && !entryNames.includes(id))
-      .map(({ codebase, id }) => target(codebase, id)),
-    ...projectionNames.map((name) => target('marketplace', name)),
-  ].sort(),
+    ...new Set([
+      ...protectedCallables.filter(({ codebase, id }) =>
+        codebase === 'marketplace' && id !== 'pauseAccount' && !entryNames.includes(id))
+        .map(({ id }) => id),
+      ...projectionNames,
+      ...activityNames,
+    ]),
+  ].map((name) => target('marketplace', name)).sort(),
   finalize: workerNames.map((name) => target('marketplace', name)),
   entry: entryNames.map((name) => target('marketplace', name)),
+  activate: accountPrivacy ? [target('marketplace', 'pauseAccount')] : [],
 };
 if (plan.agent.length === 0 || plan.protect.length === 0) {
   throw new Error('Both protected Functions codebases must be present before opening account deletion.');
@@ -65,9 +75,9 @@ if (process.argv[3]) {
   const planned = Object.values(plan).flat();
   const missing = planned.filter((name) => deployed.get(name)?.state !== 'ACTIVE');
   if (missing.length > 0) {
-    throw new Error(`Account deletion deployment is incomplete: ${missing.join(', ')}.`);
+    throw new Error(`Account protections deployment is incomplete: ${missing.join(', ')}.`);
   }
-  process.stdout.write(`Verified ${planned.length} active account deletion and protection endpoints.\n`);
+  process.stdout.write(`Verified ${planned.length} active account protection endpoints.\n`);
 } else {
   process.stdout.write(`${JSON.stringify(plan, null, 2)}\n`);
 }
