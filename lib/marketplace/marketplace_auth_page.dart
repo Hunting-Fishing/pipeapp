@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -814,39 +816,10 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
               message: 'The account could not be loaded.');
         }
         await user.getIdToken(true);
+        final profile = await _loadOrCreateEmailProfile(user);
         await _syncVerificationBestEffort();
-        final profileRef =
-            FirebaseFirestore.instance.collection('users').doc(user.uid);
-        final profile = await profileRef.get();
-        if (!profile.exists) {
-          await profileRef.set({
-            'uid': user.uid,
-            'email': user.email ?? _email.text.trim(),
-            'display_name': user.displayName ?? '',
-            'accountType': 'personal',
-            'roleVersion': 0,
-            'signupRegion': 'unknown',
-            'profileComplete': false,
-            'profileCompletion': 0,
-            'accountVerified': false,
-            'userScore': 70,
-            'userScoreStanding': 'new',
-            'created_time': FieldValue.serverTimestamp(),
-            'profileRecoveredAt': FieldValue.serverTimestamp(),
-          });
-        } else if ('${profile.data()?['accountType'] ?? 'personal'}' ==
-            'personal') {
-          await FirebaseFirestore.instance
-              .collection('public_seller_profiles')
-              .doc(user.uid)
-              .set({
-            'ownerUid': user.uid,
-            'displayName':
-                profile.data()?['display_name'] ?? user.displayName ?? '',
-            'description': profile.data()?['sellerBio'],
-            'baseCommunity': profile.data()?['baseCommunity'],
-            'updatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
+        if (profile != null && profile['accountType'] == 'personal') {
+          unawaited(_syncSellerProfileBestEffort(user, profile));
         }
         _notice('Signed in successfully. Welcome back.',
             error: false, icon: Icons.check_circle);
@@ -861,7 +834,7 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
     } on FirebaseException catch (error) {
       _notice(
           error.code == 'permission-denied' || error.code == 'already-exists'
-              ? 'This phone number is already connected to another Pipe Buyer account. Sign in to the existing account or use account recovery.'
+              ? 'Pipe Buyer could not access your account profile. Please try again or contact support.'
               : error.code == 'not-found' ||
                       error.message?.contains('database') == true
                   ? 'Firestore is not created for this Firebase project yet. An administrator must create the default database.'
@@ -871,6 +844,60 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
       _notice('Could not finish account setup. Please try again.', error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<Map<String, dynamic>?> _loadOrCreateEmailProfile(User user) {
+    final firestore = FirebaseFirestore.instance;
+    final profile = firestore.collection('users').doc(user.uid);
+    final email = user.email ?? _email.text.trim();
+    return firestore.runTransaction((transaction) async {
+      final existing = (await transaction.get(profile)).data();
+      if (existing?['accountType'] != null) return existing;
+
+      // Verification can leave an existing profile with only server-owned
+      // fields. Add the missing account details without changing those fields.
+      transaction.set(profile, {
+        'uid': user.uid,
+        'email': existing?['email'] ?? email,
+        'display_name': existing?['display_name'] ?? user.displayName ?? '',
+        'accountType': 'personal',
+        'roleVersion': existing?['roleVersion'] ?? 0,
+        'signupRegion': existing?['signupRegion'] ?? 'unknown',
+        'profileComplete': existing?['profileComplete'] ?? false,
+        'profileCompletion': existing?['profileCompletion'] ?? 0,
+        'created_time':
+            existing?['created_time'] ?? FieldValue.serverTimestamp(),
+        if (existing == null) ...{
+          'accountVerified': false,
+          'userScore': 70,
+          'userScoreStanding': 'new',
+        },
+        'profileRecoveredAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      return null;
+    });
+  }
+
+  Future<void> _syncSellerProfileBestEffort(
+    User user,
+    Map<String, dynamic> profile,
+  ) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('public_seller_profiles')
+          .doc(user.uid)
+          .set({
+            'ownerUid': user.uid,
+            'displayName': profile['display_name'] ?? user.displayName ?? '',
+            if (profile.containsKey('sellerBio'))
+              'description': profile['sellerBio'],
+            if (profile.containsKey('baseCommunity'))
+              'baseCommunity': profile['baseCommunity'],
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+    } on FirebaseException catch (error) {
+      if (kDebugMode) debugPrint('Seller profile sync deferred: $error');
     }
   }
 
