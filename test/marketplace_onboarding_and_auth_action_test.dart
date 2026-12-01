@@ -8,6 +8,43 @@ import 'package:pipe_app/marketplace/marketplace_deep_links.dart';
 import 'package:pipe_app/marketplace/marketplace_home_welcome.dart';
 
 void main() {
+  test(
+    'email sign-in recovers the private profile before verification sync',
+    () {
+      final source = File('lib/marketplace/marketplace_auth_page.dart')
+          .readAsStringSync();
+      final start = source.indexOf('signInWithEmailAndPassword(');
+      final end = source.indexOf(
+        '} on FirebaseAuthException catch (error)',
+        start,
+      );
+      final signIn = source.substring(start, end);
+      final loadProfile = signIn.indexOf(
+        'await _loadOrCreateEmailProfile(user)',
+      );
+      expect(loadProfile, greaterThanOrEqualTo(0));
+      expect(
+        signIn.indexOf('await _syncVerificationBestEffort()'),
+        greaterThan(loadProfile),
+      );
+      expect(signIn, contains('unawaited(_syncSellerProfileBestEffort('));
+      expect(source, isNot(contains('This phone number is already connected')));
+
+      final profileStart = source.indexOf(
+        ' _loadOrCreateEmailProfile(User user)',
+      );
+      final profileEnd = source.indexOf(
+        'Future<void> _syncSellerProfileBestEffort',
+        profileStart,
+      );
+      final profile = source.substring(profileStart, profileEnd);
+      expect(profile, contains('firestore.runTransaction'));
+      expect(profile, contains("'accountType': 'personal'"));
+      expect(profile, contains('SetOptions(merge: true)'));
+      expect(profile, contains('if (existing == null)'));
+    },
+  );
+
   group('Auth action URL & ActionCodeSettings helpers', () {
     test('marketplaceEmailActionCodeSettings builds Pipe Buyer return URL', () {
       final prodSettings = marketplaceEmailActionCodeSettings(

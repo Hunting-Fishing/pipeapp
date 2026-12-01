@@ -3608,8 +3608,10 @@ class _BrowsePageState extends State<_BrowsePage> {
                 Text('${results.length} shown • ${_documents.length} loaded',
                     style: const TextStyle(
                         fontSize: 12, fontWeight: FontWeight.w700)),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     OutlinedButton.icon(
                       key: const Key('browse_spec_table_toggle'),
@@ -3648,7 +3650,6 @@ class _BrowsePageState extends State<_BrowsePage> {
                       ),
                     ),
                     if (!_specTableMode) ...[
-                      const SizedBox(width: 6),
                       MarketplaceGridDensityBar(
                         selectedColumns: _gridColumns,
                         onChanged: (cols) =>
@@ -3656,7 +3657,6 @@ class _BrowsePageState extends State<_BrowsePage> {
                       ),
                     ],
                     if (widget.category != null) ...[
-                      const SizedBox(width: 6),
                       ActionChip(
                           avatar: const Icon(Icons.close, size: 15),
                           label: Text(widget.category!,
