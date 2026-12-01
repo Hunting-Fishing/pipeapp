@@ -2,7 +2,7 @@
 
 const {HttpsError} = require("firebase-functions/v2/https");
 
-async function requireCallableAccountActive(admin, request) {
+async function requireCallableAccountActive(admin, request, {allowPaused = false} = {}) {
   const uid = request && request.auth && request.auth.uid;
   if (!uid) return;
   const tombstone = await admin
@@ -11,6 +11,13 @@ async function requireCallableAccountActive(admin, request) {
       .doc(uid)
       .get();
   if (tombstone.exists) {
+    if (tombstone.data()?.status === "paused") {
+      if (allowPaused) return;
+      throw new HttpsError(
+          "failed-precondition",
+          "Your account is paused. Open Account settings to resume it.",
+      );
+    }
     throw new HttpsError(
         "failed-precondition",
         "Account deletion is processing. Sign-in actions are no longer available.",
@@ -18,9 +25,9 @@ async function requireCallableAccountActive(admin, request) {
   }
 }
 
-function guardCallableHandler(admin, handler) {
+function guardCallableHandler(admin, handler, options) {
   return async (request) => {
-    await requireCallableAccountActive(admin, request);
+    await requireCallableAccountActive(admin, request, options);
     return handler(request);
   };
 }

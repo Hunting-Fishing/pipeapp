@@ -139,29 +139,31 @@ test("chat uploads require an exact live server authorization", async () => {
   ));
 });
 
-test("deletion tombstones block uploads from cached authenticated tokens", async () => {
-  await testEnvironment.withSecurityRulesDisabled(async (context) => {
-    await setDoc(
-        doc(context.firestore(), "account_deletion_tombstones", "buyer"),
-        {ownerUid: "buyer", status: "processing"},
-    );
-  });
+test("paused and deleting accounts cannot upload with cached tokens", async () => {
   const cachedTokenStorage = testEnvironment
       .authenticatedContext("buyer")
       .storage();
-  await assertFails(uploadBytes(
-      ref(cachedTokenStorage, "profile_media/buyer/profile.jpg"),
-      Uint8Array.from([1, 2, 3, 4]),
-      {contentType: "image/jpeg"},
-  ));
-  await assertFails(uploadBytes(
-      ref(
-          cachedTokenStorage,
-          "chat_attachments/conversation/buyer/chat-upload",
-      ),
-      Uint8Array.from([1, 2, 3, 4]),
-      {contentType: "image/jpeg"},
-  ));
+  for (const status of ["paused", "processing"]) {
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(
+          doc(context.firestore(), "account_deletion_tombstones", "buyer"),
+          {ownerUid: "buyer", status},
+      );
+    });
+    await assertFails(uploadBytes(
+        ref(cachedTokenStorage, "profile_media/buyer/profile.jpg"),
+        Uint8Array.from([1, 2, 3, 4]),
+        {contentType: "image/jpeg"},
+    ));
+    await assertFails(uploadBytes(
+        ref(
+            cachedTokenStorage,
+            "chat_attachments/conversation/buyer/chat-upload",
+        ),
+        Uint8Array.from([1, 2, 3, 4]),
+        {contentType: "image/jpeg"},
+    ));
+  }
 });
 
 test("listing uploads require an owned open draft and bounded file type", async () => {

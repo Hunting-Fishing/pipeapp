@@ -151,7 +151,7 @@ function exportedDocument(snapshot) {
   return { id: snapshot.id, ...normalizeExportValue(snapshot.data()) };
 }
 
-async function queryDocuments(query, maximum = EXPORT_DOCUMENT_LIMIT) {
+async function queryDocuments(query, maximum = EXPORT_DOCUMENT_LIMIT, transaction) {
   const documents = [];
   let cursor = null;
   while (documents.length < maximum) {
@@ -159,7 +159,7 @@ async function queryDocuments(query, maximum = EXPORT_DOCUMENT_LIMIT) {
       .orderBy("__name__")
       .limit(Math.min(250, maximum - documents.length));
     if (cursor) pageQuery = pageQuery.startAfter(cursor);
-    const page = await pageQuery.get();
+    const page = await (transaction ? transaction.get(pageQuery) : pageQuery.get());
     documents.push(...page.docs.map(exportedDocument));
     if (page.size < 250) break;
     cursor = page.docs[page.docs.length - 1];
@@ -173,21 +173,24 @@ async function queryDocuments(query, maximum = EXPORT_DOCUMENT_LIMIT) {
   return documents;
 }
 
-async function queryForUser(db, collection, fields, uid) {
+async function queryForUser(db, collection, fields, uid, transaction) {
   const found = new Map();
   for (const field of fields) {
     const documents = await queryDocuments(
       db
         .collection(collection)
         .where(field, field === "memberUids" ? "array-contains" : "==", uid),
+      EXPORT_DOCUMENT_LIMIT,
+      transaction,
     );
     for (const document of documents) found.set(document.id, document);
   }
   return [...found.values()];
 }
 
-async function optionalDocument(db, collection, id) {
-  const snapshot = await db.collection(collection).doc(id).get();
+async function optionalDocument(db, collection, id, transaction) {
+  const reference = db.collection(collection).doc(id);
+  const snapshot = await (transaction ? transaction.get(reference) : reference.get());
   return snapshot.exists ? exportedDocument(snapshot) : null;
 }
 
@@ -336,7 +339,8 @@ async function buildAccountExport(db, auth, uid, generatedAt) {
   };
 }
 
-async function deletionBlockers(db, uid) {
+async function deletionBlockers(db, uid, transaction) {
+  const read = (collection, fields) => queryForUser(db, collection, fields, uid, transaction);
   const [
     listings,
     offers,
@@ -346,23 +350,13 @@ async function deletionBlockers(db, uid) {
     dispatchTransactions,
     administratorRole,
   ] = await Promise.all([
-    queryForUser(db, "public_listings", ["sellerUid"], uid),
-    queryForUser(db, "offers", ["buyerUid", "sellerUid"], uid),
-    queryForUser(
-      db,
-      "marketplace_transactions",
-      ["buyerUid", "sellerUid"],
-      uid,
-    ),
-    queryForUser(db, "auction_transactions", ["buyerUid", "sellerUid"], uid),
-    queryForUser(db, "dispatch_jobs", ["createdByUid"], uid),
-    queryForUser(
-      db,
-      "dispatch_transactions",
-      ["customerUid", "carrierUid"],
-      uid,
-    ),
-    optionalDocument(db, "administrator_roles", uid),
+    read("public_listings", ["sellerUid"]),
+    read("offers", ["buyerUid", "sellerUid"]),
+    read("marketplace_transactions", ["buyerUid", "sellerUid"]),
+    read("auction_transactions", ["buyerUid", "sellerUid"]),
+    read("dispatch_jobs", ["createdByUid"]),
+    read("dispatch_transactions", ["customerUid", "carrierUid"]),
+    optionalDocument(db, "administrator_roles", uid, transaction),
   ]);
   const countActive = (items, terminal) =>
     items.filter(
@@ -403,6 +397,20 @@ async function deletionBlockers(db, uid) {
   };
 }
 
+async function openCommitmentCount(db, transaction, uid, {
+  collection, ownerField, status, parentCollection, parentField, isOpen,
+}) {
+  const records = await queryForUser(db, collection, [ownerField], uid, transaction);
+  const parentIds = new Set(records
+      .filter((record) => record.status === status && record[parentField])
+      .map((record) => record[parentField]));
+  if (parentIds.size === 0) return 0;
+  const parents = await transaction.getAll(
+      ...[...parentIds].map((id) => db.collection(parentCollection).doc(id)),
+  );
+  return parents.filter((parent) => parent.exists && isOpen(parent.data())).length;
+}
+
 async function deleteMatching(db, collection, fields, uid) {
   const records = await queryForUser(db, collection, fields, uid);
   for (const record of records) {
@@ -410,9 +418,9 @@ async function deleteMatching(db, collection, fields, uid) {
   }
 }
 
-async function deleteShopClickEvents(db, uid) {
+async function deleteUsageEvents(db, collection, uid) {
   const pageSize = 400;
-  const query = db.collection("shop_click_events")
+  const query = db.collection(collection)
       .where("actorUid", "==", uid)
       .limit(pageSize);
   let page = await query.get();
@@ -469,6 +477,68 @@ async function deleteOwnedPhoneRegistryEntry(db, uid, registryKey) {
 function createAccountPrivacyCommands(admin) {
   const db = admin.firestore();
   const FieldValue = admin.firestore.FieldValue;
+
+  function changeAccountPause(paused) {
+    return command(async (request) => {
+      const {uid} = requireAuthenticatedIdentity(request, {allowUnverified: !paused});
+      requireRecentAuthentication(request);
+      await enforceUserRateLimit({db, admin, request, scope: "accountPause"});
+      const userRef = db.collection("users").doc(uid);
+      const deletionRef = db.collection("account_deletion_requests").doc(uid);
+      const lockRef = db.collection("account_deletion_tombstones").doc(uid);
+
+      return db.runTransaction(async (transaction) => {
+        const [user, deletion, lock] =
+          await transaction.getAll(userRef, deletionRef, lockRef);
+        if (!user.exists) {
+          throw new HttpsError("not-found", "Complete your account profile first.");
+        }
+        if (lock.exists && lock.data().status !== "paused") {
+          throw new HttpsError("failed-precondition", "Account deletion is already processing.");
+        }
+        if (["scheduled", "processing"].includes(deletion.data()?.status)) {
+          throw new HttpsError("failed-precondition", "Cancel scheduled deletion before changing your account pause.");
+        }
+        if (paused === lock.exists) return {paused};
+
+        if (paused) {
+          const blockers = summarizeDeletionBlockers(await deletionBlockers(db, uid, transaction));
+          const outstandingBids = await openCommitmentCount(db, transaction, uid, {
+            collection: "auction_bids",
+            ownerField: "bidderUid",
+            status: "leading",
+            parentCollection: "public_listings",
+            parentField: "listingId",
+            isOpen: (listing) => listing.auctionStatus === "live",
+          });
+          const outstandingQuotes = await openCommitmentCount(db, transaction, uid, {
+            collection: "dispatch_bids",
+            ownerField: "carrierUid",
+            status: "pending",
+            parentCollection: "dispatch_jobs",
+            parentField: "jobId",
+            isOpen: (job) => job.status === "open",
+          });
+          const labels = blockers.map(({label}) => label);
+          if (outstandingBids) labels.push("leading Timed Buying offers");
+          if (outstandingQuotes) labels.push("open Dispatch quotes");
+          if (labels.length) {
+            throw new HttpsError(
+                "failed-precondition",
+                `Resolve these items before pausing: ${labels.join(", ")}.`,
+            );
+          }
+          transaction.create(lockRef, {status: "paused", pausedAt: FieldValue.serverTimestamp()});
+        } else {
+          transaction.delete(lockRef);
+        }
+        return {paused};
+      });
+    });
+  }
+
+  const pauseAccount = changeAccountPause(true);
+  const resumeAccount = changeAccountPause(false);
 
   const requestAccountDataExport = command(async (request) => {
     const identity = requireAuthenticatedIdentity(request);
@@ -933,7 +1003,8 @@ function createAccountPrivacyCommands(admin) {
         transaction.get(tombstoneRef),
       ]);
       const requestData = requestSnapshot.data();
-      const quiescencePending = !tombstoneSnapshot.exists;
+      const quiescencePending =
+        !tombstoneSnapshot.exists || tombstoneSnapshot.data().status === "paused";
       const phoneRegistryKey = deletionPhoneRegistryKey(
         requestData,
         userSnapshot.exists ? userSnapshot.data() : null,
@@ -990,7 +1061,8 @@ function createAccountPrivacyCommands(admin) {
       }
       const uid = current.id;
       const userRef = db.collection("users").doc(uid);
-      const userSnapshot = await transaction.get(userRef);
+      const lockRef = db.collection("account_deletion_tombstones").doc(uid);
+      const [userSnapshot, lock] = await transaction.getAll(userRef, lockRef);
       transaction.update(requestRef, {
         status: "blocked",
         blockers,
@@ -998,9 +1070,11 @@ function createAccountPrivacyCommands(admin) {
         claimId: FieldValue.delete(),
         processingLeaseExpiresAt: FieldValue.delete(),
       });
-      transaction.delete(
-        db.collection("account_deletion_tombstones").doc(uid),
-      );
+      if (lock.data()?.pausedAt) {
+        transaction.set(lockRef, {status: "paused", pausedAt: lock.data().pausedAt});
+      } else {
+        transaction.delete(lockRef);
+      }
       if (userSnapshot.exists) {
         transaction.set(
           userRef,
@@ -1050,6 +1124,7 @@ function createAccountPrivacyCommands(admin) {
         {
           ownerUid: claim.uid,
           status: "completed",
+          pausedAt: FieldValue.delete(),
           completedAt: FieldValue.serverTimestamp(),
           deleteAfterAt: admin.firestore.Timestamp.fromMillis(
             Date.now() + DELETION_TOMBSTONE_RETENTION_HOURS * 60 * 60 * 1000,
@@ -1196,8 +1271,8 @@ function createAccountPrivacyCommands(admin) {
         ),
         deleteMatching(db, "media_upload_authorizations", ["ownerUid"], uid),
         deleteMatching(db, "account_exports", ["ownerUid"], uid),
-        // Product click totals are separate from these account-linked events.
-        deleteShopClickEvents(db, uid),
+        deleteUsageEvents(db, "shop_click_events", uid),
+        deleteUsageEvents(db, "listing_events", uid),
       ]);
       try {
         await admin.auth().deleteUser(uid);
@@ -1210,6 +1285,8 @@ function createAccountPrivacyCommands(admin) {
   }
 
   return {
+    pauseAccount,
+    resumeAccount,
     cancelAccountDeletion,
     checkAccountDeletionReadiness,
     cleanupExpiredAccountDeletionAuthorizations,

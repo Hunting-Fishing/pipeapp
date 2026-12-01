@@ -1438,6 +1438,31 @@ test("account privacy records are owner-readable and server-only", async () => {
   await assertFails(deleteDoc(doc(ownerDb, "users", "buyer")));
 });
 
+test("paused accounts retain their own privacy controls and cannot write or read other accounts", async () => {
+  const owner = testEnvironment.authenticatedContext("buyer").firestore();
+  const stranger = testEnvironment.authenticatedContext("stranger").firestore();
+  const ownerLock = doc(owner, "account_deletion_tombstones", "buyer");
+  await assertSucceeds(getDoc(ownerLock));
+  await testEnvironment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "account_deletion_tombstones", "buyer"), {
+      status: "paused",
+    });
+  });
+  const status = await assertSucceeds(getDoc(ownerLock));
+  assert.equal(status.data().status, "paused");
+  await assertSucceeds(getDoc(doc(owner, "account_deletion_requests", "buyer")));
+  await assertSucceeds(getDoc(doc(owner, "account_exports", "buyer-export")));
+  await assertSucceeds(getDocs(collection(owner, "account_exports", "buyer-export", "chunks")));
+  await assertFails(getDoc(doc(stranger, "account_deletion_tombstones", "buyer")));
+  await assertFails(updateDoc(doc(owner, "users", "buyer"), {display_name: "Locked"}));
+  await assertFails(deleteDoc(ownerLock));
+  await assertFails(getDoc(doc(owner, "anonymous_usage_totals", "2026-11-30")));
+  await testEnvironment.withSecurityRulesDisabled(async (context) => {
+    await deleteDoc(doc(context.firestore(), "account_deletion_tombstones", "buyer"));
+  });
+  await assertSucceeds(getDoc(doc(owner, "users", "buyer")));
+});
+
 test("deletion tombstones block cached authenticated tokens", async () => {
   await testEnvironment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();

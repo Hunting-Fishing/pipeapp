@@ -25,6 +25,8 @@ const {
 } = require("../policy_acceptance_commands");
 const {createSupportCommands} = require("../support_commands");
 const {wantedMatchId} = require("../wanted_matching_policy");
+const {createAccountPrivacyCommands} = require("../account_privacy_commands");
+const {cleanupExpiredAnonymousUsageTotals} = require("../anonymous_usage_totals");
 
 const projectId = process.env.GCLOUD_PROJECT ||
   process.env.GOOGLE_CLOUD_PROJECT ||
@@ -284,6 +286,84 @@ try {
     createUser("buyer"),
     createUser("carrier"),
   ]);
+  const pausingUser = await createUser("paused-account");
+  const profile = db.doc(`users/${pausingUser.uid}`);
+  const accountLock = db.doc(`account_deletion_tombstones/${pausingUser.uid}`);
+  const pausedDeletionRequest = db.doc(`account_deletion_requests/${pausingUser.uid}`);
+  const draft = db.doc(`users/${pausingUser.uid}/saved_listings/keep-on-return`);
+  const liveListing = db.doc(`public_listings/pause-test-${pausingUser.uid}`);
+  await profile.set({accountType: "personal", display_name: "Keep this profile"});
+  await draft.set({listingId: "keep-on-return"});
+  await liveListing.set({sellerUid: pausingUser.uid, status: "active"});
+  await expectCallableError("pauseAccount", pausingUser.token, {}, "FAILED_PRECONDITION");
+  await liveListing.update({status: "completed"});
+
+  const listingEvent = db.collection("listing_events").doc();
+  const listingEventWrite = await listingEvent.set({
+    listingId: liveListing.id, actorUid: pausingUser.uid, type: "view",
+  });
+  const eventDay = listingEventWrite.writeTime.toDate();
+  const day = eventDay.toISOString().slice(0, 10);
+  const total = db.doc(`anonymous_usage_totals/${day}`);
+  const listingTotal = await waitForDocument(total.path, (data) => data.listingViews === 1);
+  const expiry = new Date(Date.UTC(
+      eventDay.getUTCFullYear(), eventDay.getUTCMonth(), eventDay.getUTCDate() + 1,
+  ));
+  expiry.setUTCFullYear(expiry.getUTCFullYear() + 3);
+  assert.equal(listingTotal.expiresAt.toMillis(), expiry.getTime());
+
+  await call("recordShopAffiliateClick", pausingUser.token, {productId: "pause-test-item"});
+  const shopDay = new Date().toISOString().slice(0, 10);
+  const shopTotal = db.doc(`anonymous_usage_totals/${shopDay}`);
+  const totalsBefore = (await shopTotal.get()).data();
+  assert.equal(totalsBefore.shopOutboundClicks, 1);
+  assert.deepEqual(Object.keys(totalsBefore).sort(), shopDay === day ?
+    ["expiresAt", "listingViews", "shopOutboundClicks"] : ["expiresAt", "shopOutboundClicks"]);
+
+  assert.deepEqual(await call("pauseAccount", pausingUser.token, {}), {paused: true});
+  assert.equal((await accountLock.get()).data().status, "paused");
+  assert.deepEqual(await call("pauseAccount", pausingUser.token, {}), {paused: true});
+  await expectCallableError("recordShopAffiliateClick", pausingUser.token,
+      {productId: "pause-test-item"}, "FAILED_PRECONDITION");
+  const exported = await call("requestAccountDataExport", pausingUser.token, {});
+  assert.ok(exported.exportId);
+  assert.equal((await call("checkAccountDeletionReadiness", pausingUser.token,
+      {confirmation: "DELETE MY ACCOUNT"})).eligible, true);
+  await call("requestAccountDeletion", pausingUser.token, {
+    mode: "scheduled", confirmation: "DELETE MY ACCOUNT",
+  });
+  await expectCallableError("resumeAccount", pausingUser.token, {}, "FAILED_PRECONDITION");
+  await call("cancelAccountDeletion", pausingUser.token, {});
+  assert.equal((await accountLock.get()).data().status, "paused");
+  assert.deepEqual(await call("resumeAccount", pausingUser.token, {}), {paused: false});
+  assert.deepEqual(await call("resumeAccount", pausingUser.token, {}), {paused: false});
+  assert.equal((await profile.get()).data().display_name, "Keep this profile");
+  assert.equal((await draft.get()).exists, true);
+  assert.equal((await auth.getUser(pausingUser.uid)).disabled, false);
+
+  await call("pauseAccount", pausingUser.token, {});
+  await call("requestAccountDeletion", pausingUser.token, {
+    mode: "immediate", confirmation: "DELETE MY ACCOUNT",
+  });
+  assert.equal((await auth.getUser(pausingUser.uid)).disabled, true);
+  assert.equal((await accountLock.get()).data().status, "processing");
+  await pausedDeletionRequest.update({deleteAt: Timestamp.fromMillis(Date.now() - 1000)});
+  const accountPrivacy = createAccountPrivacyCommands({
+    firestore: commandFirestore, auth: () => auth, storage: () => storage,
+  });
+  assert.equal(await accountPrivacy.finalizeScheduledAccountDeletions(), 1);
+  assert.equal((await profile.get()).exists, false);
+  assert.equal((await draft.get()).exists, false);
+  await assert.rejects(auth.getUser(pausingUser.uid), {code: "auth/user-not-found"});
+  await assertCollectionSize("shop_click_events", 0, [["actorUid", "==", pausingUser.uid]]);
+  assert.equal((await listingEvent.get()).exists, false);
+  assert.equal((await total.get()).data().listingViews, 1);
+  assert.equal((await shopTotal.get()).data().shopOutboundClicks, 1);
+  const expiredTotal = db.doc("anonymous_usage_totals/2000-01-01");
+  await expiredTotal.set({expiresAt: Timestamp.fromMillis(946684800000), shopOutboundClicks: 4});
+  assert.equal(await cleanupExpiredAnonymousUsageTotals(db), 1);
+  assert.equal((await expiredTotal.get()).exists, false);
+  assert.equal((await total.get()).exists, true);
   await db.doc("platform_configuration/phase1_features").set({
     marketplace: true,
     wantedAds: true,

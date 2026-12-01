@@ -11,9 +11,11 @@ import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_components.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_auth_action_page.dart';
+import 'marketplace_account_pause_state.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_deep_links.dart';
 import 'marketplace_mfa.dart';
+import 'marketplace_navigation.dart';
 import 'regional_phone_field.dart';
 
 class MarketplaceAuthPage extends StatefulWidget {
@@ -673,6 +675,7 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
       }
       final user = credential?.user;
       if (user == null) return;
+      if (await _openPausedAccount(user.uid)) return;
 
       final profileRef =
           FirebaseFirestore.instance.collection('users').doc(user.uid);
@@ -814,6 +817,7 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
               message: 'The account could not be loaded.');
         }
         await user.getIdToken(true);
+        if (await _openPausedAccount(user.uid)) return;
         await _syncVerificationBestEffort();
         final profileRef =
             FirebaseFirestore.instance.collection('users').doc(user.uid);
@@ -872,6 +876,19 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<bool> _openPausedAccount(String uid) async {
+    try {
+      if (!isAccountPaused(await accountPauseStateRef(uid).get())) return false;
+    } on FirebaseException catch (error) {
+      if (error.code == 'permission-denied' || error.code == 'unavailable') {
+        return false;
+      }
+      rethrow;
+    }
+    if (mounted) MarketplaceNavigation.goToAccount(context);
+    return true;
   }
 
   Future<void> _syncVerificationBestEffort() async {

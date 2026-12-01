@@ -179,14 +179,17 @@ void main() {
         scope.indexOf(r'batch=("${callable_targets[@]:offset:20}")');
     final finalize = scope.indexOf(r'deploy "$(targets finalize)"');
     final entry = scope.indexOf(r'deploy "$(targets entry)"');
+    final activate = scope.indexOf(r'deploy "$(targets activate)"');
 
     expect(scope,
-        contains(r"if: ${{ inputs.deployment_scope == 'account-deletion' }}"));
+        contains(r"inputs.deployment_scope == 'account-deletion' || "
+            r"inputs.deployment_scope == 'account-privacy'"));
     expect(rules, greaterThan(-1));
     expect(agent, greaterThan(rules));
     expect(protect, greaterThan(agent));
     expect(finalize, greaterThan(protect));
     expect(entry, greaterThan(finalize));
+    expect(activate, greaterThan(entry));
     expect(scope, isNot(contains('auth,hosting')));
     expect(scope, isNot(contains('--force')));
   });

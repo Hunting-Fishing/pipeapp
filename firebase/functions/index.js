@@ -25,6 +25,10 @@ const {
   createAccountVerificationCommands,
 } = require("./account_verification_commands");
 const { createAccountPrivacyCommands } = require("./account_privacy_commands");
+const {
+  addAnonymousUsageTotal,
+  cleanupExpiredAnonymousUsageTotals,
+} = require("./anonymous_usage_totals");
 const { cleanupExpiredRateLimits } = require("./abuse_rate_limit");
 const {
   CALLABLE_TIMEOUT_SECONDS,
@@ -76,10 +80,10 @@ const {
 const {createShopStoreCommands} = require("./shop_store_commands");
 const admin = createAdminRuntime();
 
-function onCall(options, handler) {
+function onCall(options, handler, accountAccess) {
   return firebaseOnCall(
     {...options, timeoutSeconds: CALLABLE_TIMEOUT_SECONDS},
-    guardCallableHandler(admin, handler),
+    guardCallableHandler(admin, handler, accountAccess),
   );
 }
 
@@ -247,6 +251,7 @@ exports.reviewAccountVerification = onCall(
 exports.requestAccountDataExport = onCall(
   protectedCallableOptions,
   accountPrivacyCommands.requestAccountDataExport,
+  {allowPaused: true},
 );
 exports.registerAccountDevice = onCall(
   protectedCallableOptions,
@@ -264,14 +269,27 @@ const accountDeletionCallableOptions = {
 exports.requestAccountDeletion = onCall(
   accountDeletionCallableOptions,
   accountPrivacyCommands.requestAccountDeletion,
+  {allowPaused: true},
 );
 exports.checkAccountDeletionReadiness = onCall(
   accountDeletionCallableOptions,
   accountPrivacyCommands.checkAccountDeletionReadiness,
+  {allowPaused: true},
 );
 exports.cancelAccountDeletion = onCall(
   accountDeletionCallableOptions,
   accountPrivacyCommands.cancelAccountDeletion,
+  {allowPaused: true},
+);
+exports.pauseAccount = onCall(
+  accountDeletionCallableOptions,
+  accountPrivacyCommands.pauseAccount,
+  {allowPaused: true},
+);
+exports.resumeAccount = onCall(
+  accountDeletionCallableOptions,
+  accountPrivacyCommands.resumeAccount,
+  {allowPaused: true},
 );
 exports.cleanupExpiredSecurityRateLimits = onSchedule(
   "every 24 hours",
@@ -280,6 +298,10 @@ exports.cleanupExpiredSecurityRateLimits = onSchedule(
 exports.cleanupExpiredAccountExports = onSchedule(
   "every 24 hours",
   async () => accountPrivacyCommands.cleanupExpiredAccountExports(),
+);
+exports.cleanupExpiredAnonymousUsageTotals = onSchedule(
+  "every 24 hours",
+  async () => cleanupExpiredAnonymousUsageTotals(admin.firestore()),
 );
 exports.cleanupExpiredAccountDeletionAuthorizations = onSchedule(
   "every 24 hours",
@@ -1029,27 +1051,34 @@ exports.onDispatchSignupCreated = onDocumentCreated(
   },
 );
 
-// Aggregates immutable marketplace events into fast counters displayed to the
-// seller. The event collection remains the audit trail and can be re-counted.
+// Updates seller counters and anonymous totals once per marketplace event.
 exports.onListingEventCreated = onDocumentCreated(
   "listing_events/{eventId}",
   async (event) => {
-    const data = event.data.data();
+    const eventRef = event.data?.ref;
+    if (!eventRef) return;
     const fields = {
-      view: ["viewCount", 1],
-      save: ["saveCount", 1],
-      unsave: ["saveCount", -1],
-      share: ["shareCount", 1],
-      message_start: ["messageCount", 1],
-      offer: ["offerCount", 1],
+      view: ["viewCount", 1, "listingViews"],
+      save: ["saveCount", 1, "listingSaves"],
+      unsave: ["saveCount", -1, "listingUnsaves"],
+      share: ["shareCount", 1, "listingShares"],
+      message_start: ["messageCount", 1, "listingMessageStarts"],
+      offer: ["offerCount", 1, "listingOffers"],
     };
-    const target = fields[data.type];
-    if (!data.listingId || !target) return null;
-    await admin.firestore().collection("public_listings")
-      .doc(data.listingId)
-      .set({ [target[0]]: admin.firestore.FieldValue.increment(target[1]) },
-        { merge: true });
-    return null;
+    const db = admin.firestore();
+    const FieldValue = admin.firestore.FieldValue;
+    await db.runTransaction(async (transaction) => {
+      const source = await transaction.get(eventRef);
+      const data = source.data();
+      if (!data?.listingId || data.anonymousUsageRecorded === true ||
+        !Object.hasOwn(fields, data.type)) return;
+      const listingRef = db.collection("public_listings").doc(data.listingId);
+      if (!(await transaction.get(listingRef)).exists) return;
+      const [counter, delta, metric] = fields[data.type];
+      transaction.update(listingRef, {[counter]: FieldValue.increment(delta)});
+      addAnonymousUsageTotal(db, transaction, FieldValue, metric, source.createTime.toDate());
+      transaction.update(eventRef, {anonymousUsageRecorded: true});
+    });
   },
 );
 
