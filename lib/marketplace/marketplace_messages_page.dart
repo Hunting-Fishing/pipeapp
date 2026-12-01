@@ -3036,6 +3036,47 @@ class MarketplaceConversationSafetyActions extends StatelessWidget {
   }
 }
 
+/// Gives the conversation details, message history, and composer their own space.
+class MarketplaceConversationLayout extends StatelessWidget {
+  const MarketplaceConversationLayout({
+    super.key,
+    required this.details,
+    required this.timeline,
+    required this.composer,
+  });
+
+  final Widget details;
+  final Widget timeline;
+  final Widget composer;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final keyboardNeedsRoom =
+              MediaQuery.viewInsetsOf(context).bottom > 0 &&
+                  constraints.maxHeight < 420;
+          return Column(
+            children: [
+              Offstage(
+                offstage: keyboardNeedsRoom,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: constraints.maxHeight / 2,
+                  ),
+                  child: SingleChildScrollView(
+                    primary: false,
+                    child: details,
+                  ),
+                ),
+              ),
+              Expanded(child: timeline),
+              composer,
+            ],
+          );
+        },
+      );
+}
+
 class MarketplaceChatPage extends StatefulWidget {
   const MarketplaceChatPage({
     super.key,
@@ -3111,91 +3152,75 @@ class _MarketplaceChatPageState extends State<MarketplaceChatPage> {
           ),
         ],
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final keyboardNeedsRoom =
-              MediaQuery.viewInsetsOf(context).bottom > 0 &&
-                  constraints.maxHeight < 420;
-          return Column(
-            children: [
-              Offstage(
-                offstage: keyboardNeedsRoom,
-                child: Column(
-                  children: [
-                    PipeBuyerConversationHeader(
-                      title: participantName,
-                      avatar: Text(
-                        participantName[0].toUpperCase(),
-                        style: const TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                      listingContext: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.inventory_2_outlined, size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  widget.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          MarketplaceConversationSafetyActions(
-                            blockedByViewer: _blockedByMe,
-                            onReport: _reportConversation,
-                            onToggleBlock: _blockBusy ? null : _toggleBlock,
-                          ),
-                        ],
-                      ),
-                    ),
-                    _ConversationNegotiationPanel(
-                      conversationId: widget.conversationId,
-                      openComposerOnLoad: widget.openOfferComposer,
-                      initialOffer: widget.initialOffer,
-                    ),
-                  ],
-                ),
+      body: MarketplaceConversationLayout(
+        details: Column(
+          children: [
+            PipeBuyerConversationHeader(
+              title: participantName,
+              avatar: Text(
+                participantName[0].toUpperCase(),
+                style: const TextStyle(fontWeight: FontWeight.w900),
               ),
-              if (blocked)
-                Material(
-                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                  child: ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.block_outlined),
-                    title: Text(
-                      _blockedByMe
-                          ? 'You blocked this member'
-                          : 'Messaging is unavailable for this conversation',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    subtitle: Text(
-                      _blockedByMe
-                          ? 'Message history and reports stay saved.'
-                          : 'The other member has blocked direct messages.',
-                    ),
+              listingContext: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.inventory_2_outlined, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          widget.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  MarketplaceConversationSafetyActions(
+                    blockedByViewer: _blockedByMe,
+                    onReport: _reportConversation,
+                    onToggleBlock: _blockBusy ? null : _toggleBlock,
+                  ),
+                ],
+              ),
+            ),
+            _ConversationNegotiationPanel(
+              conversationId: widget.conversationId,
+              openComposerOnLoad: widget.openOfferComposer,
+              initialOffer: widget.initialOffer,
+            ),
+            if (blocked)
+              Material(
+                color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.block_outlined),
+                  title: Text(
+                    _blockedByMe
+                        ? 'You blocked this member'
+                        : 'Messaging is unavailable for this conversation',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    _blockedByMe
+                        ? 'Message history and reports stay saved.'
+                        : 'The other member has blocked direct messages.',
                   ),
                 ),
-              Expanded(
-                child: _MarketplaceMessageTimeline(
-                  conversationId: widget.conversationId,
-                  viewerUid: uid,
-                ),
               ),
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _controller,
-                builder: (context, _, __) => _buildComposer(context, blocked),
-              ),
-            ],
-          );
-        },
+          ],
+        ),
+        timeline: _MarketplaceMessageTimeline(
+          conversationId: widget.conversationId,
+          viewerUid: uid,
+        ),
+        composer: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _controller,
+          builder: (context, _, __) => _buildComposer(context, blocked),
+        ),
       ),
     );
   }

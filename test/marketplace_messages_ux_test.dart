@@ -164,6 +164,57 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('landscape chat keeps the message history and composer usable', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(680, 340);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var blockTapped = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(title: const Text('Messages')),
+          body: MarketplaceConversationLayout(
+            details: Column(
+              children: [
+                const SizedBox(height: 180, child: Text('Listing and offer')),
+                MarketplaceConversationSafetyActions(
+                  blockedByViewer: false,
+                  onReport: () {},
+                  onToggleBlock: () => blockTapped = true,
+                ),
+              ],
+            ),
+            timeline: const ColoredBox(
+              key: Key('message-history'),
+              color: Colors.white,
+            ),
+            composer: const SizedBox(
+              height: 80,
+              child:
+                  TextField(decoration: InputDecoration(hintText: 'Message')),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final timeline = find.byKey(const Key('message-history'));
+    final composer = find.byType(TextField);
+    expect(tester.getSize(timeline).height, greaterThan(40));
+    expect(composer.hitTestable(), findsOneWidget);
+    await tester.drag(
+        find.byType(SingleChildScrollView), const Offset(0, -150));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Block member'));
+    expect(blockTapped, isTrue);
+    expect(composer.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('chat bubbles adapt their maximum width to the viewport', (
     tester,
   ) async {
