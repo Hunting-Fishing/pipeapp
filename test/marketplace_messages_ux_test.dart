@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pipe_app/core/data/bounded_firestore_query.dart';
+import 'package:pipe_app/marketplace/marketplace_adaptive_layout.dart';
 import 'package:pipe_app/marketplace/marketplace_messages_page.dart';
 
 void main() {
@@ -177,8 +178,9 @@ void main() {
       MaterialApp(
         home: Scaffold(
           appBar: AppBar(title: const Text('Messages')),
-          body: MarketplaceConversationLayout(
-            details: Column(
+          body: MarketplaceScrollableHeaderLayout(
+            hideHeaderWhenTyping: true,
+            header: Column(
               children: [
                 const SizedBox(height: 180, child: Text('Listing and offer')),
                 MarketplaceConversationSafetyActions(
@@ -188,11 +190,11 @@ void main() {
                 ),
               ],
             ),
-            timeline: const ColoredBox(
+            body: const ColoredBox(
               key: Key('message-history'),
               color: Colors.white,
             ),
-            composer: const SizedBox(
+            footer: const SizedBox(
               height: 80,
               child:
                   TextField(decoration: InputDecoration(hintText: 'Message')),

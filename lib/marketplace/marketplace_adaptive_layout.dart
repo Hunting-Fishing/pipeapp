@@ -123,8 +123,8 @@ abstract final class MarketplaceAdaptiveLayout {
     final resolvedColumns =
         (columns ?? maxGridColumns(availableWidth)).clamp(1, 4).toInt();
     final resolvedGap = gap ?? contentGap(availableWidth);
-    final width =
-        (availableWidth - resolvedGap * (resolvedColumns - 1)) / resolvedColumns;
+    final width = (availableWidth - resolvedGap * (resolvedColumns - 1)) /
+        resolvedColumns;
     return math.max(minimumListingCardWidth, width);
   }
 
@@ -132,4 +132,47 @@ abstract final class MarketplaceAdaptiveLayout {
     if (!availableWidth.isFinite || availableWidth <= 0) return 0;
     return math.min(availableWidth, maxContentWidth);
   }
+}
+
+/// Keeps controls reachable without letting them take over the results area.
+class MarketplaceScrollableHeaderLayout extends StatelessWidget {
+  const MarketplaceScrollableHeaderLayout({
+    super.key,
+    required this.header,
+    required this.body,
+    this.footer,
+    this.hideHeaderWhenTyping = false,
+  });
+
+  final Widget header;
+  final Widget body;
+  final Widget? footer;
+  final bool hideHeaderWhenTyping;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final keyboardNeedsRoom = hideHeaderWhenTyping &&
+              MediaQuery.viewInsetsOf(context).bottom > 0 &&
+              constraints.maxHeight < 420;
+          return Column(
+            children: [
+              Offstage(
+                offstage: keyboardNeedsRoom,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: constraints.maxHeight / 2,
+                  ),
+                  child: SingleChildScrollView(
+                    primary: false,
+                    child: header,
+                  ),
+                ),
+              ),
+              Expanded(child: body),
+              if (footer != null) footer!,
+            ],
+          );
+        },
+      );
 }

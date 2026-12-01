@@ -3480,8 +3480,8 @@ class _BrowsePageState extends State<_BrowsePage> {
                   .compareTo(a.numericPrice ?? double.negativeInfinity),
           });
     }
-    return Column(children: [
-      Padding(
+    return MarketplaceScrollableHeaderLayout(
+      header: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3693,8 +3693,8 @@ class _BrowsePageState extends State<_BrowsePage> {
               ])
             ]
           ])),
-      Expanded(child: _buildResults(results)),
-    ]);
+      body: _buildResults(results),
+    );
   }
 
   Widget _buildResults(List<MarketplaceListing> results) {

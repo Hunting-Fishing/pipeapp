@@ -18,6 +18,7 @@ import 'marketplace_media_repository.dart';
 import 'marketplace_reporting.dart';
 
 import 'marketplace_actions_repository.dart';
+import 'marketplace_adaptive_layout.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_navigation.dart';
 import 'marketplace_avatar_image.dart';
@@ -3036,47 +3037,6 @@ class MarketplaceConversationSafetyActions extends StatelessWidget {
   }
 }
 
-/// Gives the conversation details, message history, and composer their own space.
-class MarketplaceConversationLayout extends StatelessWidget {
-  const MarketplaceConversationLayout({
-    super.key,
-    required this.details,
-    required this.timeline,
-    required this.composer,
-  });
-
-  final Widget details;
-  final Widget timeline;
-  final Widget composer;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) {
-          final keyboardNeedsRoom =
-              MediaQuery.viewInsetsOf(context).bottom > 0 &&
-                  constraints.maxHeight < 420;
-          return Column(
-            children: [
-              Offstage(
-                offstage: keyboardNeedsRoom,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: constraints.maxHeight / 2,
-                  ),
-                  child: SingleChildScrollView(
-                    primary: false,
-                    child: details,
-                  ),
-                ),
-              ),
-              Expanded(child: timeline),
-              composer,
-            ],
-          );
-        },
-      );
-}
-
 class MarketplaceChatPage extends StatefulWidget {
   const MarketplaceChatPage({
     super.key,
@@ -3152,8 +3112,9 @@ class _MarketplaceChatPageState extends State<MarketplaceChatPage> {
           ),
         ],
       ),
-      body: MarketplaceConversationLayout(
-        details: Column(
+      body: MarketplaceScrollableHeaderLayout(
+        hideHeaderWhenTyping: true,
+        header: Column(
           children: [
             PipeBuyerConversationHeader(
               title: participantName,
@@ -3213,11 +3174,11 @@ class _MarketplaceChatPageState extends State<MarketplaceChatPage> {
               ),
           ],
         ),
-        timeline: _MarketplaceMessageTimeline(
+        body: _MarketplaceMessageTimeline(
           conversationId: widget.conversationId,
           viewerUid: uid,
         ),
-        composer: ValueListenableBuilder<TextEditingValue>(
+        footer: ValueListenableBuilder<TextEditingValue>(
           valueListenable: _controller,
           builder: (context, _, __) => _buildComposer(context, blocked),
         ),
