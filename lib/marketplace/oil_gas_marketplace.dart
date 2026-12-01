@@ -35,6 +35,7 @@ import 'marketplace_home_welcome.dart';
 import 'marketplace_support.dart';
 import 'marketplace_vip_access.dart';
 import 'marketplace_grid_density.dart';
+import 'marketplace_adaptive_layout.dart';
 import 'marketplace_adaptive_shell.dart';
 import 'marketplace_account_device_repository.dart';
 import 'marketplace_admin_access.dart';
@@ -1363,13 +1364,13 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
         selectedPageIndex: _tab,
         title: [
           'Home',
-          'Marketplace',
+          'Browse',
           _createWantedRequested
               ? 'Wanted Ads & RFQs'
               : (_createAuctionRequested ? 'Create Auction' : 'Create Listing'),
           'Saved',
           'Messages',
-          'Profile',
+          'Account',
           'Auctions',
           'Dispatch'
         ][_tab],
@@ -3479,14 +3480,14 @@ class _BrowsePageState extends State<_BrowsePage> {
                   .compareTo(a.numericPrice ?? double.negativeInfinity),
           });
     }
-    return Column(children: [
-      Padding(
+    return MarketplaceScrollableHeaderLayout(
+      header: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             LayoutBuilder(
               builder: (context, barConstraints) {
-                final wideBar = barConstraints.maxWidth >= 720;
+                final wideBar = barConstraints.maxWidth >= 900;
                 final searchBox = TextField(
                   controller: _searchController,
                   onChanged: widget.onSearch,
@@ -3511,80 +3512,72 @@ class _BrowsePageState extends State<_BrowsePage> {
                         'Search pipe (2-7/8, L-80), pumps, rigs, or location…',
                   ),
                 );
-                final filterControls = Row(
-                  mainAxisSize: wideBar ? MainAxisSize.min : MainAxisSize.max,
+                final buttonStyle = FilledButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                );
+                final filterControls = Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
-                    if (wideBar)
-                      OutlinedButton.icon(
-                        onPressed: () => _showCategoryPicker(
-                          context,
-                          widget.category,
-                          widget.features.regulatedListings,
-                          widget.onCategory,
-                        ),
-                        icon: const Icon(Icons.grid_view_rounded, size: 17),
-                        label: Text(widget.category ?? 'All categories'),
-                      )
-                    else
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _showCategoryPicker(
-                            context,
-                            widget.category,
-                            widget.features.regulatedListings,
-                            widget.onCategory,
-                          ),
-                          icon: const Icon(Icons.grid_view_rounded, size: 17),
-                          label: Text(
-                            widget.category ?? 'All categories',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                       ),
-                    const SizedBox(width: 6),
-                    IconButton.filledTonal(
+                      onPressed: () => _showCategoryPicker(
+                        context,
+                        widget.category,
+                        widget.features.regulatedListings,
+                        widget.onCategory,
+                      ),
+                      icon: const Icon(Icons.grid_view_rounded, size: 18),
+                      label: Text(widget.category ?? 'All categories'),
+                    ),
+                    FilledButton.tonalIcon(
+                      style: buttonStyle,
+                      onPressed: _showFilters,
+                      icon: Badge(
+                        isLabelVisible: _filters.activeCount > 0,
+                        label: Text(_filters.activeCount.toString()),
+                        child: const Icon(Icons.tune_rounded, size: 19),
+                      ),
+                      label: const Text('Filters'),
+                    ),
+                    FilledButton.tonalIcon(
                       key: const Key('browse_save_search_alert_btn'),
-                      tooltip: 'Save search alert & manage keyword alerts',
+                      style: buttonStyle,
                       onPressed: _openSavedSearchAlertsModal,
                       icon: const Icon(
                         Icons.notifications_active_outlined,
                         size: 19,
                       ),
+                      label: const Text('Alerts'),
                     ),
-                    const SizedBox(width: 6),
-                    IconButton.filledTonal(
-                      tooltip: 'Listing color key',
-                      onPressed: () => showMarketplaceListingLegend(context),
-                      icon: const Icon(Icons.info_outline_rounded, size: 19),
-                    ),
-                    const SizedBox(width: 6),
-                    IconButton.filledTonal(
-                      tooltip: 'Map view',
+                    FilledButton.tonalIcon(
+                      style: buttonStyle,
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => const MarketplaceMapSheet(),
                         ),
                       ),
                       icon: const Icon(Icons.map_outlined, size: 19),
+                      label: const Text('Map'),
                     ),
-                    const SizedBox(width: 6),
-                    IconButton.filledTonal(
-                      tooltip: 'More filters',
-                      onPressed: _showFilters,
-                      icon: Badge(
-                        isLabelVisible: _filters.activeCount > 0,
-                        label: Text('${_filters.activeCount}'),
-                        child: const Icon(Icons.tune_rounded, size: 19),
-                      ),
+                    FilledButton.tonalIcon(
+                      style: buttonStyle,
+                      onPressed: () => showMarketplaceListingLegend(context),
+                      icon: const Icon(Icons.info_outline_rounded, size: 19),
+                      label: const Text('Color key'),
                     ),
                   ],
                 );
                 if (wideBar) {
                   return Row(
                     children: [
-                      Expanded(child: searchBox),
+                      Expanded(flex: 2, child: searchBox),
                       const SizedBox(width: 10),
-                      filterControls,
+                      Flexible(flex: 3, child: filterControls),
                     ],
                   );
                 }
@@ -3700,8 +3693,8 @@ class _BrowsePageState extends State<_BrowsePage> {
               ])
             ]
           ])),
-      Expanded(child: _buildResults(results)),
-    ]);
+      body: _buildResults(results),
+    );
   }
 
   Widget _buildResults(List<MarketplaceListing> results) {
@@ -5207,7 +5200,11 @@ class _ListingDetailsState extends State<_ListingDetails> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.fullPage) return _buildDetails(context);
+    final compact = MarketplaceAdaptiveLayout.windowClassFor(
+          MediaQuery.sizeOf(context).width,
+        ) ==
+        MarketplaceWindowClass.compact;
+    if (widget.fullPage) return _buildDetails(context, compact: compact);
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: .9,
@@ -5215,12 +5212,17 @@ class _ListingDetailsState extends State<_ListingDetails> {
       maxChildSize: .96,
       builder: (context, controller) => _buildDetails(
         context,
+        compact: compact,
         controller: controller,
       ),
     );
   }
 
-  Widget _buildDetails(BuildContext context, {ScrollController? controller}) =>
+  Widget _buildDetails(
+    BuildContext context, {
+    required bool compact,
+    ScrollController? controller,
+  }) =>
       ListView(
           controller: controller,
           padding: EdgeInsets.fromLTRB(
@@ -5239,18 +5241,20 @@ class _ListingDetailsState extends State<_ListingDetails> {
                   tooltip: 'Copy shareable listing link',
                   onPressed: _copyShareLink,
                   icon: const Icon(Icons.link_outlined)),
-              const SizedBox(width: 6),
-              Stack(clipBehavior: Clip.none, children: [
-                IconButton.filledTonal(
-                    tooltip: 'Listing messages',
-                    onPressed: _messageSeller,
-                    icon: const Icon(Icons.chat_bubble_outline)),
-                Positioned(
-                    right: -2,
-                    top: -2,
-                    child: ListingMessageBadge(
-                        listingId: listing.id, sellerUid: listing.sellerUid))
-              ])
+              if (!compact) ...[
+                const SizedBox(width: 6),
+                Stack(clipBehavior: Clip.none, children: [
+                  IconButton.filledTonal(
+                      tooltip: 'Listing messages',
+                      onPressed: _messageSeller,
+                      icon: const Icon(Icons.chat_bubble_outline)),
+                  Positioned(
+                      right: -2,
+                      top: -2,
+                      child: ListingMessageBadge(
+                          listingId: listing.id, sellerUid: listing.sellerUid))
+                ])
+              ],
             ]),
             if (_statusMessage != null)
               Container(
@@ -5474,6 +5478,10 @@ class _ListingDetailsState extends State<_ListingDetails> {
                                 fontWeight: FontWeight.w900)),
                       ]))
                 ])),
+            if (compact) ...[
+              const SizedBox(height: 12),
+              _contactActions(context),
+            ],
             const SizedBox(height: 14),
             Material(
                 color: const Color(0xFFF4F7FA),
@@ -5534,44 +5542,7 @@ class _ListingDetailsState extends State<_ListingDetails> {
             const SizedBox(height: 16),
             _locationPanel(),
             const SizedBox(height: 16),
-            if (_isWanted)
-              FilledButton.icon(
-                  onPressed: _messageSeller,
-                  icon: const Icon(Icons.reply_outlined),
-                  style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF7557D3),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(50)),
-                  label: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Text('Respond to wanted ad'),
-                    const SizedBox(width: 6),
-                    ListingMessageBadge(
-                        listingId: listing.id, sellerUid: listing.sellerUid)
-                  ]))
-            else
-              Row(children: [
-                Expanded(
-                    child: OutlinedButton.icon(
-                        onPressed: _messageSeller,
-                        icon: const Icon(Icons.chat_bubble_outline),
-                        label: Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Text('Message seller'),
-                          const SizedBox(width: 6),
-                          ListingMessageBadge(
-                              listingId: listing.id,
-                              sellerUid: listing.sellerUid)
-                        ]))),
-                if (_features.offers) ...[
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: FilledButton(
-                          onPressed: _makeOffer,
-                          style: FilledButton.styleFrom(
-                              backgroundColor: _orange,
-                              foregroundColor: Colors.white),
-                          child: const Text('Make offer')))
-                ],
-              ]),
+            if (!compact) _contactActions(context),
             if (_features.dispatch) ...[
               const SizedBox(height: 10),
               MarketplaceDispatchQuoteCard(onPressed: _getTruckingQuote),
@@ -5612,6 +5583,70 @@ class _ListingDetailsState extends State<_ListingDetails> {
                     icon: const Icon(Icons.flag_outlined),
                     label: const Text('Report listing')))
           ]);
+
+  Widget _contactActions(BuildContext context) {
+    final messageLabel = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(_isWanted ? 'Respond to wanted ad' : 'Message seller'),
+        ),
+        const SizedBox(width: 4),
+        ListingMessageBadge(listingId: listing.id, sellerUid: listing.sellerUid),
+      ],
+    );
+    if (_isWanted) {
+      return FilledButton.icon(
+        onPressed: _messageSeller,
+        icon: const Icon(Icons.reply_outlined),
+        label: messageLabel,
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xFF7557D3),
+          foregroundColor: Colors.white,
+          minimumSize: const Size.fromHeight(50),
+        ),
+      );
+    }
+
+    final messageButton = OutlinedButton.icon(
+      onPressed: _messageSeller,
+      icon: const Icon(Icons.chat_bubble_outline, size: 20),
+      label: messageLabel,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+      ),
+    );
+    if (!_features.offers) return messageButton;
+
+    final offerButton = FilledButton(
+      onPressed: _makeOffer,
+      style: FilledButton.styleFrom(
+        backgroundColor: _orange,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(0, 48),
+      ),
+      child: const Text('Make offer'),
+    );
+    if (MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(14) > 18) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          messageButton,
+          const SizedBox(height: 8),
+          offerButton,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(flex: 3, child: messageButton),
+        const SizedBox(width: 8),
+        Expanded(flex: 2, child: offerButton),
+      ],
+    );
+  }
 
   Future<void> _copyShareLink() async {
     if (listing.documentId == null) return;

@@ -11,6 +11,7 @@ import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/data/bounded_firestore_query.dart';
 import '../core/design/pipe_buyer_modern_cards.dart';
 
+import 'marketplace_adaptive_layout.dart';
 import 'marketplace_messages_page.dart';
 import 'marketplace_auth_action_page.dart';
 import 'marketplace_auth_page.dart';
@@ -206,74 +207,89 @@ class _MarketplaceAccountHubState extends State<MarketplaceAccountHub>
 
   @override
   Widget build(BuildContext context) {
+    final tabs = <Tab>[
+      const Tab(
+        icon: Icon(Icons.dashboard_outlined, size: 20),
+        text: 'Overview',
+      ),
+      const Tab(
+        icon: Icon(Icons.badge_outlined, size: 20),
+        text: 'Profile',
+      ),
+      const Tab(
+        icon: Icon(Icons.verified_user_outlined, size: 20),
+        text: 'Verification & Security',
+      ),
+      const Tab(
+        icon: _AccountTabBadge(
+          types: {'offer'},
+          icon: Icons.inventory_2_outlined,
+        ),
+        text: 'Listings',
+      ),
+      const Tab(
+        icon: _AccountTabBadge(
+          types: {'message'},
+          icon: Icons.forum_outlined,
+        ),
+        text: 'Messages',
+      ),
+      const Tab(
+        icon: _AccountTabBadge(
+          types: {},
+          icon: Icons.notifications_outlined,
+        ),
+        text: 'Notifications',
+      ),
+      const Tab(
+        icon: Icon(Icons.settings_outlined, size: 20),
+        text: 'Settings',
+      ),
+      if (_isAdminUser)
+        Tab(
+          icon: Icon(
+            Icons.admin_panel_settings,
+            color: Colors.purple.shade700,
+            size: 20,
+          ),
+          text: 'Admin portal',
+        )
+      else if (_isScopedStaffUser)
+        const Tab(
+          icon: Icon(
+            Icons.dashboard_customize_outlined,
+            color: Color(0xFF9A3412),
+            size: 20,
+          ),
+          text: 'My admin portal',
+        ),
+    ];
+    final compact = MarketplaceAdaptiveLayout.windowClassFor(
+          MediaQuery.sizeOf(context).width,
+        ) ==
+        MarketplaceWindowClass.compact;
     return Column(
       children: [
-        Material(
-          color: Colors.white,
-          child: TabBar(
+        if (compact)
+          MarketplaceAccountSectionBar(
             controller: _tabs,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelPadding: const EdgeInsets.symmetric(horizontal: 12),
-            tabs: [
-              const Tab(
-                icon: Icon(Icons.dashboard_outlined, size: 20),
-                text: 'Overview',
-              ),
-              const Tab(
-                icon: Icon(Icons.badge_outlined, size: 20),
-                text: 'Profile',
-              ),
-              const Tab(
-                icon: Icon(Icons.verified_user_outlined, size: 20),
-                text: 'Verification & Security',
-              ),
-              const Tab(
-                icon: _AccountTabBadge(
-                  types: {'offer'},
-                  icon: Icons.inventory_2_outlined,
-                ),
-                text: 'Listings',
-              ),
-              const Tab(
-                icon: _AccountTabBadge(
-                  types: {'message'},
-                  icon: Icons.forum_outlined,
-                ),
-                text: 'Messages',
-              ),
-              const Tab(
-                icon: _AccountTabBadge(
-                  types: {},
-                  icon: Icons.notifications_outlined,
-                ),
-                text: 'Notifications',
-              ),
-              const Tab(
-                icon: Icon(Icons.settings_outlined, size: 20),
-                text: 'Settings',
-              ),
-              if (_isAdminUser)
-                Tab(
-                  icon: Icon(
-                    Icons.admin_panel_settings,
-                    color: Colors.purple.shade700,
-                    size: 20,
-                  ),
-                  text: '👑 ADMIN PORTAL',
-                )
-              else if (_isScopedStaffUser)
-                const Tab(
-                  icon: Icon(
-                    Icons.dashboard_customize_outlined,
-                    color: Color(0xFF9A3412),
-                    size: 20,
-                  ),
-                  text: '🛍️ MY ADMIN PORTAL',
-                ),
-            ],
+            sections: tabs,
+            settingsIndex: 6,
+            onSelected: (index) {
+              if (index < _tabs.length) _tabs.animateTo(index);
+            },
+          )
+        else
+          Material(
+            color: Theme.of(context).colorScheme.surface,
+            child: TabBar(
+              controller: _tabs,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+              tabs: tabs,
+            ),
           ),
-        ),
         Expanded(
           child: TabBarView(
             controller: _tabs,
@@ -311,6 +327,115 @@ class _MarketplaceAccountHubState extends State<MarketplaceAccountHub>
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Compact account navigation with a direct Settings shortcut.
+class MarketplaceAccountSectionBar extends StatelessWidget {
+  const MarketplaceAccountSectionBar({
+    super.key,
+    required this.controller,
+    required this.sections,
+    required this.settingsIndex,
+    required this.onSelected,
+  });
+
+  final TabController controller;
+  final List<Tab> sections;
+  final int settingsIndex;
+  final ValueChanged<int> onSelected;
+
+  Future<void> _pickSection(BuildContext context) async {
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Text(
+                'Account sections',
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+            ),
+            for (final (index, section) in sections.indexed)
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                minTileHeight: 52,
+                leading: section.icon,
+                title: Text(section.text!),
+                trailing: index == controller.index
+                    ? const Icon(Icons.check_rounded)
+                    : const Icon(Icons.chevron_right_rounded),
+                selected: index == controller.index,
+                onTap: () => Navigator.of(sheetContext).pop(index),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (context.mounted && selected != null) onSelected(selected);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+    );
+    return Material(
+      color: theme.colorScheme.surface,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (context, _) => Row(
+            children: [
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: () => _pickSection(context),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: shape,
+                  ),
+                  icon: const Icon(Icons.grid_view_rounded, size: 20),
+                  label: const Text(
+                    'Account sections',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () => onSelected(settingsIndex),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  shape: shape,
+                  backgroundColor: controller.index == settingsIndex
+                      ? theme.colorScheme.secondaryContainer
+                      : null,
+                  foregroundColor: controller.index == settingsIndex
+                      ? theme.colorScheme.onSecondaryContainer
+                      : null,
+                ),
+                icon: const Icon(Icons.settings_outlined, size: 20),
+                label: const Text('Settings'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

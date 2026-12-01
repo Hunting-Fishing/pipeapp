@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pipe_app/marketplace/marketplace_adaptive_layout.dart';
 
@@ -104,5 +105,46 @@ void main() {
         MarketplaceAdaptiveLayout.minimumListingCardWidth,
       );
     });
+  });
+  testWidgets(
+      'short Browse screens leave room for listings and scroll controls',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(568, 320);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var openedFilters = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(title: const Text('Browse')),
+          bottomNavigationBar: const SizedBox(height: 72),
+          body: MarketplaceScrollableHeaderLayout(
+            header: Column(
+              children: [
+                const SizedBox(height: 130, child: TextField()),
+                OutlinedButton(
+                  onPressed: () => openedFilters = true,
+                  child: const Text('Filters'),
+                ),
+              ],
+            ),
+            body: const ColoredBox(
+              key: Key('browse-results'),
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.getSize(find.byKey(const Key('browse-results'))).height, 96);
+    await tester.drag(
+        find.byType(SingleChildScrollView), const Offset(0, -160));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Filters'));
+    expect(openedFilters, isTrue);
+    expect(tester.takeException(), isNull);
   });
 }

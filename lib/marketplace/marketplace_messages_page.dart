@@ -18,6 +18,7 @@ import 'marketplace_media_repository.dart';
 import 'marketplace_reporting.dart';
 
 import 'marketplace_actions_repository.dart';
+import 'marketplace_adaptive_layout.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_navigation.dart';
 import 'marketplace_avatar_image.dart';
@@ -2992,6 +2993,50 @@ class _MarketplaceMessageTimelineState
   }
 }
 
+/// Visible report and block controls shared by all conversation entry points.
+class MarketplaceConversationSafetyActions extends StatelessWidget {
+  const MarketplaceConversationSafetyActions({
+    super.key,
+    required this.blockedByViewer,
+    required this.onReport,
+    required this.onToggleBlock,
+  });
+
+  final bool blockedByViewer;
+  final VoidCallback onReport;
+  final VoidCallback? onToggleBlock;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = FilledButton.styleFrom(
+      minimumSize: const Size(0, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    );
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        FilledButton.tonalIcon(
+          onPressed: onReport,
+          style: style,
+          icon: const Icon(Icons.flag_outlined, size: 20),
+          label: const Text('Report chat'),
+        ),
+        FilledButton.tonalIcon(
+          onPressed: onToggleBlock,
+          style: style,
+          icon: Icon(
+            blockedByViewer ? Icons.person_add_alt_1 : Icons.block_outlined,
+            size: 20,
+          ),
+          label: Text(blockedByViewer ? 'Unblock member' : 'Block member'),
+        ),
+      ],
+    );
+  }
+}
+
 class MarketplaceChatPage extends StatefulWidget {
   const MarketplaceChatPage({
     super.key,
@@ -3019,7 +3064,7 @@ class _MarketplaceChatPageState extends State<MarketplaceChatPage> {
   final _actions = MarketplaceActionsRepository();
   bool _sending = false;
   bool _uploading = false;
-  bool _blockBusy = false;
+  bool _blockBusy = true;
   bool _blockedByMe = false;
   bool _blockedMe = false;
   Map<String, dynamic>? _attachment;
@@ -3060,107 +3105,83 @@ class _MarketplaceChatPageState extends State<MarketplaceChatPage> {
             onPressed: () => MarketplaceNavigation.goHome(context),
             icon: const Icon(Icons.home_outlined),
           ),
-          PopupMenuButton<String>(
-            onSelected: (value) {
-              if (value == 'report') _reportConversation();
-              if (value == 'profile') _openParticipantProfile();
-              if (value == 'block') _toggleBlock();
-            },
-            itemBuilder: (_) => [
-              const PopupMenuItem(
-                value: 'profile',
-                child: ListTile(
-                  leading: Icon(Icons.person_outline),
-                  title: Text('View member profile'),
-                ),
-              ),
-              PopupMenuItem(
-                value: 'block',
-                enabled: !_blockBusy,
-                child: ListTile(
-                  leading: Icon(
-                    _blockedByMe
-                        ? Icons.person_add_alt_1
-                        : Icons.block_outlined,
-                    color: _blockedByMe ? Colors.green : Colors.deepOrange,
-                  ),
-                  title: Text(_blockedByMe ? 'Unblock member' : 'Block member'),
-                  subtitle: _blockedMe
-                      ? const Text('This member has blocked messaging')
-                      : null,
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'report',
-                child: ListTile(
-                  leading: Icon(Icons.flag_outlined, color: Colors.deepOrange),
-                  title: Text('Report conversation'),
-                ),
-              ),
-            ],
+          IconButton(
+            tooltip: 'View member profile',
+            onPressed: _openParticipantProfile,
+            icon: const Icon(Icons.person_outline),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          PipeBuyerConversationHeader(
-            title: participantName,
-            subtitle: 'Protected marketplace conversation',
-            avatar: Text(
-              participantName[0].toUpperCase(),
-              style: const TextStyle(fontWeight: FontWeight.w900),
-            ),
-            listingContext: Row(
-              children: [
-                const Icon(Icons.inventory_2_outlined, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    widget.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+      body: MarketplaceScrollableHeaderLayout(
+        hideHeaderWhenTyping: true,
+        header: Column(
+          children: [
+            PipeBuyerConversationHeader(
+              title: participantName,
+              avatar: Text(
+                participantName[0].toUpperCase(),
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+              listingContext: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.inventory_2_outlined, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          widget.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-          ),
-          _ConversationNegotiationPanel(
-            conversationId: widget.conversationId,
-            openComposerOnLoad: widget.openOfferComposer,
-            initialOffer: widget.initialOffer,
-          ),
-          if (_blockedByMe || _blockedMe)
-            Material(
-              color: Colors.orange.shade50,
-              child: ListTile(
-                dense: true,
-                leading:
-                    const Icon(Icons.block_outlined, color: Colors.deepOrange),
-                title: Text(
-                  _blockedByMe
-                      ? 'You blocked this member'
-                      : 'Messaging is unavailable for this conversation',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                subtitle: Text(
-                  _blockedByMe
-                      ? 'Message history and reports stay saved. Use the menu to unblock.'
-                      : 'The other member has blocked direct messages. Existing history remains available.',
-                ),
+                  const SizedBox(height: 8),
+                  MarketplaceConversationSafetyActions(
+                    blockedByViewer: _blockedByMe,
+                    onReport: _reportConversation,
+                    onToggleBlock: _blockBusy ? null : _toggleBlock,
+                  ),
+                ],
               ),
             ),
-          Expanded(
-            child: _MarketplaceMessageTimeline(
+            _ConversationNegotiationPanel(
               conversationId: widget.conversationId,
-              viewerUid: uid,
+              openComposerOnLoad: widget.openOfferComposer,
+              initialOffer: widget.initialOffer,
             ),
-          ),
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _controller,
-            builder: (context, _, __) => _buildComposer(context, blocked),
-          ),
-        ],
+            if (blocked)
+              Material(
+                color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.block_outlined),
+                  title: Text(
+                    _blockedByMe
+                        ? 'You blocked this member'
+                        : 'Messaging is unavailable for this conversation',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    _blockedByMe
+                        ? 'Message history and reports stay saved.'
+                        : 'The other member has blocked direct messages.',
+                  ),
+                ),
+              ),
+          ],
+        ),
+        body: _MarketplaceMessageTimeline(
+          conversationId: widget.conversationId,
+          viewerUid: uid,
+        ),
+        footer: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _controller,
+          builder: (context, _, __) => _buildComposer(context, blocked),
+        ),
       ),
     );
   }
@@ -3292,7 +3313,9 @@ class _MarketplaceChatPageState extends State<MarketplaceChatPage> {
         _blockedMe = status['blockedViewer'] == true;
       });
     } catch (_) {
-      // Messaging remains protected server-side even if the status chip cannot load.
+      // The server enforces blocking even when this read fails.
+    } finally {
+      if (mounted) setState(() => _blockBusy = false);
     }
   }
 

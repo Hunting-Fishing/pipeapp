@@ -52,6 +52,7 @@ void main() {
     int selectedPageIndex = 0,
     ValueChanged<int>? onDestinationSelected,
     Widget? railFooter,
+    TextScaler? textScaler,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 900);
@@ -60,6 +61,12 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: textScaler == null
+            ? null
+            : (context, child) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+                  child: child!,
+                ),
         home: MarketplaceAdaptiveShell(
           scaffoldKey: GlobalKey<ScaffoldState>(),
           selectedPageIndex: selectedPageIndex,
@@ -87,6 +94,25 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
     expect(find.byTooltip('Open navigation'), findsOneWidget);
+  });
+
+  testWidgets('all five phone tabs are labelled with larger text', (
+    tester,
+  ) async {
+    int? selectedPage;
+    await pumpShell(
+      tester,
+      width: 320,
+      textScaler: const TextScaler.linear(1.4),
+      onDestinationSelected: (value) => selectedPage = value,
+    );
+    for (final destination in compactDestinations) {
+      expect(find.text(destination.label).hitTestable(), findsOneWidget);
+    }
+    await tester.tap(find.text('Messages'));
+    await tester.pump();
+    expect(selectedPage, 4);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('uses a collapsed rail at expanded widths', (tester) async {
@@ -132,7 +158,7 @@ void main() {
       onDestinationSelected: (value) => selectedPage = value,
     );
 
-    await tester.tap(find.text('Dispatch'));
+    await tester.tap(find.byIcon(Icons.local_shipping_outlined));
     await tester.pump();
 
     expect(selectedPage, 7);
@@ -186,9 +212,8 @@ void main() {
 
     expect(find.byKey(const Key('rail-auth-footer')), findsOneWidget);
     final dispatchBottom = tester.getBottomLeft(find.text('Dispatch')).dy;
-    final footerTop = tester
-        .getTopLeft(find.byKey(const Key('rail-auth-footer')))
-        .dy;
+    final footerTop =
+        tester.getTopLeft(find.byKey(const Key('rail-auth-footer'))).dy;
     expect(footerTop, greaterThan(dispatchBottom));
   });
 

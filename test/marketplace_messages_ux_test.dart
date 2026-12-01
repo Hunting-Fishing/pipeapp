@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pipe_app/core/data/bounded_firestore_query.dart';
+import 'package:pipe_app/marketplace/marketplace_adaptive_layout.dart';
 import 'package:pipe_app/marketplace/marketplace_messages_page.dart';
 
 void main() {
@@ -98,6 +99,122 @@ void main() {
     expect(find.text('Can we schedule pickup Friday?'), findsOneWidget);
     expect(find.text('2:15 PM'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
+  });
+
+  testWidgets('report and block have visible phone-sized buttons', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var wasReported = false;
+    var blocked = false;
+    var busy = false;
+    late StateSetter setActions;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.4),
+            ),
+            child: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: StatefulBuilder(
+                  builder: (context, setState) {
+                    setActions = setState;
+                    return MarketplaceConversationSafetyActions(
+                      blockedByViewer: blocked,
+                      onReport: () => wasReported = true,
+                      onToggleBlock: busy
+                          ? null
+                          : () => setState(() => blocked = !blocked),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final report = find.widgetWithText(FilledButton, 'Report chat');
+    final block = find.widgetWithText(FilledButton, 'Block member');
+    expect(tester.getSize(report).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(block).height, greaterThanOrEqualTo(48));
+    await tester.tap(report);
+    await tester.tap(block);
+    await tester.pumpAndSettle();
+    expect(wasReported, isTrue);
+    expect(blocked, isTrue);
+
+    final unblock = find.widgetWithText(FilledButton, 'Unblock member');
+    setActions(() => busy = true);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(unblock).onPressed, isNull);
+    setActions(() => busy = false);
+    await tester.pump();
+    await tester.tap(unblock);
+    await tester.pumpAndSettle();
+    expect(blocked, isFalse);
+    expect(find.byIcon(Icons.block_outlined), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('landscape chat keeps the message history and composer usable', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(680, 340);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var blockTapped = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(title: const Text('Messages')),
+          body: MarketplaceScrollableHeaderLayout(
+            hideHeaderWhenTyping: true,
+            header: Column(
+              children: [
+                const SizedBox(height: 180, child: Text('Listing and offer')),
+                MarketplaceConversationSafetyActions(
+                  blockedByViewer: false,
+                  onReport: () {},
+                  onToggleBlock: () => blockTapped = true,
+                ),
+              ],
+            ),
+            body: const ColoredBox(
+              key: Key('message-history'),
+              color: Colors.white,
+            ),
+            footer: const SizedBox(
+              height: 80,
+              child:
+                  TextField(decoration: InputDecoration(hintText: 'Message')),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final timeline = find.byKey(const Key('message-history'));
+    final composer = find.byType(TextField);
+    expect(tester.getSize(timeline).height, greaterThan(40));
+    expect(composer.hitTestable(), findsOneWidget);
+    await tester.drag(
+        find.byType(SingleChildScrollView), const Offset(0, -150));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Block member'));
+    expect(blockTapped, isTrue);
+    expect(composer.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('chat bubbles adapt their maximum width to the viewport', (
