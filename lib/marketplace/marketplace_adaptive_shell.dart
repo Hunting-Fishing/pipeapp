@@ -236,29 +236,29 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
               ),
               child: NavigationBarTheme(
                 data: NavigationBarThemeData(
-                  height: 70,
+                  height: 72,
                   backgroundColor: effectiveNavigation,
                   indicatorColor: effectiveIndicator,
                   iconTheme: WidgetStateProperty.resolveWith((states) {
                     if (states.contains(WidgetState.selected)) {
                       return const IconThemeData(
                         color: PipeBuyerColors.orangePressed,
-                        size: 24,
+                        size: 25,
                       );
                     }
                     return IconThemeData(
-                      color: theme.colorScheme.onSurface.withValues(alpha: .58),
-                      size: 22,
+                      color: theme.colorScheme.onSurface.withValues(alpha: .76),
+                      size: 24,
                     );
                   }),
                   labelTextStyle: WidgetStateProperty.resolveWith((states) {
                     final selected = states.contains(WidgetState.selected);
                     return TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
                       color: selected
                           ? theme.colorScheme.onSurface
-                          : theme.colorScheme.onSurface.withValues(alpha: .58),
+                          : theme.colorScheme.onSurface.withValues(alpha: .76),
                     );
                   }),
                 ),
@@ -266,6 +266,7 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
                   backgroundColor: effectiveNavigation,
                   indicatorColor: effectiveIndicator,
                   elevation: 0,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
                   selectedIndex: _selectedDestinationIndex(
                         compactDestinations,
                       ) ??

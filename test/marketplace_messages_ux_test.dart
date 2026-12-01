@@ -100,6 +100,70 @@ void main() {
     expect(find.text('3'), findsOneWidget);
   });
 
+  testWidgets('report and block have visible phone-sized buttons', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var wasReported = false;
+    var blocked = false;
+    var busy = false;
+    late StateSetter setActions;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.4),
+            ),
+            child: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: StatefulBuilder(
+                  builder: (context, setState) {
+                    setActions = setState;
+                    return MarketplaceConversationSafetyActions(
+                      blockedByViewer: blocked,
+                      onReport: () => wasReported = true,
+                      onToggleBlock: busy
+                          ? null
+                          : () => setState(() => blocked = !blocked),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final report = find.widgetWithText(FilledButton, 'Report chat');
+    final block = find.widgetWithText(FilledButton, 'Block member');
+    expect(tester.getSize(report).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(block).height, greaterThanOrEqualTo(48));
+    await tester.tap(report);
+    await tester.tap(block);
+    await tester.pumpAndSettle();
+    expect(wasReported, isTrue);
+    expect(blocked, isTrue);
+
+    final unblock = find.widgetWithText(FilledButton, 'Unblock member');
+    setActions(() => busy = true);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(unblock).onPressed, isNull);
+    setActions(() => busy = false);
+    await tester.pump();
+    await tester.tap(unblock);
+    await tester.pumpAndSettle();
+    expect(blocked, isFalse);
+    expect(find.byIcon(Icons.block_outlined), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('chat bubbles adapt their maximum width to the viewport', (
     tester,
   ) async {
