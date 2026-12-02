@@ -44,11 +44,14 @@ test("client permits reciprocal blocking when the other member blocked first", (
       require.resolve("../../../lib/marketplace/marketplace_messages_page.dart"),
       "utf8",
   );
-  assert.match(messages, /enabled:\s*!_blockBusy,/);
+  assert.match(
+      messages,
+      /onToggleBlock:\s*_blockBusy\s*\?\s*null\s*:\s*_toggleBlock,/,
+  );
   assert.match(messages, /if \(_blockBusy\) return;/);
   assert.doesNotMatch(
       messages,
-      /enabled:\s*!_blockBusy\s*&&\s*!_blockedMe/,
+      /onToggleBlock:\s*.*_blockedMe/,
   );
   assert.doesNotMatch(
       messages,
