@@ -137,6 +137,30 @@ void main() {
     }
   });
 
+  test('disabled App Check staging does not require a visual debug token', () {
+    expect(
+      workflow,
+      contains(
+        r"if ('${{ inputs.app_check_mode }}' -ne 'disabled' -and "
+        r'[string]::IsNullOrWhiteSpace($env:PIPE_APP_CHECK_WEB_DEBUG_TOKEN)) {',
+      ),
+    );
+    expect(
+      workflow,
+      isNot(
+        contains(
+          r'if ([string]::IsNullOrWhiteSpace($env:PIPE_APP_CHECK_WEB_DEBUG_TOKEN)) {',
+        ),
+      ),
+    );
+    expect(
+      workflow,
+      contains(
+        'PIPE_APP_CHECK_WEB_DEBUG_TOKEN is required for visual acceptance '
+        'when App Check is observe or enforce.',
+      ),
+    );
+  });
   test('controlled web releases require a public support address', () {
     expect(
       workflow,

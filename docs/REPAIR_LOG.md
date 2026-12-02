@@ -302,3 +302,36 @@ This was not a Marketplace application failure, Storage failure, Flutter failure
 - The existing release manifest and post-deploy Function parity checks remain mandatory.
 - Do not use ad-hoc `firebase deploy --force` commands as a substitute for the protected workflow.
 - Because Firebase `--force` can also approve removal of Functions absent from canonical source, GitHub source and Function parity remain the release source of truth.
+## 2026-08-27 - Disabled App Check staging was blocked by visual debug-token guard
+
+<!-- APP-CHECK-DISABLED-VISUAL-ACCEPTANCE-FIX-2026-08-27 -->
+
+### Symptom
+
+A guarded staging preflight exposed that the visual-acceptance job required
+`PIPE_APP_CHECK_WEB_DEBUG_TOKEN` even when the release selected
+`app_check_mode=disabled`.
+
+### Root cause
+
+The App Check rollout contract deliberately permits initial staging with App
+Check disabled before a provider key or registered debug token exists. The
+visual smoke implementation already treats its debug token as optional and
+injects it only when a non-empty token is supplied. The deployment workflow,
+however, rejected an empty token unconditionally.
+
+This was a workflow-contract defect, not a missing Firebase deployment token,
+application failure, or App Check enforcement failure.
+
+### Permanent repair
+
+- `app_check_mode=disabled` visual acceptance does not require
+  `PIPE_APP_CHECK_WEB_DEBUG_TOKEN`.
+- `observe` and `enforce` visual acceptance continue to require a registered
+  debug token so CI browser traffic can obtain valid App Check treatment.
+- The visual smoke script remains unchanged because it already injects the
+  debug token only when present.
+- `FIREBASE_TOKEN` remains a repository-scoped deployment secret; do not
+  duplicate it into each GitHub Environment merely to satisfy local preflight
+  scripts.
+- The deployment workflow test locks the conditional debug-token requirement.
