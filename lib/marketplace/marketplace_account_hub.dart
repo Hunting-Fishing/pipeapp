@@ -409,9 +409,11 @@ class MarketplaceAccountSectionBar extends StatelessWidget {
                     shape: shape,
                   ),
                   icon: const Icon(Icons.grid_view_rounded, size: 20),
-                  label: const Text(
+                  label: Text(
                     'Account sections',
                     textAlign: TextAlign.center,
+                    semanticsLabel: 'Account sections. Current section: '
+                        '${sections[controller.index].text ?? ''}',
                   ),
                 ),
               ),

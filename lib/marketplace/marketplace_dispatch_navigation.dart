@@ -179,41 +179,43 @@ class _MarketplaceDispatchNavigationState
     final visibleSelection = widget.selected == DispatchSection.requestService
         ? DispatchSection.dashboard
         : widget.selected;
+    const segments = [
+      ButtonSegment(
+        value: DispatchSection.dashboard,
+        icon: Icon(Icons.dashboard_outlined),
+        label: Text('Dashboard'),
+      ),
+      ButtonSegment(
+        value: DispatchSection.requestService,
+        icon: Icon(Icons.add_road_outlined),
+        label: Text('Request Service'),
+      ),
+      ButtonSegment(
+        value: DispatchSection.directory,
+        icon: Icon(Icons.business_outlined),
+        label: Text('Directory'),
+      ),
+      ButtonSegment(
+        value: DispatchSection.jobs,
+        icon: Icon(Icons.work_outline),
+        label: Text('Jobs'),
+      ),
+    ];
+    void select(DispatchSection next) {
+      if (next == DispatchSection.requestService) {
+        _launchRequestService(resetSelection: false);
+        return;
+      }
+      widget.onSelected(next);
+    }
+
     final navigation = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: SegmentedButton<DispatchSection>(
         showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(
-            value: DispatchSection.dashboard,
-            icon: Icon(Icons.dashboard_outlined),
-            label: Text('Dashboard'),
-          ),
-          ButtonSegment(
-            value: DispatchSection.requestService,
-            icon: Icon(Icons.add_road_outlined),
-            label: Text('Request Service'),
-          ),
-          ButtonSegment(
-            value: DispatchSection.directory,
-            icon: Icon(Icons.business_outlined),
-            label: Text('Directory'),
-          ),
-          ButtonSegment(
-            value: DispatchSection.jobs,
-            icon: Icon(Icons.work_outline),
-            label: Text('Jobs'),
-          ),
-        ],
+        segments: segments,
         selected: {visibleSelection},
-        onSelectionChanged: (value) {
-          final next = value.first;
-          if (next == DispatchSection.requestService) {
-            _launchRequestService(resetSelection: false);
-            return;
-          }
-          widget.onSelected(next);
-        },
+        onSelectionChanged: (value) => select(value.first),
       ),
     );
 
@@ -252,7 +254,22 @@ class _MarketplaceDispatchNavigationState
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              navigation,
+              if (constraints.maxWidth < 520)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final segment in segments)
+                      ChoiceChip(
+                        avatar: segment.icon,
+                        label: segment.label!,
+                        selected: visibleSelection == segment.value,
+                        onSelected: (_) => select(segment.value),
+                      ),
+                  ],
+                )
+              else
+                navigation,
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,

@@ -43,6 +43,9 @@ abstract final class MarketplaceAdaptiveLayout {
     return MarketplaceWindowClass.compact;
   }
 
+  static bool usesPhoneLayout(double availableWidth) =>
+      windowClassFor(availableWidth) == MarketplaceWindowClass.compact;
+
   static bool useNavigationRail(double availableWidth) =>
       windowClassFor(availableWidth).index >=
       MarketplaceWindowClass.expanded.index;

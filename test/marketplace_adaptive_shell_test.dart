@@ -53,9 +53,15 @@ void main() {
     ValueChanged<int>? onDestinationSelected,
     Widget? railFooter,
     TextScaler? textScaler,
+    int? compactSelectedPageIndex,
+    String? title,
+    List<Widget>? phoneActions,
+    double keyboardInset = 0,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 900);
+    tester.view.viewInsets = FakeViewPadding(bottom: keyboardInset);
+    addTearDown(tester.view.resetViewInsets);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -70,7 +76,10 @@ void main() {
         home: MarketplaceAdaptiveShell(
           scaffoldKey: GlobalKey<ScaffoldState>(),
           selectedPageIndex: selectedPageIndex,
-          title: 'Pipe Buyer',
+          compactSelectedPageIndex: compactSelectedPageIndex,
+          title: title ?? 'Pipe Buyer',
+          actions: const [Text('Desktop utility')],
+          phoneActions: phoneActions,
           body: const ColoredBox(
             key: Key('marketplace-body'),
             color: Colors.white,
@@ -112,6 +121,35 @@ void main() {
     await tester.tap(find.text('Messages'));
     await tester.pump();
     expect(selectedPage, 4);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Saved page uses the Browse tab and a readable phone title', (
+    tester,
+  ) async {
+    await pumpShell(
+      tester,
+      width: 320,
+      selectedPageIndex: 3,
+      compactSelectedPageIndex: 1,
+      title: 'Saved listings',
+      phoneActions: const [],
+    );
+
+    expect(find.text('Saved listings'), findsOneWidget);
+    expect(find.text('Desktop utility'), findsNothing);
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('gives the active phone page room above the keyboard', (
+    tester,
+  ) async {
+    await pumpShell(tester, width: 390, keyboardInset: 320);
+
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byKey(const Key('marketplace-body')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

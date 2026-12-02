@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -1342,26 +1343,36 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
           : const _FeatureUnavailablePage(feature: 'Dispatch'),
     ];
 
+    final phone = MarketplaceAdaptiveLayout.usesPhoneLayout(
+      MediaQuery.sizeOf(context).width,
+    );
     return Theme(
       data: PipeAccessibilityTheme.apply(
-        ThemeData.light(useMaterial3: true).copyWith(
-          scaffoldBackgroundColor: _navy,
-          colorScheme: const ColorScheme.light(
-            primary: _orange,
-            surface: _panel,
-            onSurface: Color(0xFF17202A),
-          ),
-          inputDecorationTheme: InputDecorationTheme(
-              filled: true,
-              fillColor: const Color(0xFFF0F5FA),
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none)),
-        ),
+        phone
+            ? PipeBuyerTheme.forPhone(PipeBuyerTheme.light())
+            : ThemeData.light(useMaterial3: true).copyWith(
+                scaffoldBackgroundColor: _navy,
+                colorScheme: const ColorScheme.light(
+                  primary: _orange,
+                  surface: _panel,
+                  onSurface: Color(0xFF17202A),
+                ),
+                inputDecorationTheme: InputDecorationTheme(
+                    filled: true,
+                    fillColor: const Color(0xFFF0F5FA),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none)),
+              ),
       ),
       child: MarketplaceAdaptiveShell(
         scaffoldKey: _scaffoldKey,
         selectedPageIndex: _tab,
+        compactSelectedPageIndex: switch (_tab) {
+          3 || 6 => 1,
+          7 => 0,
+          _ => _tab,
+        },
         title: [
           'Home',
           'Browse',
@@ -1371,10 +1382,10 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
           'Saved',
           'Messages',
           'Account',
-          'Auctions',
+          phone ? 'Timed Buying' : 'Auctions',
           'Dispatch'
         ][_tab],
-        backgroundColor: _navy,
+        backgroundColor: phone ? PipeBuyerColors.canvas : _navy,
         navigationBackgroundColor: Colors.white,
         indicatorColor: _orange.withValues(alpha: .18),
         onDestinationSelected: (target) {
@@ -1420,33 +1431,33 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
           const MarketplaceShellDestination(
             pageIndex: 0,
             label: 'Home',
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+            icon: Icon(CupertinoIcons.house),
+            selectedIcon: Icon(CupertinoIcons.house_fill),
           ),
           if (_features.marketplace) ...[
             const MarketplaceShellDestination(
               pageIndex: 1,
               label: 'Browse',
-              icon: Icon(Icons.search),
+              icon: Icon(CupertinoIcons.search),
             ),
             const MarketplaceShellDestination(
               pageIndex: 2,
               label: 'Sell',
-              icon: Icon(Icons.add_box_outlined),
-              selectedIcon: Icon(Icons.add_box),
+              icon: Icon(CupertinoIcons.plus_app),
+              selectedIcon: Icon(CupertinoIcons.plus_app_fill),
             ),
           ],
           const MarketplaceShellDestination(
             pageIndex: 4,
             label: 'Messages',
-            icon: _NavMessageIcon(selected: false),
-            selectedIcon: _NavMessageIcon(selected: true),
+            icon: _NavMessageIcon(selected: false, mobile: true),
+            selectedIcon: _NavMessageIcon(selected: true, mobile: true),
           ),
           const MarketplaceShellDestination(
             pageIndex: 5,
             label: 'Account',
-            icon: _NavAccountIcon(selected: false),
-            selectedIcon: _NavAccountIcon(selected: true),
+            icon: _NavAccountIcon(selected: false, mobile: true),
+            selectedIcon: _NavAccountIcon(selected: true, mobile: true),
           ),
         ],
         railDestinations: <MarketplaceShellDestination>[
@@ -1617,6 +1628,15 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
             );
           },
         ),
+        phoneActions: [
+          if (_features.marketplace && _tab != 1)
+            PipeAccessibleIconButton(
+              label: 'Search Marketplace',
+              onTapHint: 'Opens Marketplace search',
+              onPressed: () => _selectTab(1),
+              icon: const Icon(CupertinoIcons.search),
+            ),
+        ],
         actions: [
           if (MediaQuery.sizeOf(context).width >= 680)
             Padding(
@@ -2229,8 +2249,9 @@ class _MarketplaceAuthControlBackdrop extends StatelessWidget {
 }
 
 class _NavAccountIcon extends StatelessWidget {
-  const _NavAccountIcon({required this.selected});
+  const _NavAccountIcon({required this.selected, this.mobile = false});
   final bool selected;
+  final bool mobile;
 
   @override
   Widget build(BuildContext context) => StreamBuilder<int>(
@@ -2244,7 +2265,11 @@ class _NavAccountIcon extends StatelessWidget {
                     Text(notifications > 0 ? '$notifications' : '$completion%'),
                 backgroundColor:
                     notifications > 0 ? Colors.red : const Color(0xFF0878E8),
-                child: Icon(selected ? Icons.person : Icons.person_outline));
+                child: Icon(mobile
+                    ? (selected
+                        ? CupertinoIcons.person_crop_circle_fill
+                        : CupertinoIcons.person_crop_circle)
+                    : (selected ? Icons.person : Icons.person_outline)));
           }));
 }
 
@@ -2281,15 +2306,20 @@ class _ProfileCompletionStream extends StatelessWidget {
 }
 
 class _NavMessageIcon extends StatelessWidget {
-  const _NavMessageIcon({required this.selected});
+  const _NavMessageIcon({required this.selected, this.mobile = false});
   final bool selected;
+  final bool mobile;
   @override
   Widget build(BuildContext context) => StreamBuilder<int>(
       stream: MarketplaceMessagesPage.unreadCountStream(),
       builder: (_, snapshot) => Badge(
           isLabelVisible: (snapshot.data ?? 0) > 0,
           label: Text('${snapshot.data ?? 0}'),
-          child: Icon(selected ? Icons.forum : Icons.forum_outlined)));
+          child: Icon(mobile
+              ? (selected
+                  ? CupertinoIcons.chat_bubble_2_fill
+                  : CupertinoIcons.chat_bubble_2)
+              : (selected ? Icons.forum : Icons.forum_outlined))));
 }
 
 class _DrawerDestination extends StatelessWidget {
@@ -2315,9 +2345,17 @@ class _DrawerDestination extends StatelessWidget {
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           leading: Icon(icon, size: 21),
           trailing: trailing,
-          title: Text(label,
-              style:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          title: Text(
+            label,
+            style: TextStyle(
+              fontSize: MarketplaceAdaptiveLayout.usesPhoneLayout(
+                MediaQuery.sizeOf(context).width,
+              )
+                  ? 15
+                  : 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           onTap: onTap));
 }
 
@@ -3487,15 +3525,22 @@ class _BrowsePageState extends State<_BrowsePage> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             LayoutBuilder(
               builder: (context, barConstraints) {
-                final wideBar = barConstraints.maxWidth >= 900;
+                final width = barConstraints.maxWidth;
+                final wideBar = width >= 900;
+                final phone =
+                    width < MarketplaceAdaptiveLayout.compactBreakpoint;
+                final actionsPerRow = width >= 290 &&
+                        MediaQuery.textScalerOf(context).scale(14) <= 21
+                    ? 2
+                    : 1;
                 final searchBox = TextField(
                   controller: _searchController,
                   onChanged: widget.onSearch,
                   decoration: InputDecoration(
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
+                    isDense: !phone,
+                    contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
-                      vertical: 11,
+                      vertical: phone ? 14 : 11,
                     ),
                     prefixIcon: const Icon(Icons.search, size: 20),
                     suffixIcon: widget.search.trim().isEmpty
@@ -3508,69 +3553,81 @@ class _BrowsePageState extends State<_BrowsePage> {
                             },
                             icon: const Icon(Icons.close_rounded, size: 18),
                           ),
-                    hintText:
-                        'Search pipe (2-7/8, L-80), pumps, rigs, or location…',
+                    hintText: phone
+                        ? 'Find pipe or equipment'
+                        : 'Search pipe (2-7/8, L-80), pumps, rigs, or location…',
                   ),
                 );
                 final buttonStyle = FilledButton.styleFrom(
                   minimumSize: const Size(0, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                 );
+                final actions = <Widget>[
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    onPressed: () => _showCategoryPicker(
+                      context,
+                      widget.category,
+                      widget.features.regulatedListings,
+                      widget.onCategory,
+                    ),
+                    icon: const Icon(Icons.grid_view_rounded, size: 18),
+                    label: Text(widget.category ?? 'All categories'),
+                  ),
+                  FilledButton.tonalIcon(
+                    style: buttonStyle,
+                    onPressed: _showFilters,
+                    icon: Badge(
+                      isLabelVisible: _filters.activeCount > 0,
+                      label: Text(_filters.activeCount.toString()),
+                      child: const Icon(Icons.tune_rounded, size: 19),
+                    ),
+                    label: const Text('Filters'),
+                  ),
+                  FilledButton.tonalIcon(
+                    key: const Key('browse_save_search_alert_btn'),
+                    style: buttonStyle,
+                    onPressed: _openSavedSearchAlertsModal,
+                    icon: const Icon(
+                      Icons.notifications_active_outlined,
+                      size: 19,
+                    ),
+                    label: const Text('Alerts'),
+                  ),
+                  FilledButton.tonalIcon(
+                    style: buttonStyle,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const MarketplaceMapSheet(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.map_outlined, size: 19),
+                    label: const Text('Map'),
+                  ),
+                  FilledButton.tonalIcon(
+                    style: buttonStyle,
+                    onPressed: () => showMarketplaceListingLegend(context),
+                    icon: const Icon(Icons.info_outline_rounded, size: 19),
+                    label: const Text('Color key'),
+                  ),
+                ];
                 final filterControls = Wrap(
                   spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                      ),
-                      onPressed: () => _showCategoryPicker(
-                        context,
-                        widget.category,
-                        widget.features.regulatedListings,
-                        widget.onCategory,
-                      ),
-                      icon: const Icon(Icons.grid_view_rounded, size: 18),
-                      label: Text(widget.category ?? 'All categories'),
-                    ),
-                    FilledButton.tonalIcon(
-                      style: buttonStyle,
-                      onPressed: _showFilters,
-                      icon: Badge(
-                        isLabelVisible: _filters.activeCount > 0,
-                        label: Text(_filters.activeCount.toString()),
-                        child: const Icon(Icons.tune_rounded, size: 19),
-                      ),
-                      label: const Text('Filters'),
-                    ),
-                    FilledButton.tonalIcon(
-                      key: const Key('browse_save_search_alert_btn'),
-                      style: buttonStyle,
-                      onPressed: _openSavedSearchAlertsModal,
-                      icon: const Icon(
-                        Icons.notifications_active_outlined,
-                        size: 19,
-                      ),
-                      label: const Text('Alerts'),
-                    ),
-                    FilledButton.tonalIcon(
-                      style: buttonStyle,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const MarketplaceMapSheet(),
-                        ),
-                      ),
-                      icon: const Icon(Icons.map_outlined, size: 19),
-                      label: const Text('Map'),
-                    ),
-                    FilledButton.tonalIcon(
-                      style: buttonStyle,
-                      onPressed: () => showMarketplaceListingLegend(context),
-                      icon: const Icon(Icons.info_outline_rounded, size: 19),
-                      label: const Text('Color key'),
-                    ),
-                  ],
+                  runSpacing: 8,
+                  children: phone
+                      ? [
+                          for (final action in actions.take(4))
+                            SizedBox(
+                              width: (width - (actionsPerRow - 1) * 8) /
+                                  actionsPerRow,
+                              child: action,
+                            ),
+                          actions.last,
+                        ]
+                      : actions,
                 );
                 if (wideBar) {
                   return Row(

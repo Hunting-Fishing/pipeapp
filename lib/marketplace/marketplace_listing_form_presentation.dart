@@ -258,6 +258,8 @@ class _PlacementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    final radius = BorderRadius.circular(phone ? 15 : 10);
     final border = selected ? PipeBuyerColors.orange : const Color(0xFFDDE3EA);
     final background = selected
         ? PipeBuyerColors.orangeSoft
@@ -268,22 +270,22 @@ class _PlacementCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 54),
+          constraints: BoxConstraints(minHeight: phone ? 66 : 54),
           child: Ink(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: background,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: radius,
               border: Border.all(color: border, width: selected ? 1.5 : 1),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
-                  width: 30,
-                  height: 30,
+                  width: phone ? 38 : 30,
+                  height: phone ? 38 : 30,
                   decoration: BoxDecoration(
                     color: selected
                         ? PipeBuyerColors.orange
@@ -292,7 +294,7 @@ class _PlacementCard extends StatelessWidget {
                   ),
                   child: Icon(
                     option.icon,
-                    size: 16,
+                    size: phone ? 20 : 16,
                     color: selected
                         ? Colors.white
                         : enabled
@@ -311,13 +313,13 @@ class _PlacementCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               option.label,
-                              maxLines: 1,
+                              maxLines: phone ? null : 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: enabled
                                     ? PipeBuyerColors.ink
                                     : PipeBuyerColors.muted,
-                                fontSize: 12.5,
+                                fontSize: phone ? 15 : 12.5,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
@@ -335,11 +337,11 @@ class _PlacementCard extends StatelessWidget {
                         enabled
                             ? option.description
                             : 'Temporarily unavailable',
-                        maxLines: 1,
+                        maxLines: phone ? null : 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: PipeBuyerColors.muted,
-                          fontSize: 10.5,
+                          fontSize: phone ? 13 : 10.5,
                           height: 1.18,
                         ),
                       ),

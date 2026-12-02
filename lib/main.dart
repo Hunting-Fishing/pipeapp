@@ -17,6 +17,7 @@ import 'core/config/public_release_config.dart';
 import 'core/design/pipe_buyer_theme.dart';
 import 'core/diagnostics/app_diagnostics.dart';
 import 'core/startup/pipe_startup_monitor.dart';
+import 'marketplace/marketplace_adaptive_layout.dart';
 import 'marketplace/marketplace_notification_service.dart';
 import 'marketplace/web_camera_picker.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -241,9 +242,18 @@ class MyAppState extends State<MyApp> {
       theme: PipeAccessibilityTheme.apply(PipeBuyerTheme.light()),
       darkTheme: PipeAccessibilityTheme.apply(PipeBuyerTheme.dark()),
       themeMode: _themeMode,
-      builder: (context, child) => PipeAccessibilityRoot(
-        child: child ?? const SizedBox.shrink(),
-      ),
+      builder: (context, child) {
+        Widget content = child ?? const SizedBox.shrink();
+        if (MarketplaceAdaptiveLayout.usesPhoneLayout(
+          MediaQuery.sizeOf(context).width,
+        )) {
+          content = Theme(
+            data: PipeBuyerTheme.forPhone(Theme.of(context)),
+            child: content,
+          );
+        }
+        return PipeAccessibilityRoot(child: content);
+      },
       routerConfig: _router,
     );
   }

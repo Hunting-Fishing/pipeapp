@@ -29,6 +29,7 @@ import 'marketplace_dispatch_messaging.dart';
 import 'marketplace_location.dart';
 import 'marketplace_location_picker.dart';
 import 'industrial_icon_assets.dart';
+import 'marketplace_adaptive_layout.dart';
 
 const _dispatchServices = <({String name, IconData icon})>[
   (name: 'Flat deck', icon: Icons.view_stream_outlined),
@@ -477,58 +478,56 @@ class _MarketplaceDispatchPageState extends State<MarketplaceDispatchPage> {
           DispatchSection.jobs => _JobBoard(repo: repo),
         };
 
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Dispatch',
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w900,
-                              ),
+        return MarketplaceScrollableHeaderLayout(
+          header: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Dispatch',
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w900,
                             ),
-                            Text(
-                              'Industrial service requests, provider network and job opportunities.',
-                            ),
-                          ],
-                        ),
+                          ),
+                          Text(
+                            'Industrial service requests, provider network and job opportunities.',
+                          ),
+                        ],
                       ),
-                      SizedBox(width: 12),
-                      IndustrialAssetIcon(
-                        label: 'Dispatch load board',
-                        assetPath: IndustrialIconAssets.dispatchLoadBoard,
-                        size: 62,
-                        borderRadius: 12,
-                        fallback: Icon(
-                          Icons.local_shipping_outlined,
-                          size: 42,
-                          color: Color(0xFF0878E8),
-                        ),
+                    ),
+                    SizedBox(width: 12),
+                    IndustrialAssetIcon(
+                      label: 'Dispatch load board',
+                      assetPath: IndustrialIconAssets.dispatchLoadBoard,
+                      size: 62,
+                      borderRadius: 12,
+                      fallback: Icon(
+                        Icons.local_shipping_outlined,
+                        size: 42,
+                        color: Color(0xFF0878E8),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  MarketplaceDispatchNavigation(
-                    selected: section,
-                    accountState: accountState,
-                    onSelected: (value) => setState(() => section = value),
-                    onProviderAction: () => _openProviderAccount(accountState),
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                MarketplaceDispatchNavigation(
+                  selected: section,
+                  accountState: accountState,
+                  onSelected: (value) => setState(() => section = value),
+                  onProviderAction: () => _openProviderAccount(accountState),
+                ),
+              ],
             ),
-            Expanded(child: content),
-          ],
+          ),
+          body: content,
         );
       },
     );

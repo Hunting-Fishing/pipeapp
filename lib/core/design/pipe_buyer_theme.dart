@@ -99,6 +99,30 @@ abstract final class PipeBuyerTheme {
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
+  /// Compact pages share readable type and the same touch-friendly controls.
+  static ThemeData forPhone(ThemeData base) {
+    final text = base.textTheme;
+    return base.copyWith(
+      textTheme: text.copyWith(
+        headlineSmall: text.headlineSmall?.copyWith(fontSize: 24, height: 1.2),
+        titleLarge: text.titleLarge?.copyWith(fontSize: 21, height: 1.24),
+        bodyMedium: text.bodyMedium?.copyWith(fontSize: 15, height: 1.45),
+      ),
+      appBarTheme: base.appBarTheme.copyWith(toolbarHeight: 56),
+      listTileTheme: base.listTileTheme.copyWith(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        minTileHeight: 54,
+        minLeadingWidth: 24,
+      ),
+      bottomSheetTheme: base.bottomSheetTheme.copyWith(
+        dragHandleSize: const Size(36, 4),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+    );
+  }
+
   static ThemeData _build(Brightness brightness) {
     final dark = brightness == Brightness.dark;
     final canvas = dark ? PipeBuyerColors.darkCanvas : PipeBuyerColors.canvas;
