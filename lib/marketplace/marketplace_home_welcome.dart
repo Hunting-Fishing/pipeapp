@@ -448,6 +448,8 @@ class MarketplaceHomeIntentActions extends StatelessWidget {
             child: _MarketplaceIntentCard(
               icon: LucideIcons.building2,
               title: 'Search for services',
+              illustration:
+                  'assets/images/pipe_buyer_action_service_search.webp',
               subtitle: phone
                   ? 'Find oilfield services and crew lodging.'
                   : 'Search Oil & Gas providers, training & crew hotels worldwide.',
@@ -459,6 +461,8 @@ class MarketplaceHomeIntentActions extends StatelessWidget {
             child: _MarketplaceIntentCard(
               icon: LucideIcons.badgeCheck,
               title: 'List services',
+              illustration:
+                  'assets/images/pipe_buyer_action_list_services.webp',
               subtitle: phone
                   ? 'Add your business to the directory.'
                   : 'Get Priority Verified placement in the Oilfield Directory.',
@@ -482,6 +486,7 @@ class MarketplaceHomeIntentActions extends StatelessWidget {
             child: _MarketplaceIntentCard(
               icon: LucideIcons.megaphone,
               title: 'Post wanted / RFQ',
+              illustration: 'assets/images/pipe_buyer_action_wanted.webp',
               subtitle: phone
                   ? 'Ask suppliers for a quote.'
                   : 'Tell the market exactly what you need.',
@@ -493,6 +498,7 @@ class MarketplaceHomeIntentActions extends StatelessWidget {
             child: _MarketplaceIntentCard(
               icon: LucideIcons.shield,
               title: 'Commercial insurance',
+              illustration: 'assets/images/pipe_buyer_action_insurance.webp',
               subtitle: phone
                   ? 'Explore fleet, rig, cargo and liability coverage.'
                   : 'Compare MSA-ready fleet, rig, cargo & liability rates.',
@@ -504,6 +510,7 @@ class MarketplaceHomeIntentActions extends StatelessWidget {
             child: _MarketplaceIntentCard(
               icon: LucideIcons.handshake,
               title: 'Partner with us',
+              illustration: 'assets/images/pipe_buyer_action_partnerships.webp',
               subtitle: phone
                   ? 'Explore advertising and partnerships.'
                   : 'Sponsor placements, OEM fleet showcases & corporate advertising.',
@@ -516,6 +523,7 @@ class MarketplaceHomeIntentActions extends StatelessWidget {
               child: _MarketplaceIntentCard(
                 icon: LucideIcons.shoppingBag,
                 title: 'Shop tools & gear',
+                illustration: 'assets/images/pipe_buyer_action_shop.webp',
                 subtitle:
                     'Curated pipe wrenches, welding gear, rigging & oilfield PPE.',
                 onTap: onShopStore,
@@ -592,14 +600,14 @@ class _MarketplaceIntentCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.illustration,
+    required this.illustration,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
-  final String? illustration;
+  final String illustration;
 
   @override
   Widget build(BuildContext context) {
@@ -613,7 +621,6 @@ class _MarketplaceIntentCard extends StatelessWidget {
       size: phone ? 22 : 18,
       color: phone ? colors.onSurface : PipeBuyerColors.orange,
     );
-    final preview = illustration;
     return PipeBuyerInteractiveCard(
       onTap: onTap,
       borderRadius: phone ? 17 : 14,
@@ -644,11 +651,11 @@ class _MarketplaceIntentCard extends StatelessWidget {
                           ? null
                           : Border.all(color: PipeBuyerColors.studioRim),
                     ),
-                    child: phone && preview != null
+                    child: phone
                         ? Padding(
                             padding: const EdgeInsets.all(3),
                             child: Image.asset(
-                              preview,
+                              illustration,
                               excludeFromSemantics: true,
                               errorBuilder: (context, error, stackTrace) =>
                                   iconWidget,

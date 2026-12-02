@@ -141,16 +141,24 @@ void main() {
         theme: PipeBuyerTheme.forPhone(PipeBuyerTheme.light()),
         home: Scaffold(
           appBar: AppBar(title: const Text('Pipe Buyer')),
-          body: RepaintBoundary(
-            key: preview,
-            child: ColoredBox(
-              color: PipeBuyerColors.canvas,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: MarketplaceHomeIntentActions(
-                  onBrowse: () => openedBrowse = true,
-                  onSell: () {},
-                  onDispatch: () {},
+          body: SingleChildScrollView(
+            child: RepaintBoundary(
+              key: preview,
+              child: ColoredBox(
+                color: PipeBuyerColors.canvas,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: MarketplaceHomeIntentActions(
+                    onBrowse: () => openedBrowse = true,
+                    onSell: () {},
+                    onDispatch: () {},
+                    onSearchServices: () {},
+                    onListServices: () {},
+                    onWanted: () {},
+                    onCommercialInsurance: () {},
+                    onPartnerWithUs: () {},
+                    onShopStore: () {},
+                  ),
                 ),
               ),
             ),
@@ -159,11 +167,24 @@ void main() {
       ),
     );
 
+    final expectedAssets = [
+      'browse',
+      'sell',
+      'service_search',
+      'list_services',
+      'dispatch',
+      'wanted',
+      'insurance',
+      'partnerships',
+      'shop',
+    ].map((action) => 'assets/images/pipe_buyer_action_$action.webp').toList();
     await tester.runAsync(() async {
-      for (final action in ['browse', 'sell', 'dispatch']) {
-        final asset =
-            AssetImage('assets/images/pipe_buyer_action_$action.webp');
-        await precacheImage(asset, preview.currentContext!);
+      for (final asset in expectedAssets) {
+        await precacheImage(
+          AssetImage(asset),
+          preview.currentContext!,
+          onError: (error, _) => fail('Could not load $asset ($error)'),
+        );
       }
     });
     await tester.pump();
@@ -173,7 +194,12 @@ void main() {
     expect(find.text('Quick actions'), findsOneWidget);
     expect(tester.getTopLeft(browse).dy, tester.getTopLeft(sell).dy);
     expect(tester.getTopLeft(browse).dx, lessThan(tester.getTopLeft(sell).dx));
-    expect(tester.widgetList<Image>(find.byType(Image)).length, 3);
+    final actualAssets = tester
+        .widgetList<Image>(find.byType(Image))
+        .map((image) => image.image)
+        .whereType<AssetImage>()
+        .map((provider) => provider.assetName);
+    expect(actualAssets, unorderedEquals(expectedAssets));
     await tester.tap(browse);
     await tester.pumpAndSettle();
     expect(openedBrowse, isTrue);
