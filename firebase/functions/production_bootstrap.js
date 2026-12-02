@@ -70,6 +70,10 @@ const {stripeSecretNames} = require("./stripe_runtime_environment");
 const {
   createStripeProviderMigration,
 } = require("./stripe_provider_migration");
+const {
+  createDirectoryCrmAdmin,
+  directoryCrmSecretBindings,
+} = require("./directory_crm_admin");
 
 const admin = createAdminRuntime();
 const readinessAdmin = createPaymentReadinessAdmin(admin);
@@ -94,6 +98,7 @@ const nativeMembershipBilling = createNativeMembershipBilling(admin, {
   appleSandboxCohortOnly: true,
 });
 const stripeProviderMigration = createStripeProviderMigration(admin);
+const directoryCrmAdmin = createDirectoryCrmAdmin(admin);
 const membershipStripeCallableOptions = Object.freeze({
   ...protectedCallableOptions,
   secrets: [stripeSecretKey.name],
@@ -110,6 +115,10 @@ const appleSandboxNotificationOptions = Object.freeze({
   cors: false,
   invoker: "public",
   secrets: APPLE_IAP_SECRET_NAMES,
+});
+const directoryCrmCallableOptions = Object.freeze({
+  ...protectedCallableOptions,
+  secrets: directoryCrmSecretBindings,
 });
 let appleSandboxNotificationHandler = null;
 
@@ -273,6 +282,26 @@ exports.getPaymentProviderReadiness = onCall(
 exports.setPaymentProviderReadiness = onCall(
     protectedCallableOptions,
     readinessAdmin.setPaymentProviderReadiness,
+);
+
+exports.getDirectorySourcingAdmin = onCall(
+    directoryCrmCallableOptions,
+    directoryCrmAdmin.getDirectorySourcingAdmin,
+);
+
+exports.upsertDirectoryProspectAdmin = onCall(
+    directoryCrmCallableOptions,
+    directoryCrmAdmin.upsertDirectoryProspectAdmin,
+);
+
+exports.recordDirectoryOutreachAdmin = onCall(
+    directoryCrmCallableOptions,
+    directoryCrmAdmin.recordDirectoryOutreachAdmin,
+);
+
+exports.updateDirectoryProspectStatusAdmin = onCall(
+    directoryCrmCallableOptions,
+    directoryCrmAdmin.updateDirectoryProspectStatusAdmin,
 );
 
 exports.prepareLegacyStripeSellerMigration = onCall(

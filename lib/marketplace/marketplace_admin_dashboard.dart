@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import '../core/accessibility/pipe_status_feedback.dart';
 import 'marketplace_admin_access.dart';
 import 'marketplace_admin_role_manager.dart';
 import 'marketplace_command_client.dart';
+import 'marketplace_directory_sourcing_admin_page.dart';
 import 'marketplace_payment_readiness.dart';
 
 class MarketplaceAdminDashboard extends StatefulWidget {
@@ -89,12 +91,12 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
           .collection('admin_settings')
           .doc('feature_flags')
           .set({
-        'auctionsEnabled': _auctionsEnabled,
-        'wantedMatchingEnabled': _wantedMatchingEnabled,
-        'maintenanceMode': _maintenanceMode,
-        'updatedAt': FieldValue.serverTimestamp(),
-        'updatedBy': FirebaseAuth.instance.currentUser?.email ?? 'admin',
-      }, SetOptions(merge: true));
+            'auctionsEnabled': _auctionsEnabled,
+            'wantedMatchingEnabled': _wantedMatchingEnabled,
+            'maintenanceMode': _maintenanceMode,
+            'updatedAt': FieldValue.serverTimestamp(),
+            'updatedBy': FirebaseAuth.instance.currentUser?.email ?? 'admin',
+          }, SetOptions(merge: true));
 
       if (mounted) {
         PipeFeedback.show(
@@ -105,8 +107,11 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
       }
     } catch (e) {
       if (mounted) {
-        PipeFeedback.show(context,
-            message: 'Save flags failed: $e', tone: PipeStatusTone.error);
+        PipeFeedback.show(
+          context,
+          message: 'Save flags failed: $e',
+          tone: PipeStatusTone.error,
+        );
       }
     }
   }
@@ -114,9 +119,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
   @override
   Widget build(BuildContext context) {
     if (_isLoadingAuth) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     if (!_isAuthorized) {
@@ -158,8 +161,11 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                 color: Colors.purple.shade700,
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Icon(Icons.admin_panel_settings,
-                  color: Colors.white, size: 20),
+              child: const Icon(
+                Icons.admin_panel_settings,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 10),
             const Text(
@@ -174,26 +180,33 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
           tabAlignment: TabAlignment.start,
           tabs: const [
             Tab(
-                icon: Icon(Icons.analytics_outlined),
-                text: 'Marketplace Intelligence'),
+              icon: Icon(Icons.analytics_outlined),
+              text: 'Marketplace Intelligence',
+            ),
             Tab(
-                icon: Icon(Icons.gavel_outlined),
-                text: '🔨 Auctions Engine & Control Board'),
+              icon: Icon(Icons.gavel_outlined),
+              text: '🔨 Auctions Engine & Control Board',
+            ),
             Tab(
-                icon: Icon(Icons.payments_outlined),
-                text: 'Transaction Records'),
+              icon: Icon(Icons.payments_outlined),
+              text: 'Transaction Records',
+            ),
             Tab(
-                icon: Icon(Icons.account_balance_outlined),
-                text: 'Billing & Provider Readiness'),
+              icon: Icon(Icons.account_balance_outlined),
+              text: 'Billing & Provider Readiness',
+            ),
             Tab(
-                icon: Icon(Icons.people_outline),
-                text: 'Users Directory & Leaderboards'),
+              icon: Icon(Icons.people_outline),
+              text: 'Users Directory & Leaderboards',
+            ),
             Tab(
-                icon: Icon(Icons.fact_check_outlined),
-                text: 'Moderation & Safety'),
+              icon: Icon(Icons.fact_check_outlined),
+              text: 'Moderation & Safety',
+            ),
             Tab(
-                icon: Icon(Icons.local_shipping_outlined),
-                text: 'Freight & Dispatch'),
+              icon: Icon(Icons.local_shipping_outlined),
+              text: 'Freight & Dispatch',
+            ),
             Tab(icon: Icon(Icons.settings_outlined), text: 'System Config'),
           ],
         ),
@@ -221,7 +234,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
           .collection('marketplace_transactions')
           .snapshots(),
       builder: (context, snapshot) {
-        final isLoading = snapshot.connectionState == ConnectionState.waiting &&
+        final isLoading =
+            snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData;
         final transactions = snapshot.data?.docs ?? [];
 
@@ -233,85 +247,85 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
             'deals': 0,
             'volume': 0.0,
             'flag': '🇺🇸',
-            'region': 'Permian/Bakken/Gulf'
+            'region': 'Permian/Bakken/Gulf',
           },
           'Canada': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇨🇦',
-            'region': 'WCSB Alberta/SK'
+            'region': 'WCSB Alberta/SK',
           },
           'Saudi Arabia': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇸🇦',
-            'region': 'Ghawar / Aramco'
+            'region': 'Ghawar / Aramco',
           },
           'UAE': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇦🇪',
-            'region': 'Abu Dhabi / ADNOC'
+            'region': 'Abu Dhabi / ADNOC',
           },
           'Qatar': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇶🇦',
-            'region': 'North Field LNG'
+            'region': 'North Field LNG',
           },
           'Kuwait': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇰🇼',
-            'region': 'Burgan Field'
+            'region': 'Burgan Field',
           },
           'Norway': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇳🇴',
-            'region': 'North Sea Equinor'
+            'region': 'North Sea Equinor',
           },
           'United Kingdom': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇬🇧',
-            'region': 'UKCS / Aberdeen'
+            'region': 'UKCS / Aberdeen',
           },
           'Russia': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇷🇺',
-            'region': 'Yamal / W. Siberia'
+            'region': 'Yamal / W. Siberia',
           },
           'Mexico': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇲🇽',
-            'region': 'Pemex Gulf Basins'
+            'region': 'Pemex Gulf Basins',
           },
           'Brazil': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇧🇷',
-            'region': 'Santos Pre-Salt'
+            'region': 'Santos Pre-Salt',
           },
           'Australia': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇦🇺',
-            'region': 'Queensland LNG'
+            'region': 'Queensland LNG',
           },
           'China': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇨🇳',
-            'region': 'Tarim / Sichuan'
+            'region': 'Tarim / Sichuan',
           },
           'Nigeria': {
             'deals': 0,
             'volume': 0.0,
             'flag': '🇳🇬',
-            'region': 'Niger Delta'
+            'region': 'Niger Delta',
           },
         };
 
@@ -330,7 +344,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               '7" Casing': 0,
               '9 5/8" Casing': 0,
               '13 3/8" Casing': 0,
-            }
+            },
           },
           'Line Pipe & Pipeline Equipment': {
             'icon': Icons.route,
@@ -341,7 +355,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               'DSAW Large OD Pipeline': 0,
               'Seamless High-Pressure Line Pipe': 0,
               'Poly-Lined Pipeline Jointing': 0,
-            }
+            },
           },
           'Structural Pipe & Piling': {
             'icon': Icons.foundation,
@@ -351,7 +365,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               'Structural Road Crossing Casing': 0,
               'Foundation Piling Pipe': 0,
               'Surplus Steel Culverts': 0,
-            }
+            },
           },
           'Drill Pipe & Heavy Collars': {
             'icon': Icons.build_circle,
@@ -361,7 +375,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               'API Drill Pipe Joints': 0,
               'Spiral Drill Collars': 0,
               'Heavy Weight Drill Pipe (HWDP)': 0,
-            }
+            },
           },
           'Wellhead Valves & Pressure Control': {
             'icon': Icons.settings_input_component,
@@ -372,7 +386,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               'Christmas Tree Assemblies': 0,
               'BOP Stack Ram Components': 0,
               'Choke & Kill Manifolds': 0,
-            }
+            },
           },
           'Tanks, Vessels & Production Units': {
             'icon': Icons.propane_tank,
@@ -382,7 +396,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               '500 BBL Mobile Frac Tanks': 0,
               '3-Phase Test Separators': 0,
               'Glycol Dehydration Towers': 0,
-            }
+            },
           },
           'Rigs & Heavy Drilling Equipment': {
             'icon': Icons.precision_manufacturing,
@@ -392,7 +406,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               '1500 HP AC Drawworks': 0,
               'Top Drive Motors': 0,
               'Triplex Mud Pumps': 0,
-            }
+            },
           },
           'Hauling Trailers & Freight Logistics': {
             'icon': Icons.local_shipping,
@@ -401,7 +415,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
             'items': <String, int>{
               '48ft Pipe Bunk Flatbeds': 0,
               'Hotshot Rig Hauling Jobs': 0,
-            }
+            },
           },
         };
 
@@ -409,7 +423,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
 
         for (final doc in transactions) {
           final data = doc.data();
-          final subtotal = (data['offeredTotal'] as num?)?.toDouble() ??
+          final subtotal =
+              (data['offeredTotal'] as num?)?.toDouble() ??
               ((data['offeredUnitPrice'] as num?)?.toDouble() ?? 0.0) *
                   ((data['requestedQuantity'] as num?)?.toInt() ?? 1);
           totalVolume += subtotal;
@@ -479,7 +494,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               (dynamicCountryMarkets[matchedCountry]!['deals'] as int) + 1;
           dynamicCountryMarkets[matchedCountry]!['volume'] =
               (dynamicCountryMarkets[matchedCountry]!['volume'] as double) +
-                  subtotal;
+              subtotal;
 
           final title = '${data['listingTitle'] ?? data['category'] ?? ''}';
           final titleLower = title.toLowerCase();
@@ -546,8 +561,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
             children: [
               _explanationBanner(
                 title: 'Global Energy & Mining Intelligence Watchboard',
-                explanation:
-                    'Monitors gross marketplace lifecycle volume, signup countries, item categories, and time-based activity. Payment revenue and provider settlement remain inactive until the separately approved payment release.',
+                explanation: 'Monitors gross marketplace lifecycle volume, signup countries, item categories, and time-based activity. Payment revenue and provider settlement remain inactive until the separately approved payment release.',
               ),
               if (isLoading) const LinearProgressIndicator(),
               const SizedBox(height: 16),
@@ -560,91 +574,135 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                     children: [
                       const Icon(Icons.tune, color: Colors.blue),
                       const SizedBox(width: 8),
-                      const Text('TIME GRANULARITY:',
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 11)),
+                      const Text(
+                        'TIME GRANULARITY:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
                       const SizedBox(width: 8),
                       DropdownButton<String>(
                         value: _selectedGranularity,
-                        onChanged: (val) => setState(() =>
-                            _selectedGranularity =
-                                val ?? 'Month (Month-by-Month)'),
-                        items: [
-                          'Day (Daily Breakdown)',
-                          'Week (Weekly Breakdown)',
-                          'Month (Month-by-Month)',
-                          'Quarter (Quarterly Breakdown)',
-                        ]
-                            .map((t) => DropdownMenuItem(
-                                value: t,
-                                child: Text(t,
-                                    style: const TextStyle(fontSize: 12))))
-                            .toList(),
+                        onChanged: (val) => setState(
+                          () => _selectedGranularity =
+                              val ?? 'Month (Month-by-Month)',
+                        ),
+                        items:
+                            [
+                                  'Day (Daily Breakdown)',
+                                  'Week (Weekly Breakdown)',
+                                  'Month (Month-by-Month)',
+                                  'Quarter (Quarterly Breakdown)',
+                                ]
+                                .map(
+                                  (t) => DropdownMenuItem(
+                                    value: t,
+                                    child: Text(
+                                      t,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
                       ),
                       const SizedBox(width: 16),
-                      const Text('PRODUCT FILTER:',
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 11)),
+                      const Text(
+                        'PRODUCT FILTER:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
                       const SizedBox(width: 8),
                       DropdownButton<String>(
                         value: _selectedCategoryFilter,
-                        onChanged: (val) => setState(() =>
-                            _selectedCategoryFilter = val ?? 'All Categories'),
-                        items: [
-                          'All Categories',
-                          'OCTG Casing & Tubing',
-                          'Line Pipe',
-                          'Structural Pipe',
-                          'Valves & Wellheads',
-                          'Rig & Drilling Equipment'
-                        ]
-                            .map((c) => DropdownMenuItem(
-                                value: c,
-                                child: Text(c,
-                                    style: const TextStyle(fontSize: 12))))
-                            .toList(),
+                        onChanged: (val) => setState(
+                          () =>
+                              _selectedCategoryFilter = val ?? 'All Categories',
+                        ),
+                        items:
+                            [
+                                  'All Categories',
+                                  'OCTG Casing & Tubing',
+                                  'Line Pipe',
+                                  'Structural Pipe',
+                                  'Valves & Wellheads',
+                                  'Rig & Drilling Equipment',
+                                ]
+                                .map(
+                                  (c) => DropdownMenuItem(
+                                    value: c,
+                                    child: Text(
+                                      c,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
                       ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              const Text('PLATFORM FINANCIAL PERFORMANCE',
-                  style: _sectionTitleStyle),
+              const Text(
+                'PLATFORM FINANCIAL PERFORMANCE',
+                style: _sectionTitleStyle,
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [
                   _metricCard(
-                      'GROSS MARKETPLACE VOLUME',
-                      '\$${totalVolume.toStringAsFixed(2)}',
-                      Icons.trending_up,
-                      Colors.blue),
+                    'GROSS MARKETPLACE VOLUME',
+                    '\$${totalVolume.toStringAsFixed(2)}',
+                    Icons.trending_up,
+                    Colors.blue,
+                  ),
                   const SizedBox(width: 12),
-                  _metricCard('PAYMENT REVENUE', 'Not active',
-                      Icons.account_balance_wallet_outlined, Colors.grey),
+                  _metricCard(
+                    'PAYMENT REVENUE',
+                    'Not active',
+                    Icons.account_balance_wallet_outlined,
+                    Colors.grey,
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  _metricCard('COMMISSION SCHEDULE', 'Draft only',
-                      Icons.percent_outlined, Colors.grey),
+                  _metricCard(
+                    'COMMISSION SCHEDULE',
+                    'Draft only',
+                    Icons.percent_outlined,
+                    Colors.grey,
+                  ),
                   const SizedBox(width: 12),
-                  _metricCard('PROVIDER SETTLEMENT', 'Not connected',
-                      Icons.account_balance_outlined, Colors.grey),
+                  _metricCard(
+                    'PROVIDER SETTLEMENT',
+                    'Not connected',
+                    Icons.account_balance_outlined,
+                    Colors.grey,
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
               Row(
                 children: [
-                  const Text('GLOBAL REGIONAL ENERGY SALES DISTRIBUTION',
-                      style: _sectionTitleStyle),
+                  const Text(
+                    'GLOBAL REGIONAL ENERGY SALES DISTRIBUTION',
+                    style: _sectionTitleStyle,
+                  ),
                   const Spacer(),
                   Chip(
-                    avatar:
-                        const Icon(Icons.public, size: 14, color: Colors.blue),
+                    avatar: const Icon(
+                      Icons.public,
+                      size: 14,
+                      color: Colors.blue,
+                    ),
                     label: Text(
-                        '${dynamicCountryMarkets.length} Energy Markets Active'),
+                      '${dynamicCountryMarkets.length} Energy Markets Active',
+                    ),
                     backgroundColor: Colors.blue.shade50,
                   ),
                 ],
@@ -673,9 +731,10 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                         side: BorderSide(
-                            color: deals > 0
-                                ? Colors.blue.shade300
-                                : Colors.grey.shade200),
+                          color: deals > 0
+                              ? Colors.blue.shade300
+                              : Colors.grey.shade200,
+                        ),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(12),
@@ -684,20 +743,25 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                           children: [
                             Row(
                               children: [
-                                Text(flag,
-                                    style: const TextStyle(fontSize: 16)),
+                                Text(
+                                  flag,
+                                  style: const TextStyle(fontSize: 16),
+                                ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     countryName.toUpperCase(),
                                     style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
                                   ),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 2),
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: deals > 0
                                         ? Colors.green.shade50
@@ -707,26 +771,32 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                                   child: Text(
                                     '$deals Deals',
                                     style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                        color: deals > 0
-                                            ? Colors.green.shade800
-                                            : Colors.grey),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: deals > 0
+                                          ? Colors.green.shade800
+                                          : Colors.grey,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Text(reg,
-                                style: const TextStyle(
-                                    fontSize: 10, color: Colors.grey)),
+                            Text(
+                              reg,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Colors.grey,
+                              ),
+                            ),
                             const SizedBox(height: 6),
                             Text(
                               '\$${vol.toStringAsFixed(2)} Vol',
                               style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 13,
-                                  color: Colors.blueGrey.shade900),
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13,
+                                color: Colors.blueGrey.shade900,
+                              ),
                             ),
                           ],
                         ),
@@ -738,20 +808,28 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               const SizedBox(height: 28),
               Row(
                 children: [
-                  const Text('MARKETPLACE ITEM TYPES & PIECES SOLD',
-                      style: _sectionTitleStyle),
+                  const Text(
+                    'MARKETPLACE ITEM TYPES & PIECES SOLD',
+                    style: _sectionTitleStyle,
+                  ),
                   const Spacer(),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                        color: Colors.purple.shade50,
-                        borderRadius: BorderRadius.circular(12)),
-                    child: const Text('COLLAPSED BY DEFAULT ✓',
-                        style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.purple)),
+                      color: Colors.purple.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'COLLAPSED BY DEFAULT ✓',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.purple,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -782,19 +860,27 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                          color: Colors.blue.shade50,
-                          borderRadius: BorderRadius.circular(8)),
-                      child:
-                          Icon(catIcon, color: Colors.blue.shade800, size: 20),
+                        color: Colors.blue.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        catIcon,
+                        color: Colors.blue.shade800,
+                        size: 20,
+                      ),
                     ),
                     title: Text(
                       catTitle.toUpperCase(),
                       style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 13),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                     ),
                     trailing: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.blue.shade100,
                         borderRadius: BorderRadius.circular(16),
@@ -802,9 +888,10 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                       child: Text(
                         '# $totalSold Sold • \$${totalVol.toStringAsFixed(0)}',
                         style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 12,
-                            color: Colors.blue.shade900),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12,
+                          color: Colors.blue.shade900,
+                        ),
                       ),
                     ),
                     children: [
@@ -815,25 +902,33 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                             const Divider(),
                             ...itemBreakdown.entries.map((item) {
                               return Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.circle,
-                                        size: 8, color: Colors.blue),
+                                    const Icon(
+                                      Icons.circle,
+                                      size: 8,
+                                      color: Colors.blue,
+                                    ),
                                     const SizedBox(width: 10),
                                     Expanded(
-                                      child: Text(item.key,
-                                          style: const TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600)),
+                                      child: Text(
+                                        item.key,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
                                     Text(
                                       '${item.value} Pieces Sold',
                                       style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.black87),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black87,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -847,8 +942,10 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                 );
               }),
               const SizedBox(height: 28),
-              Text('TIMELINE BREAKDOWN ($_selectedGranularity)',
-                  style: _sectionTitleStyle),
+              Text(
+                'TIMELINE BREAKDOWN ($_selectedGranularity)',
+                style: _sectionTitleStyle,
+              ),
               const SizedBox(height: 12),
               Card(
                 child: Padding(
@@ -858,31 +955,38 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                         ? [
                             const Text(
                               'No timeline transactions recorded yet. Live sales activity will populate here.',
-                              style:
-                                  TextStyle(color: Colors.grey, fontSize: 12),
-                            )
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontSize: 12,
+                              ),
+                            ),
                           ]
                         : granularTimelineVolume.entries.map((tEntry) {
                             return Padding(
                               padding: const EdgeInsets.symmetric(vertical: 6),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.calendar_today,
-                                      size: 14, color: Colors.purple),
+                                  const Icon(
+                                    Icons.calendar_today,
+                                    size: 14,
+                                    color: Colors.purple,
+                                  ),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Text(
                                       tEntry.key,
                                       style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13),
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ),
                                   Text(
                                     '\$${tEntry.value.toStringAsFixed(2)} Sales Volume',
                                     style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.green),
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.green,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -907,7 +1011,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
           .limit(100)
           .snapshots(),
       builder: (context, snapshot) {
-        final isLoading = snapshot.connectionState == ConnectionState.waiting &&
+        final isLoading =
+            snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData;
         final docs = snapshot.data?.docs ?? [];
 
@@ -919,49 +1024,49 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
             'bids': 0,
             'volume': 0.0,
             'flag': '🇺🇸',
-            'region': 'Permian/Bakken/Gulf'
+            'region': 'Permian/Bakken/Gulf',
           },
           'Canada': {
             'bids': 0,
             'volume': 0.0,
             'flag': '🇨🇦',
-            'region': 'WCSB Alberta/SK'
+            'region': 'WCSB Alberta/SK',
           },
           'Saudi Arabia': {
             'bids': 0,
             'volume': 0.0,
             'flag': '🇸🇦',
-            'region': 'Ghawar / Aramco'
+            'region': 'Ghawar / Aramco',
           },
           'UAE': {
             'bids': 0,
             'volume': 0.0,
             'flag': '🇦🇪',
-            'region': 'Abu Dhabi / ADNOC'
+            'region': 'Abu Dhabi / ADNOC',
           },
           'Norway': {
             'bids': 0,
             'volume': 0.0,
             'flag': '🇳🇴',
-            'region': 'North Sea Equinor'
+            'region': 'North Sea Equinor',
           },
           'United Kingdom': {
             'bids': 0,
             'volume': 0.0,
             'flag': '🇬🇧',
-            'region': 'UKCS / Aberdeen'
+            'region': 'UKCS / Aberdeen',
           },
           'Mexico': {
             'bids': 0,
             'volume': 0.0,
             'flag': '🇲🇽',
-            'region': 'Pemex Gulf Basins'
+            'region': 'Pemex Gulf Basins',
           },
           'Australia': {
             'bids': 0,
             'volume': 0.0,
             'flag': '🇦🇺',
-            'region': 'Queensland LNG'
+            'region': 'Queensland LNG',
           },
         };
 
@@ -995,7 +1100,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
 
         for (final doc in docs) {
           final data = doc.data();
-          final bid = (data['currentBid'] as num?)?.toDouble() ??
+          final bid =
+              (data['currentBid'] as num?)?.toDouble() ??
               ((data['startingBid'] as num?)?.toDouble() ?? 0.0);
           grossAuctionVolume += bid;
           if (data['reserveMet'] == true) reserveMetCount++;
@@ -1040,7 +1146,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               (auctionCountryMarkets[matchedCountry]!['bids'] as int) + 1;
           auctionCountryMarkets[matchedCountry]!['volume'] =
               (auctionCountryMarkets[matchedCountry]!['volume'] as double) +
-                  bid;
+              bid;
         }
 
         return ListView(
@@ -1048,8 +1154,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
           children: [
             _explanationBanner(
               title: '🔨 Timed Auctions Intelligence & Master Control Board',
-              explanation:
-                  'Monitors live timed auctions, highest bid activity, global auction distribution across energy basins, and administrative auction lifecycle controls. Auction payment fees remain inactive until the separately approved payment release.',
+              explanation: 'Monitors live timed auctions, highest bid activity, global auction distribution across energy basins, and administrative auction lifecycle controls. Auction payment fees remain inactive until the separately approved payment release.',
             ),
             if (isLoading) const LinearProgressIndicator(),
             const SizedBox(height: 16),
@@ -1064,48 +1169,71 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                   children: [
                     const Icon(Icons.tune, color: Colors.deepOrange),
                     const SizedBox(width: 8),
-                    const Text('AUCTION GRANULARITY:',
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 11)),
+                    const Text(
+                      'AUCTION GRANULARITY:',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     DropdownButton<String>(
                       value: _auctionGranularity,
-                      onChanged: (val) => setState(() => _auctionGranularity =
-                          val ?? 'Month (Month-by-Month)'),
-                      items: [
-                        'Day (Daily Breakdown)',
-                        'Week (Weekly Breakdown)',
-                        'Month (Month-by-Month)',
-                        'Quarter (Quarterly Breakdown)',
-                      ]
-                          .map((t) => DropdownMenuItem(
-                              value: t,
-                              child: Text(t,
-                                  style: const TextStyle(fontSize: 12))))
-                          .toList(),
+                      onChanged: (val) => setState(
+                        () => _auctionGranularity =
+                            val ?? 'Month (Month-by-Month)',
+                      ),
+                      items:
+                          [
+                                'Day (Daily Breakdown)',
+                                'Week (Weekly Breakdown)',
+                                'Month (Month-by-Month)',
+                                'Quarter (Quarterly Breakdown)',
+                              ]
+                              .map(
+                                (t) => DropdownMenuItem(
+                                  value: t,
+                                  child: Text(
+                                    t,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              )
+                              .toList(),
                     ),
                     const SizedBox(width: 16),
-                    const Text('AUCTION CATEGORY:',
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 11)),
+                    const Text(
+                      'AUCTION CATEGORY:',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     DropdownButton<String>(
                       value: _auctionCategoryFilter,
-                      onChanged: (val) => setState(() =>
-                          _auctionCategoryFilter = val ?? 'All Categories'),
-                      items: [
-                        'All Categories',
-                        'OCTG Casing & Tubing',
-                        'Line Pipe',
-                        'Structural Pipe',
-                        'Valves & Wellheads',
-                        'Rig Equipment'
-                      ]
-                          .map((c) => DropdownMenuItem(
-                              value: c,
-                              child: Text(c,
-                                  style: const TextStyle(fontSize: 12))))
-                          .toList(),
+                      onChanged: (val) => setState(
+                        () => _auctionCategoryFilter = val ?? 'All Categories',
+                      ),
+                      items:
+                          [
+                                'All Categories',
+                                'OCTG Casing & Tubing',
+                                'Line Pipe',
+                                'Structural Pipe',
+                                'Valves & Wellheads',
+                                'Rig Equipment',
+                              ]
+                              .map(
+                                (c) => DropdownMenuItem(
+                                  value: c,
+                                  child: Text(
+                                    c,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              )
+                              .toList(),
                     ),
                   ],
                 ),
@@ -1114,32 +1242,44 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
             const SizedBox(height: 16),
 
             // Mirrored Analytics Metrics Cards for Auctions
-            const Text('AUCTIONS FINANCIAL PERFORMANCE',
-                style: _sectionTitleStyle),
+            const Text(
+              'AUCTIONS FINANCIAL PERFORMANCE',
+              style: _sectionTitleStyle,
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
                 _metricCard(
-                    'GROSS AUCTION BID VOLUME',
-                    '\$${grossAuctionVolume.toStringAsFixed(2)}',
-                    Icons.gavel,
-                    Colors.deepOrange),
+                  'GROSS AUCTION BID VOLUME',
+                  '\$${grossAuctionVolume.toStringAsFixed(2)}',
+                  Icons.gavel,
+                  Colors.deepOrange,
+                ),
                 const SizedBox(width: 12),
-                _metricCard('AUCTION PAYMENT FEES', 'Not active',
-                    Icons.account_balance_wallet_outlined, Colors.grey),
+                _metricCard(
+                  'AUCTION PAYMENT FEES',
+                  'Not active',
+                  Icons.account_balance_wallet_outlined,
+                  Colors.grey,
+                ),
               ],
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                _metricCard('TOTAL TIMED AUCTIONS', '${docs.length} Lots',
-                    Icons.inventory_2, Colors.blue),
+                _metricCard(
+                  'TOTAL TIMED AUCTIONS',
+                  '${docs.length} Lots',
+                  Icons.inventory_2,
+                  Colors.blue,
+                ),
                 const SizedBox(width: 12),
                 _metricCard(
-                    'RESERVE MET RATE',
-                    '${docs.isEmpty ? 0 : ((reserveMetCount / docs.length) * 100).toStringAsFixed(0)}%',
-                    Icons.check_circle_outline,
-                    Colors.purple),
+                  'RESERVE MET RATE',
+                  '${docs.isEmpty ? 0 : ((reserveMetCount / docs.length) * 100).toStringAsFixed(0)}%',
+                  Icons.check_circle_outline,
+                  Colors.purple,
+                ),
               ],
             ),
             const SizedBox(height: 24),
@@ -1147,14 +1287,20 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
             // Mirrored Global Energy Auction Distribution
             Row(
               children: [
-                const Text('GLOBAL AUCTION REGIONAL DISTRIBUTION',
-                    style: _sectionTitleStyle),
+                const Text(
+                  'GLOBAL AUCTION REGIONAL DISTRIBUTION',
+                  style: _sectionTitleStyle,
+                ),
                 const Spacer(),
                 Chip(
-                  avatar: const Icon(Icons.public,
-                      size: 14, color: Colors.deepOrange),
-                  label:
-                      Text('${auctionCountryMarkets.length} Auction Markets'),
+                  avatar: const Icon(
+                    Icons.public,
+                    size: 14,
+                    color: Colors.deepOrange,
+                  ),
+                  label: Text(
+                    '${auctionCountryMarkets.length} Auction Markets',
+                  ),
                   backgroundColor: Colors.deepOrange.shade50,
                 ),
               ],
@@ -1177,9 +1323,10 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                       side: BorderSide(
-                          color: bids > 0
-                              ? Colors.deepOrange.shade300
-                              : Colors.grey.shade200),
+                        color: bids > 0
+                            ? Colors.deepOrange.shade300
+                            : Colors.grey.shade200,
+                      ),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
@@ -1191,36 +1338,47 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                               Text(flag, style: const TextStyle(fontSize: 16)),
                               const SizedBox(width: 6),
                               Expanded(
-                                child: Text(country.toUpperCase(),
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12)),
+                                child: Text(
+                                  country.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
+                                ),
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 2),
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: bids > 0
                                       ? Colors.deepOrange.shade50
                                       : Colors.grey.shade100,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: Text('$bids Auctions',
-                                    style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                        color: bids > 0
-                                            ? Colors.deepOrange.shade900
-                                            : Colors.grey)),
+                                child: Text(
+                                  '$bids Auctions',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: bids > 0
+                                        ? Colors.deepOrange.shade900
+                                        : Colors.grey,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          Text('\$${vol.toStringAsFixed(2)} Bid Vol',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 13,
-                                  color: Colors.blueGrey.shade900)),
+                          Text(
+                            '\$${vol.toStringAsFixed(2)} Bid Vol',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                              color: Colors.blueGrey.shade900,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -1233,20 +1391,28 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
             // Mirrored Collapsible Auction Categories (Collapsed First)
             Row(
               children: [
-                const Text('AUCTION ITEM CATEGORIES',
-                    style: _sectionTitleStyle),
+                const Text(
+                  'AUCTION ITEM CATEGORIES',
+                  style: _sectionTitleStyle,
+                ),
                 const Spacer(),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
-                      color: Colors.deepOrange.shade50,
-                      borderRadius: BorderRadius.circular(12)),
-                  child: const Text('COLLAPSED BY DEFAULT ✓',
-                      style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.deepOrange)),
+                    color: Colors.deepOrange.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Text(
+                    'COLLAPSED BY DEFAULT ✓',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.deepOrange,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1269,32 +1435,47 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                        color: Colors.deepOrange.shade50,
-                        borderRadius: BorderRadius.circular(8)),
-                    child:
-                        Icon(icon, color: Colors.deepOrange.shade800, size: 20),
+                      color: Colors.deepOrange.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      icon,
+                      color: Colors.deepOrange.shade800,
+                      size: 20,
+                    ),
                   ),
-                  title: Text(title.toUpperCase(),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 13)),
+                  title: Text(
+                    title.toUpperCase(),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
                   trailing: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
-                        color: Colors.deepOrange.shade100,
-                        borderRadius: BorderRadius.circular(16)),
-                    child: Text('# $lots Lots • \$${vol.toStringAsFixed(0)}',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 12,
-                            color: Colors.deepOrange.shade900)),
+                      color: Colors.deepOrange.shade100,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      '# $lots Lots • \$${vol.toStringAsFixed(0)}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12,
+                        color: Colors.deepOrange.shade900,
+                      ),
+                    ),
                   ),
                   children: const [
                     Padding(
                       padding: EdgeInsets.all(16),
                       child: Text(
-                          'Live lot bidding details expand here during active timed auctions.',
-                          style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        'Live lot bidding details expand here during active timed auctions.',
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
                     ),
                   ],
                 ),
@@ -1304,8 +1485,10 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
             const SizedBox(height: 28),
 
             // LIVE TIMED AUCTIONS MONITOR & MASTER ADMIN OVERRIDES
-            const Text('LIVE TIMED AUCTIONS CONTROL BOARD',
-                style: _sectionTitleStyle),
+            const Text(
+              'LIVE TIMED AUCTIONS CONTROL BOARD',
+              style: _sectionTitleStyle,
+            ),
             const SizedBox(height: 12),
 
             if (docs.isEmpty)
@@ -1314,13 +1497,18 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                   padding: const EdgeInsets.all(32),
                   child: Column(
                     children: [
-                      Icon(Icons.gavel_outlined,
-                          size: 48, color: Colors.grey.shade400),
+                      Icon(
+                        Icons.gavel_outlined,
+                        size: 48,
+                        color: Colors.grey.shade400,
+                      ),
                       const SizedBox(height: 12),
                       const Text(
                         'No Timed Auctions Currently Active',
                         style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       const Text(
@@ -1337,13 +1525,15 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                 final data = doc.data();
                 final listingId = doc.id;
                 final title = '${data['title'] ?? 'Pipe Auction'}';
-                final currentBid = (data['currentBid'] as num?)?.toDouble() ??
+                final currentBid =
+                    (data['currentBid'] as num?)?.toDouble() ??
                     ((data['startingBid'] as num?)?.toDouble() ?? 0.0);
                 final reserveMet = data['reserveMet'] == true;
                 final sellerEmail =
                     '${data['sellerEmail'] ?? data['sellerUid'] ?? 'Seller'}';
                 final auctionStatus = '${data['auctionStatus'] ?? ''}';
-                final controlsEnabled = data['status'] == 'active' &&
+                final controlsEnabled =
+                    data['status'] == 'active' &&
                     const {'live', 'scheduled'}.contains(auctionStatus);
 
                 return Card(
@@ -1359,7 +1549,9 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                               child: Text(
                                 title,
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 16),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
                               ),
                             ),
                             Chip(
@@ -1368,12 +1560,13 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                                     ? Icons.check_circle
                                     : Icons.error_outline,
                                 size: 14,
-                                color:
-                                    reserveMet ? Colors.green : Colors.orange,
+                                color: reserveMet
+                                    ? Colors.green
+                                    : Colors.orange,
                               ),
-                              label: Text(reserveMet
-                                  ? 'RESERVE MET'
-                                  : 'RESERVE NOT MET'),
+                              label: Text(
+                                reserveMet ? 'RESERVE MET' : 'RESERVE NOT MET',
+                              ),
                               backgroundColor: reserveMet
                                   ? Colors.green.shade50
                                   : Colors.orange.shade50,
@@ -1392,30 +1585,40 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                             OutlinedButton.icon(
                               onPressed: controlsEnabled
                                   ? () => _adminAuctionAction(
-                                      listingId, 'force_end')
+                                      listingId,
+                                      'force_end',
+                                    )
                                   : null,
-                              icon:
-                                  const Icon(Icons.gavel, color: Colors.purple),
+                              icon: const Icon(
+                                Icons.gavel,
+                                color: Colors.purple,
+                              ),
                               label: const Text('Force End & Settle'),
                             ),
                             const SizedBox(width: 8),
                             OutlinedButton.icon(
                               onPressed: controlsEnabled
                                   ? () => _adminAuctionAction(
-                                      listingId, 'extend_24h')
+                                      listingId,
+                                      'extend_24h',
+                                    )
                                   : null,
-                              icon: const Icon(Icons.more_time,
-                                  color: Colors.blue),
+                              icon: const Icon(
+                                Icons.more_time,
+                                color: Colors.blue,
+                              ),
                               label: const Text('Extend +24 Hours'),
                             ),
                             const SizedBox(width: 8),
                             OutlinedButton.icon(
                               onPressed: controlsEnabled
                                   ? () =>
-                                      _adminAuctionAction(listingId, 'cancel')
+                                        _adminAuctionAction(listingId, 'cancel')
                                   : null,
-                              icon: const Icon(Icons.cancel_outlined,
-                                  color: Colors.red),
+                              icon: const Icon(
+                                Icons.cancel_outlined,
+                                color: Colors.red,
+                              ),
                               label: const Text('Cancel Auction'),
                             ),
                           ],
@@ -1461,9 +1664,11 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
       }
     } catch (e) {
       if (mounted) {
-        PipeFeedback.show(context,
-            message: marketplaceCommandErrorMessage(e),
-            tone: PipeStatusTone.error);
+        PipeFeedback.show(
+          context,
+          message: marketplaceCommandErrorMessage(e),
+          tone: PipeStatusTone.error,
+        );
       }
     } finally {
       if (mounted) {
@@ -1483,10 +1688,13 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
   // 5. Users Directory & Leaderboards Tab
   Widget _buildUsersTab() {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream:
-          FirebaseFirestore.instance.collection('users').limit(200).snapshots(),
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .limit(200)
+          .snapshots(),
       builder: (context, snapshot) {
-        final isLoading = snapshot.connectionState == ConnectionState.waiting &&
+        final isLoading =
+            snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData;
         final docs = snapshot.data?.docs ?? [];
         final currentUser = FirebaseAuth.instance.currentUser;
@@ -1511,8 +1719,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                 children: [
                   _explanationBanner(
                     title: 'Users Directory & Member Controls',
-                    explanation:
-                        'Search Pipe Buyer members and maintain ordinary account-type metadata. Administrator access is managed separately through protected Firebase claims and MFA.',
+                    explanation: 'Search Pipe Buyer members and maintain ordinary account-type metadata. Administrator access is managed separately through protected Firebase claims and MFA.',
                   ),
                   if (isLoading) const LinearProgressIndicator(),
                   const SizedBox(height: 12),
@@ -1534,17 +1741,23 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                       children: [
                         ListTile(
                           leading: CircleAvatar(
-                              backgroundColor: Colors.purple.shade100,
-                              child: const Icon(Icons.person,
-                                  color: Colors.purple)),
-                          title: Text(accountEmail,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold)),
+                            backgroundColor: Colors.purple.shade100,
+                            child: const Icon(
+                              Icons.person,
+                              color: Colors.purple,
+                            ),
+                          ),
+                          title: Text(
+                            accountEmail,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                           subtitle: Text(
-                              'UID: ${currentUser?.uid ?? 'master-admin-uid'} • Role: ADMINISTRATOR'),
+                            'UID: ${currentUser?.uid ?? 'master-admin-uid'} • Role: ADMINISTRATOR',
+                          ),
                           trailing: const Chip(
-                              label: Text('ADMINISTRATOR'),
-                              backgroundColor: Colors.purpleAccent),
+                            label: Text('ADMINISTRATOR'),
+                            backgroundColor: Colors.purpleAccent,
+                          ),
                         ),
                       ],
                     )
@@ -1565,27 +1778,34 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                             backgroundColor: role == 'business'
                                 ? Colors.blue.shade100
                                 : Colors.grey.shade200,
-                            child: Icon(role == 'business'
-                                ? Icons.business
-                                : Icons.person),
+                            child: Icon(
+                              role == 'business'
+                                  ? Icons.business
+                                  : Icons.person,
+                            ),
                           ),
-                          title: Text(email,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle:
-                              Text('UID: $uid • Role: ${role.toUpperCase()}'),
+                          title: Text(
+                            email,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: Text(
+                            'UID: $uid • Role: ${role.toUpperCase()}',
+                          ),
                           trailing: PopupMenuButton<String>(
                             onSelected: (val) => _updateUserRole(uid, val),
                             itemBuilder: (_) => const [
                               PopupMenuItem(
-                                  value: 'personal',
-                                  child: Text('Set Role: Personal')),
+                                value: 'personal',
+                                child: Text('Set Role: Personal'),
+                              ),
                               PopupMenuItem(
-                                  value: 'business',
-                                  child: Text('Set Role: Business')),
+                                value: 'business',
+                                child: Text('Set Role: Business'),
+                              ),
                               PopupMenuItem(
-                                  value: 'carrier',
-                                  child: Text('Set Role: Hotshot Carrier')),
+                                value: 'carrier',
+                                child: Text('Set Role: Hotshot Carrier'),
+                              ),
                             ],
                             child: Chip(
                               label: Text(role.toUpperCase()),
@@ -1627,7 +1847,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
           .limit(50)
           .snapshots(),
       builder: (context, snapshot) {
-        final isLoading = snapshot.connectionState == ConnectionState.waiting &&
+        final isLoading =
+            snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData;
         final reports = snapshot.data?.docs ?? [];
         return ListView(
@@ -1635,17 +1856,19 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
           children: [
             _explanationBanner(
               title: 'Trust & Safety Moderation Intake',
-              explanation:
-                  'Review user reports, flagged listing photos, duplicate listings, or vulgar messages. Maintain marketplace trust and compliance.',
+              explanation: 'Review user reports, flagged listing photos, duplicate listings, or vulgar messages. Maintain marketplace trust and compliance.',
             ),
             if (isLoading) const LinearProgressIndicator(),
             const SizedBox(height: 12),
             if (reports.isEmpty)
               const Center(
-                  child: Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Text(
-                          'No active moderation reports queued. System clean ✓')))
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Text(
+                    'No active moderation reports queued. System clean ✓',
+                  ),
+                ),
+              )
             else
               ...reports.map((r) {
                 final data = r.data();
@@ -1654,7 +1877,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                     leading: const Icon(Icons.flag, color: Colors.orange),
                     title: Text('${data['reason'] ?? 'Reported Content'}'),
                     subtitle: Text(
-                        'Target: ${data['targetId'] ?? data['targetType']}'),
+                      'Target: ${data['targetId'] ?? data['targetType']}',
+                    ),
                   ),
                 );
               }),
@@ -1672,7 +1896,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
           .limit(50)
           .snapshots(),
       builder: (context, snapshot) {
-        final isLoading = snapshot.connectionState == ConnectionState.waiting &&
+        final isLoading =
+            snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData;
         final jobs = snapshot.data?.docs ?? [];
         return ListView(
@@ -1680,26 +1905,52 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
           children: [
             _explanationBanner(
               title: 'Freight Dispatch & Logistics Board',
-              explanation:
-                  'Monitor all active hotshot trucking jobs, carrier per-mile freight quotes, and digital Bill of Lading (BOL) driver signatures.',
+              explanation: 'Monitor all active hotshot trucking jobs, carrier per-mile freight quotes, and digital Bill of Lading (BOL) driver signatures.',
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.business_center_outlined,
+                  color: Color(0xFF0878E8),
+                ),
+                title: const Text(
+                  'Directory sourcing and company outreach records',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: const Text(
+                  'Private company research, source provenance, consent evidence, status and outreach history. Imported contacts are never public listings.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        const MarketplaceDirectorySourcingAdminPage(),
+                  ),
+                ),
+              ),
             ),
             if (isLoading) const LinearProgressIndicator(),
             const SizedBox(height: 12),
             if (jobs.isEmpty)
               const Center(
-                  child: Padding(
-                      padding: EdgeInsets.all(32),
-                      child:
-                          Text('No freight dispatch jobs active currently.')))
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Text('No freight dispatch jobs active currently.'),
+                ),
+              )
             else
               ...jobs.map((j) {
                 final data = j.data();
                 return Card(
                   child: ListTile(
-                    leading: const Icon(Icons.local_shipping,
-                        color: Color(0xFF0878E8)),
-                    title:
-                        Text('${data['cargoDescription'] ?? 'Pipe Haul Job'}'),
+                    leading: const Icon(
+                      Icons.local_shipping,
+                      color: Color(0xFF0878E8),
+                    ),
+                    title: Text(
+                      '${data['cargoDescription'] ?? 'Pipe Haul Job'}',
+                    ),
                     subtitle: Text('Status: ${data['status'] ?? 'open'}'),
                   ),
                 );
@@ -1717,8 +1968,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
       children: [
         _explanationBanner(
           title: 'System Feature Flags & Controls',
-          explanation:
-              'Control live platform capabilities in real time. Enable or disable the Auctions Engine, Escrow Protection, or Wanted Radar matching.',
+          explanation: 'Control live platform capabilities in real time. Enable or disable the Auctions Engine, Escrow Protection, or Wanted Radar matching.',
         ),
         const SizedBox(height: 16),
         Card(
@@ -1743,26 +1993,35 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
         SwitchListTile(
           value: _auctionsEnabled,
           onChanged: (val) => setState(() => _auctionsEnabled = val),
-          title: const Text('Timed Auctions Engine Active',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          title: const Text(
+            'Timed Auctions Engine Active',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           subtitle: const Text(
-              'Allow sellers to launch timed auctions with reserve prices'),
+            'Allow sellers to launch timed auctions with reserve prices',
+          ),
         ),
         SwitchListTile(
           value: _wantedMatchingEnabled,
           onChanged: (val) => setState(() => _wantedMatchingEnabled = val),
-          title: const Text('Wanted Request Radar Matching Active',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          title: const Text(
+            'Wanted Request Radar Matching Active',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           subtitle: const Text(
-              'Pair buyer request ads with newly posted seller inventory'),
+            'Pair buyer request ads with newly posted seller inventory',
+          ),
         ),
         SwitchListTile(
           value: _maintenanceMode,
           onChanged: (val) => setState(() => _maintenanceMode = val),
-          title: const Text('Platform Maintenance Mode',
-              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
+          title: const Text(
+            'Platform Maintenance Mode',
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red),
+          ),
           subtitle: const Text(
-              'Temporarily pause new listing creation for maintenance'),
+            'Temporarily pause new listing creation for maintenance',
+          ),
         ),
         const SizedBox(height: 24),
         FilledButton.icon(
@@ -1791,9 +2050,10 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                     child: Text(
                       label,
                       style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.grey.shade700),
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey.shade700,
+                      ),
                     ),
                   ),
                 ],
@@ -1802,7 +2062,10 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               Text(
                 value,
                 style: TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.w900, color: color),
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: color,
+                ),
               ),
             ],
           ),
@@ -1811,8 +2074,10 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
     );
   }
 
-  Widget _explanationBanner(
-      {required String title, required String explanation}) {
+  Widget _explanationBanner({
+    required String title,
+    required String explanation,
+  }) {
     return Card(
       elevation: 0,
       color: Colors.purple.shade50,
@@ -1833,9 +2098,10 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                   Text(
                     title.toUpperCase(),
                     style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                        color: Colors.purple.shade900),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: Colors.purple.shade900,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(

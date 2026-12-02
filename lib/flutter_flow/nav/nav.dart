@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '/backend/backend.dart';
 import '/backend/schema/structs/index.dart';
 
@@ -14,6 +15,7 @@ import '/marketplace/marketplace_auctions_page.dart';
 import '/marketplace/marketplace_deep_links.dart';
 import '/marketplace/marketplace_dispatch_page.dart';
 import '/marketplace/marketplace_dispatch_membership_page.dart';
+import '/marketplace/marketplace_directory_sourcing_admin_page.dart';
 import '/marketplace/marketplace_messages_page.dart';
 import '/marketplace/marketplace_public_information.dart';
 import '/marketplace/marketplace_public_profile_page.dart';
@@ -23,6 +25,7 @@ import '/marketplace/marketplace_tax_compliance_admin_page.dart';
 import '/marketplace/marketplace_tax_profile_page.dart';
 
 export 'package:go_router/go_router.dart';
+
 export 'serialization_util.dart';
 
 const kTransitionInfoKey = '__transition_info__';
@@ -83,159 +86,159 @@ class AppStateNotifier extends ChangeNotifier {
 }
 
 GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
-      initialLocation: '/',
-      debugLogDiagnostics: true,
-      refreshListenable: appStateNotifier,
-      navigatorKey: appNavigatorKey,
-      errorBuilder: (context, state) => const OilGasMarketplaceApp(),
-      redirect: (context, state) {
+  initialLocation: '/',
+  debugLogDiagnostics: true,
+  refreshListenable: appStateNotifier,
+  navigatorKey: appNavigatorKey,
+  errorBuilder: (context, state) => const OilGasMarketplaceApp(),
+  redirect: (context, state) {
+    final connectAction = state.uri.queryParameters['connect']
+        ?.trim()
+        .toLowerCase();
+    if (state.uri.path == '/' &&
+        (connectAction == 'return' || connectAction == 'refresh')) {
+      return Uri(
+        path: '/account/seller-payouts',
+        queryParameters: {'connect': connectAction!},
+      ).toString();
+    }
+    return null;
+  },
+  routes: [
+    FFRoute(
+      name: '_initialize',
+      path: '/',
+      builder: (context, _) => const OilGasMarketplaceApp(),
+    ),
+    FFRoute(
+      name: MarketplaceDeepLinks.listingRouteName,
+      path: '/listings/:listingId',
+      builder: (context, params) => MarketplaceListingRoutePage(
+        listingId: params.getParam<String>('listingId', ParamType.string) ?? '',
+      ),
+    ),
+    FFRoute(
+      name: MarketplaceDeepLinks.auctionRouteName,
+      path: '/auctions/:listingId',
+      builder: (context, params) => MarketplaceAuctionRoutePage(
+        listingId: params.getParam<String>('listingId', ParamType.string) ?? '',
+      ),
+    ),
+    FFRoute(
+      name: MarketplaceDeepLinks.profileRouteName,
+      path: '/profiles/:userUid',
+      builder: (context, params) => MarketplacePublicProfilePage(
+        userUid: params.getParam<String>('userUid', ParamType.string) ?? '',
+      ),
+    ),
+    FFRoute(
+      name: MarketplaceDeepLinks.conversationRouteName,
+      path: '/conversations/:conversationId',
+      requireAuth: true,
+      builder: (context, params) => MarketplaceConversationRoutePage(
+        conversationId:
+            params.getParam<String>('conversationId', ParamType.string) ?? '',
+      ),
+    ),
+    FFRoute(
+      name: MarketplaceDeepLinks.dispatchJobRouteName,
+      path: '/dispatch/jobs/:jobId',
+      requireAuth: true,
+      builder: (context, params) => MarketplaceDispatchJobRoutePage(
+        jobId: params.getParam<String>('jobId', ParamType.string) ?? '',
+      ),
+    ),
+    FFRoute(
+      name: 'dispatchMembership',
+      path: '/payments/dispatch',
+      requireAuth: true,
+      builder: (context, params) => const MarketplaceDispatchMembershipPage(),
+    ),
+    FFRoute(
+      name: 'paymentSuccess',
+      path: '/payments/success',
+      builder: (context, params) =>
+          const MarketplacePaymentReturnPage(success: true),
+    ),
+    FFRoute(
+      name: 'paymentCancel',
+      path: '/payments/cancel',
+      builder: (context, params) =>
+          const MarketplacePaymentReturnPage(success: false),
+    ),
+    FFRoute(
+      name: 'marketplaceSellerPayouts',
+      path: '/account/seller-payouts',
+      requireAuth: true,
+      builder: (context, params) {
         final connectAction =
-            state.uri.queryParameters['connect']?.trim().toLowerCase();
-        if (state.uri.path == '/' &&
-            (connectAction == 'return' || connectAction == 'refresh')) {
-          return Uri(
-            path: '/account/seller-payouts',
-            queryParameters: {'connect': connectAction!},
-          ).toString();
+            params
+                .getParam<String>('connect', ParamType.string)
+                ?.trim()
+                .toLowerCase() ??
+            '';
+        if (connectAction == 'return' || connectAction == 'refresh') {
+          return MarketplaceStripeConnectReturnPage(
+            connectAction: connectAction,
+          );
         }
-        return null;
+        return const MarketplacePayoutSettingsPage();
       },
-      routes: [
-        FFRoute(
-          name: '_initialize',
-          path: '/',
-          builder: (context, _) => const OilGasMarketplaceApp(),
-        ),
-        FFRoute(
-          name: MarketplaceDeepLinks.listingRouteName,
-          path: '/listings/:listingId',
-          builder: (context, params) => MarketplaceListingRoutePage(
-            listingId:
-                params.getParam<String>('listingId', ParamType.string) ?? '',
-          ),
-        ),
-        FFRoute(
-          name: MarketplaceDeepLinks.auctionRouteName,
-          path: '/auctions/:listingId',
-          builder: (context, params) => MarketplaceAuctionRoutePage(
-            listingId:
-                params.getParam<String>('listingId', ParamType.string) ?? '',
-          ),
-        ),
-        FFRoute(
-          name: MarketplaceDeepLinks.profileRouteName,
-          path: '/profiles/:userUid',
-          builder: (context, params) => MarketplacePublicProfilePage(
-            userUid: params.getParam<String>('userUid', ParamType.string) ?? '',
-          ),
-        ),
-        FFRoute(
-          name: MarketplaceDeepLinks.conversationRouteName,
-          path: '/conversations/:conversationId',
-          requireAuth: true,
-          builder: (context, params) => MarketplaceConversationRoutePage(
-            conversationId: params.getParam<String>(
-                  'conversationId',
-                  ParamType.string,
-                ) ??
-                '',
-          ),
-        ),
-        FFRoute(
-          name: MarketplaceDeepLinks.dispatchJobRouteName,
-          path: '/dispatch/jobs/:jobId',
-          requireAuth: true,
-          builder: (context, params) => MarketplaceDispatchJobRoutePage(
-            jobId: params.getParam<String>('jobId', ParamType.string) ?? '',
-          ),
-        ),
-        FFRoute(
-          name: 'dispatchMembership',
-          path: '/payments/dispatch',
-          requireAuth: true,
-          builder: (context, params) =>
-              const MarketplaceDispatchMembershipPage(),
-        ),
-        FFRoute(
-          name: 'paymentSuccess',
-          path: '/payments/success',
-          builder: (context, params) =>
-              const MarketplacePaymentReturnPage(success: true),
-        ),
-        FFRoute(
-          name: 'paymentCancel',
-          path: '/payments/cancel',
-          builder: (context, params) =>
-              const MarketplacePaymentReturnPage(success: false),
-        ),
-        FFRoute(
-          name: 'marketplaceSellerPayouts',
-          path: '/account/seller-payouts',
-          requireAuth: true,
-          builder: (context, params) {
-            final connectAction = params
-                    .getParam<String>('connect', ParamType.string)
-                    ?.trim()
-                    .toLowerCase() ??
-                '';
-            if (connectAction == 'return' || connectAction == 'refresh') {
-              return MarketplaceStripeConnectReturnPage(
-                connectAction: connectAction,
-              );
-            }
-            return const MarketplacePayoutSettingsPage();
-          },
-        ),
-        FFRoute(
-          name: 'marketplaceTaxProfile',
-          path: '/account/tax-profile',
-          requireAuth: true,
-          builder: (context, params) => const MarketplaceTaxProfilePage(),
-        ),
-        FFRoute(
-          name: 'marketplaceTaxComplianceAdmin',
-          path: '/admin/tax-compliance',
-          requireAuth: true,
-          builder: (context, params) =>
-              const MarketplaceTaxComplianceAdminPage(),
-        ),
-        FFRoute(
-          name: MarketplaceDeepLinks.privacyRouteName,
-          path: MarketplaceDeepLinks.privacyPath,
-          builder: (context, params) => const MarketplacePublicInformationPage(
-            kind: MarketplacePublicInformationKind.privacy,
-          ),
-        ),
-        FFRoute(
-          name: MarketplaceDeepLinks.termsRouteName,
-          path: MarketplaceDeepLinks.termsPath,
-          builder: (context, params) => const MarketplacePublicInformationPage(
-            kind: MarketplacePublicInformationKind.terms,
-          ),
-        ),
-        FFRoute(
-          name: MarketplaceDeepLinks.supportRouteName,
-          path: MarketplaceDeepLinks.supportPath,
-          builder: (context, params) => const MarketplacePublicInformationPage(
-            kind: MarketplacePublicInformationKind.support,
-          ),
-        ),
-        FFRoute(
-          name: MarketplaceDeepLinks.accountDeletionRouteName,
-          path: MarketplaceDeepLinks.accountDeletionPath,
-          builder: (context, params) => const MarketplacePublicInformationPage(
-            kind: MarketplacePublicInformationKind.accountDeletion,
-          ),
-        ),
-      ].map((r) => r.toRoute(appStateNotifier)).toList(),
-    );
+    ),
+    FFRoute(
+      name: 'marketplaceTaxProfile',
+      path: '/account/tax-profile',
+      requireAuth: true,
+      builder: (context, params) => const MarketplaceTaxProfilePage(),
+    ),
+    FFRoute(
+      name: 'marketplaceTaxComplianceAdmin',
+      path: '/admin/tax-compliance',
+      requireAuth: true,
+      builder: (context, params) => const MarketplaceTaxComplianceAdminPage(),
+    ),
+    FFRoute(
+      name: 'marketplaceDirectorySourcingAdmin',
+      path: '/admin/directory-sourcing',
+      requireAuth: true,
+      builder: (context, params) =>
+          const MarketplaceDirectorySourcingAdminPage(),
+    ),
+    FFRoute(
+      name: MarketplaceDeepLinks.privacyRouteName,
+      path: MarketplaceDeepLinks.privacyPath,
+      builder: (context, params) => const MarketplacePublicInformationPage(
+        kind: MarketplacePublicInformationKind.privacy,
+      ),
+    ),
+    FFRoute(
+      name: MarketplaceDeepLinks.termsRouteName,
+      path: MarketplaceDeepLinks.termsPath,
+      builder: (context, params) => const MarketplacePublicInformationPage(
+        kind: MarketplacePublicInformationKind.terms,
+      ),
+    ),
+    FFRoute(
+      name: MarketplaceDeepLinks.supportRouteName,
+      path: MarketplaceDeepLinks.supportPath,
+      builder: (context, params) => const MarketplacePublicInformationPage(
+        kind: MarketplacePublicInformationKind.support,
+      ),
+    ),
+    FFRoute(
+      name: MarketplaceDeepLinks.accountDeletionRouteName,
+      path: MarketplaceDeepLinks.accountDeletionPath,
+      builder: (context, params) => const MarketplacePublicInformationPage(
+        kind: MarketplacePublicInformationKind.accountDeletion,
+      ),
+    ),
+  ].map((r) => r.toRoute(appStateNotifier)).toList(),
+);
 
 extension NavParamExtensions on Map<String, String?> {
   Map<String, String> get withoutNulls => Map.fromEntries(
-        entries
-            .where((e) => e.value != null)
-            .map((e) => MapEntry(e.key, e.value!)),
-      );
+    entries.where((e) => e.value != null).map((e) => MapEntry(e.key, e.value!)),
+  );
 }
 
 extension NavigationExtensions on BuildContext {
@@ -246,15 +249,14 @@ extension NavigationExtensions on BuildContext {
     Map<String, String> queryParameters = const <String, String>{},
     Object? extra,
     bool ignoreRedirect = false,
-  }) =>
-      !mounted || GoRouter.of(this).shouldRedirect(ignoreRedirect)
-          ? null
-          : goNamed(
-              name,
-              pathParameters: pathParameters,
-              queryParameters: queryParameters,
-              extra: extra,
-            );
+  }) => !mounted || GoRouter.of(this).shouldRedirect(ignoreRedirect)
+      ? null
+      : goNamed(
+          name,
+          pathParameters: pathParameters,
+          queryParameters: queryParameters,
+          extra: extra,
+        );
 
   void pushNamedAuth(
     String name,
@@ -263,15 +265,14 @@ extension NavigationExtensions on BuildContext {
     Map<String, String> queryParameters = const <String, String>{},
     Object? extra,
     bool ignoreRedirect = false,
-  }) =>
-      !mounted || GoRouter.of(this).shouldRedirect(ignoreRedirect)
-          ? null
-          : pushNamed(
-              name,
-              pathParameters: pathParameters,
-              queryParameters: queryParameters,
-              extra: extra,
-            );
+  }) => !mounted || GoRouter.of(this).shouldRedirect(ignoreRedirect)
+      ? null
+      : pushNamed(
+          name,
+          pathParameters: pathParameters,
+          queryParameters: queryParameters,
+          extra: extra,
+        );
 
   void safePop() {
     // If there is only one route on the stack, navigate to the initial
@@ -288,8 +289,8 @@ extension GoRouterExtensions on GoRouter {
   AppStateNotifier get appState => AppStateNotifier.instance;
   void prepareAuthEvent([bool ignoreRedirect = false]) =>
       appState.hasRedirect() && !ignoreRedirect
-          ? null
-          : appState.updateNotifyOnAuthChange(false);
+      ? null
+      : appState.updateNotifyOnAuthChange(false);
   bool shouldRedirect(bool ignoreRedirect) =>
       !ignoreRedirect && appState.hasRedirect();
   void clearRedirectLocation() => appState.clearRedirectLocation();
@@ -327,18 +328,16 @@ class FFParameters {
       asyncParams.containsKey(param.key) && param.value is String;
   bool get hasFutures => state.allParams.entries.any(isAsyncParam);
   Future<bool> completeFutures() => Future.wait(
-        state.allParams.entries.where(isAsyncParam).map(
-          (param) async {
-            final doc = await asyncParams[param.key]!(param.value)
-                .onError((_, __) => null);
-            if (doc != null) {
-              futureParamValues[param.key] = doc;
-              return true;
-            }
-            return false;
-          },
-        ),
-      ).onError((_, __) => [false]).then((v) => v.every((e) => e));
+    state.allParams.entries.where(isAsyncParam).map((param) async {
+      final doc = await asyncParams[param.key]!(param.value)
+          .onError((_, __) => null);
+      if (doc != null) {
+        futureParamValues[param.key] = doc;
+        return true;
+      }
+      return false;
+    }),
+  ).onError((_, __) => [false]).then((v) => v.every((e) => e));
 
   dynamic getParam<T>(
     String paramName,
@@ -387,59 +386,58 @@ class FFRoute {
   final List<GoRoute> routes;
 
   GoRoute toRoute(AppStateNotifier appStateNotifier) => GoRoute(
-        name: name,
-        path: path,
-        redirect: (context, state) {
-          if (appStateNotifier.shouldRedirect) {
-            final redirectLocation = appStateNotifier.getRedirectLocation();
-            appStateNotifier.clearRedirectLocation();
-            return redirectLocation;
-          }
+    name: name,
+    path: path,
+    redirect: (context, state) {
+      if (appStateNotifier.shouldRedirect) {
+        final redirectLocation = appStateNotifier.getRedirectLocation();
+        appStateNotifier.clearRedirectLocation();
+        return redirectLocation;
+      }
 
-          if (requireAuth && !appStateNotifier.loggedIn) {
-            appStateNotifier.setRedirectLocationIfUnset(state.uri.toString());
-            return '/';
-          }
-          return null;
-        },
-        pageBuilder: (context, state) {
-          fixStatusBarOniOS16AndBelow(context);
-          final ffParams = FFParameters(state, asyncParams);
-          final page = ffParams.hasFutures
-              ? FutureBuilder(
-                  future: ffParams.completeFutures(),
-                  builder: (context, _) => builder(context, ffParams),
-                )
-              : builder(context, ffParams);
-          final child = page; // Web/native startup owns the loading surface.
+      if (requireAuth && !appStateNotifier.loggedIn) {
+        appStateNotifier.setRedirectLocationIfUnset(state.uri.toString());
+        return '/';
+      }
+      return null;
+    },
+    pageBuilder: (context, state) {
+      fixStatusBarOniOS16AndBelow(context);
+      final ffParams = FFParameters(state, asyncParams);
+      final page = ffParams.hasFutures
+          ? FutureBuilder(
+              future: ffParams.completeFutures(),
+              builder: (context, _) => builder(context, ffParams),
+            )
+          : builder(context, ffParams);
+      final child = page; // Web/native startup owns the loading surface.
 
-          final transitionInfo = state.transitionInfo;
-          return transitionInfo.hasTransition
-              ? CustomTransitionPage(
-                  key: state.pageKey,
-                  name: state.name,
-                  child: child,
-                  transitionDuration: transitionInfo.duration,
-                  transitionsBuilder:
-                      (context, animation, secondaryAnimation, child) =>
-                          PageTransition(
-                    type: transitionInfo.transitionType,
-                    duration: transitionInfo.duration,
-                    reverseDuration: transitionInfo.duration,
-                    alignment: transitionInfo.alignment,
-                    child: child,
-                  ).buildTransitions(
-                    context,
-                    animation,
-                    secondaryAnimation,
-                    child,
-                  ),
-                )
-              : MaterialPage(
-                  key: state.pageKey, name: state.name, child: child);
-        },
-        routes: routes,
-      );
+      final transitionInfo = state.transitionInfo;
+      return transitionInfo.hasTransition
+          ? CustomTransitionPage(
+              key: state.pageKey,
+              name: state.name,
+              child: child,
+              transitionDuration: transitionInfo.duration,
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) =>
+                      PageTransition(
+                        type: transitionInfo.transitionType,
+                        duration: transitionInfo.duration,
+                        reverseDuration: transitionInfo.duration,
+                        alignment: transitionInfo.alignment,
+                        child: child,
+                      ).buildTransitions(
+                        context,
+                        animation,
+                        secondaryAnimation,
+                        child,
+                      ),
+            )
+          : MaterialPage(key: state.pageKey, name: state.name, child: child);
+    },
+    routes: routes,
+  );
 }
 
 class TransitionInfo {
@@ -473,10 +471,8 @@ class RootPageContext {
         location != rootPageContext?.errorRoute;
   }
 
-  static Widget wrap(Widget child, {String? errorRoute}) => Provider.value(
-        value: RootPageContext(true, errorRoute),
-        child: child,
-      );
+  static Widget wrap(Widget child, {String? errorRoute}) =>
+      Provider.value(value: RootPageContext(true, errorRoute), child: child);
 }
 
 extension GoRouterLocationExtension on GoRouter {
