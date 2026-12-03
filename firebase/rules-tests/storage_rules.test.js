@@ -95,6 +95,11 @@ beforeEach(async () => {
       expectedPhotoCount: 1,
       expectsVideo: false,
     });
+    await setDoc(doc(db, "public_listings", "published-listing"), {
+      sellerUid: "seller",
+      status: "active",
+      title: "Published pump",
+    });
   });
 });
 
@@ -165,6 +170,18 @@ test("listing uploads require an owned open draft and bounded file type", async 
       ref(buyerStorage, "listing_media/buyer/listing-draft/photo_2.pdf"),
       Uint8Array.from([1, 2, 3, 4]),
       {contentType: "application/pdf"},
+  ));
+
+  // Published listing owners can also add or update photos on their own listing.
+  await assertSucceeds(uploadBytes(
+      ref(sellerStorage, "listing_media/seller/published-listing/photo_1.jpg"),
+      Uint8Array.from([1, 2, 3, 4]),
+      {contentType: "image/jpeg"},
+  ));
+  await assertFails(uploadBytes(
+      ref(buyerStorage, "listing_media/seller/published-listing/photo_1.jpg"),
+      Uint8Array.from([1, 2, 3, 4]),
+      {contentType: "image/jpeg"},
   ));
 });
 

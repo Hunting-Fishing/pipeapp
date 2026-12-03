@@ -10,32 +10,443 @@ import 'package:flutter/services.dart';
 import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_modern_cards.dart';
 import '../core/design/pipe_buyer_theme.dart';
-import 'marketplace_account_role_switcher.dart';
-import 'marketplace_navigation.dart';
-import 'marketplace_profile_repository.dart';
-import 'marketplace_profile_community.dart';
-import 'marketplace_primary_community_selector.dart';
-import 'marketplace_profile_feedback.dart';
-import 'marketplace_profile_tags.dart';
 import 'industrial_icon_assets.dart';
-import 'marketplace_service_area.dart';
+import 'marketplace_account_role_switcher.dart';
+import 'marketplace_auth_page.dart';
+import 'marketplace_avatar_image.dart';
 import 'marketplace_location.dart';
 import 'marketplace_location_picker.dart';
-import 'marketplace_auth_page.dart';
+import 'marketplace_navigation.dart';
+import 'marketplace_primary_community_selector.dart';
+import 'marketplace_profile_community.dart';
+import 'marketplace_profile_feedback.dart';
+import 'marketplace_profile_repository.dart';
+import 'marketplace_profile_tags.dart';
+import 'marketplace_service_area.dart';
 import 'open_address_autocomplete.dart';
 import 'profile_photo_picker.dart';
 import 'profile_photo_uploader.dart';
 import 'regional_phone_field.dart';
 
+enum ProfileDraftSaveState {
+  idle,
+  saving,
+  saved,
+  localSaved,
+}
+
+class MarketplaceProfileStepSpec {
+  const MarketplaceProfileStepSpec({
+    required this.stepNumber,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.isComplete,
+  });
+
+  final int stepNumber;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool isComplete;
+}
+
+/// Mobile-signup-style interactive step tabs (Step 1, Step 2, Step 3) with
+/// live completion checkmarks and responsive layout for phone and desktop.
+class MarketplaceProfileStepTabs extends StatelessWidget {
+  const MarketplaceProfileStepTabs({
+    super.key,
+    required this.steps,
+    required this.currentStep,
+    required this.onStepSelected,
+  });
+
+  final List<MarketplaceProfileStepSpec> steps;
+  final int currentStep;
+  final ValueChanged<int> onStepSelected;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 520;
+          return Container(
+            key: const Key('profile-step-tabs'),
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: PipeBuyerColors.line),
+            ),
+            child: Row(
+              children: [
+                for (var index = 0; index < steps.length; index++) ...[
+                  if (index > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: _StepTabPill(
+                      spec: steps[index],
+                      selected: index == currentStep,
+                      compact: compact,
+                      onTap: () => onStepSelected(index),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
+      );
+}
+
+class _StepTabPill extends StatelessWidget {
+  const _StepTabPill({
+    required this.spec,
+    required this.selected,
+    required this.compact,
+    required this.onTap,
+  });
+
+  final MarketplaceProfileStepSpec spec;
+  final bool selected;
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeColor = spec.isComplete
+        ? PipeBuyerColors.success
+        : selected
+            ? PipeBuyerColors.orange
+            : const Color(0xFFCBD5E1);
+    final badgeTextColor =
+        spec.isComplete || selected ? Colors.white : PipeBuyerColors.ink;
+
+    return Material(
+      color: selected ? Colors.white : Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      elevation: selected ? 1.5 : 0,
+      shadowColor: const Color(0x1F000000),
+      child: InkWell(
+        key: Key('profile-step-tab-${spec.stepNumber}'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 8 : 12,
+            vertical: compact ? 9 : 11,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: selected
+                ? Border.all(color: PipeBuyerColors.orange, width: 1.5)
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment:
+                compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+            children: [
+              Container(
+                width: compact ? 22 : 26,
+                height: compact ? 22 : 26,
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: spec.isComplete
+                    ? Icon(
+                        Icons.check_rounded,
+                        size: compact ? 14 : 16,
+                        color: Colors.white,
+                      )
+                    : Text(
+                        '${spec.stepNumber}',
+                        style: TextStyle(
+                          fontSize: compact ? 11 : 12,
+                          fontWeight: FontWeight.w900,
+                          color: badgeTextColor,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Step ${spec.stepNumber}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.3,
+                        color: selected
+                            ? PipeBuyerColors.orangePressed
+                            : PipeBuyerColors.muted,
+                      ),
+                    ),
+                    Text(
+                      spec.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: compact ? 11.5 : 13,
+                        fontWeight: FontWeight.w900,
+                        color: PipeBuyerColors.ink,
+                      ),
+                    ),
+                    if (!compact)
+                      Text(
+                        spec.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: PipeBuyerColors.muted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MarketplaceProfileDraftStatusBadge extends StatelessWidget {
+  const MarketplaceProfileDraftStatusBadge({
+    super.key,
+    required this.state,
+    this.savedAt,
+    this.darkSurface = false,
+  });
+
+  final ProfileDraftSaveState state;
+  final DateTime? savedAt;
+  final bool darkSurface;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, label, fg, bg) = switch (state) {
+      ProfileDraftSaveState.saving => (
+          Icons.sync_rounded,
+          'Saving draft live…',
+          darkSurface ? Colors.white : PipeBuyerColors.industrialBlue,
+          darkSurface
+              ? Colors.white.withValues(alpha: 0.14)
+              : const Color(0xFFEFF6FF),
+        ),
+      ProfileDraftSaveState.saved => (
+          Icons.cloud_done_outlined,
+          savedAt == null
+              ? 'Draft saved live'
+              : 'Draft saved live • ${_hhMm(savedAt!)}',
+          darkSurface ? const Color(0xFF86EFAC) : const Color(0xFF15803D),
+          darkSurface
+              ? const Color(0xFF15803D).withValues(alpha: 0.25)
+              : const Color(0xFFEAF8F1),
+        ),
+      ProfileDraftSaveState.localSaved => (
+          Icons.save_outlined,
+          'Draft saved on device',
+          darkSurface ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
+          darkSurface
+              ? const Color(0xFFB45309).withValues(alpha: 0.25)
+              : const Color(0xFFFFFBEB),
+        ),
+      ProfileDraftSaveState.idle => (
+          Icons.bolt_rounded,
+          'Auto-saves live as you type',
+          darkSurface ? Colors.white70 : PipeBuyerColors.muted,
+          darkSurface
+              ? Colors.white.withValues(alpha: 0.10)
+              : const Color(0xFFF1F5F9),
+        ),
+    };
+
+    return Container(
+      key: const Key('profile-live-draft-badge'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: fg),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _hhMm(DateTime dt) {
+    final h = dt.hour.toString().padLeft(2, '0');
+    final m = dt.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+}
+
+class MarketplaceProfileStepFooter extends StatelessWidget {
+  const MarketplaceProfileStepFooter({
+    super.key,
+    required this.currentStep,
+    required this.totalSteps,
+    required this.saving,
+    required this.finalSaveLabel,
+    required this.draftState,
+    this.lastSavedAt,
+    required this.onBack,
+    required this.onNext,
+    required this.onSaveProfile,
+  });
+
+  final int currentStep;
+  final int totalSteps;
+  final bool saving;
+  final String finalSaveLabel;
+  final ProfileDraftSaveState draftState;
+  final DateTime? lastSavedAt;
+  final VoidCallback onBack;
+  final VoidCallback onNext;
+  final VoidCallback onSaveProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final isFirst = currentStep <= 0;
+    final isLast = currentStep >= totalSteps - 1;
+    final nextStepNumber = currentStep + 2;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PipeBuyerColors.line),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stacked = constraints.maxWidth < 580;
+          final backBtn = isFirst
+              ? null
+              : OutlinedButton.icon(
+                  key: const Key('profile-step-back-button'),
+                  onPressed: saving ? null : onBack,
+                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  label: Text('Step $currentStep'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(110, 48),
+                  ),
+                );
+
+          final primaryBtn = isLast
+              ? FilledButton.icon(
+                  key: const Key('profile-final-save-button'),
+                  onPressed: saving ? null : onSaveProfile,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: PipeBuyerColors.orange,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(210, 50),
+                  ),
+                  icon: saving
+                      ? const SizedBox.square(
+                          dimension: 17,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.check_circle_outline),
+                  label: Text(saving ? 'Saving profile…' : finalSaveLabel),
+                )
+              : FilledButton.icon(
+                  key: const Key('profile-step-next-button'),
+                  onPressed: saving ? null : onNext,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: PipeBuyerColors.orange,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(190, 50),
+                  ),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: Text('Continue to Step $nextStepNumber'),
+                );
+
+          if (stacked) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: MarketplaceProfileDraftStatusBadge(
+                    state: draftState,
+                    savedAt: lastSavedAt,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                primaryBtn,
+                if (backBtn != null) ...[
+                  const SizedBox(height: 8),
+                  backBtn,
+                ],
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              if (backBtn != null) ...[
+                backBtn,
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: MarketplaceProfileDraftStatusBadge(
+                    state: draftState,
+                    savedAt: lastSavedAt,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              primaryBtn,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
 class MarketplaceProfilePage extends StatefulWidget {
   const MarketplaceProfilePage({
     super.key,
     this.onboarding = false,
+    this.requireCompletion = false,
     this.initialAccountType = 'personal',
+    this.initialStep,
   });
 
   final bool onboarding;
+  final bool requireCompletion;
   final String initialAccountType;
+  final int? initialStep;
 
   @override
   State<MarketplaceProfilePage> createState() => _MarketplaceProfilePageState();
@@ -49,7 +460,8 @@ IconData _preferredContactIcon(String value) => switch (value) {
       _ => Icons.contact_phone_outlined,
     };
 
-class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
+class _MarketplaceProfilePageState extends State<MarketplaceProfilePage>
+    with WidgetsBindingObserver {
   final _repo = MarketplaceProfileRepository();
   final _personalKey = GlobalKey<FormState>();
   final _businessKey = GlobalKey<FormState>();
@@ -79,8 +491,10 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
   final _serviceAreaKey = GlobalKey();
   final _businessAddressKey = GlobalKey();
   final _businessBioKey = GlobalKey();
+
   bool _loading = true;
   bool _saving = false;
+  bool _didAttemptSave = false;
   bool _uploadingAvatar = false;
   bool _avatarTransferStarted = false;
   double _avatarUploadProgress = 0;
@@ -96,18 +510,27 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
   MarketplaceServiceArea? _serviceAreaSelection;
   MarketplaceLocation? _primaryCommunityLocation;
   MarketplaceLocation? _businessYardLocation;
-  Timer? _completionDebounce;
+  Timer? _draftDebounce;
+  ProfileDraftSaveState _draftSaveState = ProfileDraftSaveState.idle;
+  DateTime? _lastDraftSavedAt;
+  int _currentStep = 0;
+  bool _showSavedLocations = false;
   List<Map<String, dynamic>> _savedLocations = const [];
   StreamSubscription<User?>? _authSubscription;
   final List<String> _loadIssues = [];
   bool _loadInProgress = false;
   bool _profileSourceLoaded = false;
+  bool _profileAlreadyComplete = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _accountType =
         widget.initialAccountType == 'business' ? 'business' : 'personal';
+    if (widget.initialStep != null) {
+      _currentStep = widget.initialStep!.clamp(0, 2);
+    }
     _authSubscription = FirebaseAuth.instance.authStateChanges().listen((user) {
       if (!mounted) return;
       if (user == null) {
@@ -116,6 +539,19 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
         _load();
       }
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      if (_draftDebounce?.isActive == true) {
+        _draftDebounce?.cancel();
+        unawaited(_flushLiveDraft());
+      }
+    }
   }
 
   Future<void> _load() async {
@@ -138,6 +574,7 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
     Map<String, dynamic>? publicSeller;
     Map<String, dynamic>? publicBusiness;
     Map<String, dynamic>? privateBusiness;
+    Map<String, dynamic>? localDraft;
     _loadIssues.clear();
     try {
       final tokenResult = await user.getIdTokenResult(true);
@@ -177,15 +614,26 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
       _savedLocations = const [];
       _loadIssues.add('Saved locations');
     }
+    try {
+      localDraft = await _repo.loadLocalDraft();
+    } catch (_) {
+      localDraft = null;
+    }
+
     if (personal != null) {
+      _profileAlreadyComplete = personal['profileComplete'] == true;
       _accountType = '${personal['accountType'] ?? widget.initialAccountType}';
       if (_accountType != 'business') _accountType = 'personal';
       _accountEmail = '${personal['email'] ?? user.email ?? ''}';
       _displayName.text =
-          '${personal['display_name'] ?? publicSeller?['displayName'] ?? ''}';
-      _phone.text = '${personal['pendingPhoneE164'] ?? personal['verifiedPhoneE164'] ?? personal['phone_number'] ?? user.phoneNumber ?? ''}';
+          '${personal['display_name'] ?? publicSeller?['displayName'] ?? user.displayName ?? ''}'
+              .trim();
+      _phone.text =
+          '${personal['pendingPhoneE164'] ?? personal['verifiedPhoneE164'] ?? personal['phone_number'] ?? user.phoneNumber ?? ''}'
+              .trim();
       _community.text =
-          '${personal['baseCommunity'] ?? publicSeller?['baseCommunity'] ?? ''}';
+          '${personal['baseCommunity'] ?? publicSeller?['baseCommunity'] ?? ''}'
+              .trim();
       final primaryCommunity = personal['primaryCommunityLocation'];
       if (primaryCommunity is Map) {
         try {
@@ -194,43 +642,90 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
               Map<String, dynamic>.from(primaryCommunity),
             ),
           );
-          _community.text =
-              primaryCommunityLabel(_primaryCommunityLocation!);
+          _community.text = primaryCommunityLabel(_primaryCommunityLocation!);
         } catch (_) {
           _loadIssues.add('Primary community map');
         }
       }
       _personalBio.text =
-          '${personal['sellerBio'] ?? publicSeller?['description'] ?? ''}';
+          '${personal['sellerBio'] ?? publicSeller?['description'] ?? ''}'
+              .trim();
+      if (_personalBio.text.toLowerCase() == 'marketplace member') {
+        _personalBio.clear();
+      }
       _preferredContact = '${personal['preferredContact'] ?? 'In-app message'}';
     } else {
       _accountEmail = user.email ?? _accountEmail;
+      _displayName.text =
+          '${publicSeller?['displayName'] ?? user.displayName ?? _displayName.text}'
+              .trim();
       if (publicSeller != null) {
-        _displayName.text =
-            '${publicSeller['displayName'] ?? _displayName.text}';
-        _community.text = '${publicSeller['baseCommunity'] ?? _community.text}';
+        _community.text =
+            '${publicSeller['baseCommunity'] ?? _community.text}'.trim();
         _personalBio.text =
-            '${publicSeller['description'] ?? _personalBio.text}';
+            '${publicSeller['description'] ?? _personalBio.text}'.trim();
       }
     }
-    final avatarUrl = _safeMediaUrl(personal?['photo_url'] ??
-        publicBusiness?['photoUrl'] ??
-        publicSeller?['photoUrl'] ??
-        user.photoURL);
+
+    final avatarUrl = _safeMediaUrl(
+      personal?['photo_url'] ??
+          publicBusiness?['photoUrl'] ??
+          publicSeller?['photoUrl'] ??
+          user.photoURL,
+    );
     if (avatarUrl.isNotEmpty) _photoUrl = avatarUrl;
+
     _syncLoadedBusinessRoster(
       personal: personal,
       publicBusiness: publicBusiness,
       privateBusiness: privateBusiness,
     );
+
+    // Overlay live saved draft (choosing newest between local & Firestore draft).
+    final remoteDraft = personal?['profileDraft'] is Map
+        ? Map<String, dynamic>.from(personal!['profileDraft'] as Map)
+        : null;
+    final activeDraft = _pickNewestDraft(localDraft, remoteDraft);
+    if (activeDraft != null &&
+        (!_profileAlreadyComplete || localDraft != null)) {
+      _applyDraftOverlay(activeDraft);
+      _draftSaveState = ProfileDraftSaveState.saved;
+      final savedMs = (activeDraft['updatedAtMs'] as num?)?.toInt();
+      if (savedMs != null && savedMs > 0) {
+        _lastDraftSavedAt = DateTime.fromMillisecondsSinceEpoch(savedMs);
+      }
+    }
+
+    if (widget.initialStep != null) {
+      _currentStep = widget.initialStep!.clamp(0, 2);
+    } else if (activeDraft != null && activeDraft['step'] is num) {
+      _currentStep = (activeDraft['step'] as num).toInt().clamp(0, 2);
+    } else if (widget.onboarding) {
+      _currentStep = 0;
+    }
+
+    _showSavedLocations = _savedLocations.isNotEmpty;
+
     if (_profileSourceLoaded) {
-      _scheduleCompletionSync(immediate: true);
+      unawaited(
+        _repo.updateProfileCompletion(_profileCompletion).catchError((_) {}),
+      );
+      if (user.displayName != null || user.photoURL != null) {
+        unawaited(
+          MarketplaceProfileRepository.ensureAuthUserSeeded(
+            user,
+            preferredAccountType: _accountType,
+          ).catchError((_) => false),
+        );
+      }
     }
     if ((personal?['roleVersion'] as num?)?.toInt() != 1) {
       _repo.requestRoleSync(_accountType).catchError((_) {});
     }
     if (mounted) setState(() => _loading = false);
-    if (_photoUrl.isNotEmpty) {
+
+    if (_photoUrl.isNotEmpty &&
+        MarketplaceAvatarImage.isFirebaseStorageUrl(_photoUrl)) {
       try {
         final bytes = await FirebaseStorage.instance
             .refFromURL(_photoUrl)
@@ -239,8 +734,124 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
       } catch (_) {
         if (mounted) setState(() => _avatarBytes = null);
       }
+    } else if (mounted) {
+      setState(() => _avatarBytes = null);
     }
   }
+
+  Map<String, dynamic>? _pickNewestDraft(
+    Map<String, dynamic>? localDraft,
+    Map<String, dynamic>? remoteDraft,
+  ) {
+    if (localDraft == null) return remoteDraft;
+    if (remoteDraft == null) return localDraft;
+    final localMs = (localDraft['updatedAtMs'] as num?)?.toInt() ?? 0;
+    final remoteMs = (remoteDraft['updatedAtMs'] as num?)?.toInt() ?? 0;
+    return localMs >= remoteMs ? localDraft : remoteDraft;
+  }
+
+  void _applyDraftOverlay(Map<String, dynamic> draft) {
+    final draftType = '${draft['accountType'] ?? ''}'.trim();
+    if (draftType == 'personal' || draftType == 'business') {
+      _accountType = draftType;
+    }
+    final draftName = '${draft['displayName'] ?? ''}'.trim();
+    if (draftName.isNotEmpty) _displayName.text = draftName;
+
+    final draftPhone = '${draft['phone'] ?? ''}'.trim();
+    if (draftPhone.isNotEmpty) _phone.text = draftPhone;
+
+    final draftCommunityQuery = '${draft['communityQuery'] ?? ''}'.trim();
+    if (draftCommunityQuery.isNotEmpty) _community.text = draftCommunityQuery;
+
+    final draftCommunityMap = draft['primaryCommunityLocation'];
+    if (draftCommunityMap is Map) {
+      try {
+        _primaryCommunityLocation = normalizePrimaryCommunityLocation(
+          MarketplaceLocation.fromPrivateData(
+            Map<String, dynamic>.from(draftCommunityMap),
+          ),
+        );
+        _community.text = primaryCommunityLabel(_primaryCommunityLocation!);
+      } catch (_) {}
+    }
+
+    final draftBio = '${draft['personalBio'] ?? ''}'.trim();
+    if (draftBio.isNotEmpty) _personalBio.text = draftBio;
+
+    final draftContact = '${draft['preferredContact'] ?? ''}'.trim();
+    if (const {'In-app message', 'Phone', 'Email', 'Text message'}
+        .contains(draftContact)) {
+      _preferredContact = draftContact;
+    }
+
+    final draftBizName = '${draft['businessName'] ?? ''}'.trim();
+    if (draftBizName.isNotEmpty) _businessName.text = draftBizName;
+
+    final draftLegal = '${draft['legalBusinessName'] ?? ''}'.trim();
+    if (draftLegal.isNotEmpty) _legalBusinessName.text = draftLegal;
+
+    final draftBizPhone = '${draft['businessPhone'] ?? ''}'.trim();
+    if (draftBizPhone.isNotEmpty) _businessPhone.text = draftBizPhone;
+
+    final draftBizEmail = '${draft['businessEmail'] ?? ''}'.trim();
+    if (draftBizEmail.isNotEmpty) _businessEmail.text = draftBizEmail;
+
+    final draftWebsite = '${draft['website'] ?? ''}'.trim();
+    if (draftWebsite.isNotEmpty) _website.text = draftWebsite;
+
+    final draftAddress = '${draft['businessAddress'] ?? ''}'.trim();
+    if (draftAddress.isNotEmpty) _businessAddress.text = draftAddress;
+
+    final draftBizBio = '${draft['businessBio'] ?? ''}'.trim();
+    if (draftBizBio.isNotEmpty) _businessBio.text = draftBizBio;
+
+    final draftServiceArea = draft['serviceArea'];
+    if (draftServiceArea is Map) {
+      try {
+        _serviceAreaSelection = MarketplaceServiceArea.fromMap(
+          Map<String, dynamic>.from(draftServiceArea),
+        );
+        _serviceArea.text = _serviceAreaSelection!.summary;
+      } catch (_) {}
+    }
+
+    final draftYard = draft['businessYardLocation'];
+    if (draftYard is Map) {
+      try {
+        _businessYardLocation = MarketplaceLocation.fromPrivateData(
+          Map<String, dynamic>.from(draftYard),
+        );
+      } catch (_) {}
+    }
+
+    final draftPhoto = _safeMediaUrl(draft['photoUrl']);
+    if (draftPhoto.isNotEmpty && _photoUrl.isEmpty) {
+      _photoUrl = draftPhoto;
+    }
+  }
+
+  Map<String, dynamic> _buildDraftPayload() => <String, dynamic>{
+        'displayName': _displayName.text.trim(),
+        'phone': _phone.text.trim(),
+        'communityQuery': _community.text.trim(),
+        if (_primaryCommunityLocation != null)
+          'primaryCommunityLocation': _primaryCommunityLocation!.toDraftMap(),
+        'personalBio': _personalBio.text.trim(),
+        'preferredContact': _preferredContact,
+        'businessName': _businessName.text.trim(),
+        'legalBusinessName': _legalBusinessName.text.trim(),
+        'businessPhone': _businessPhone.text.trim(),
+        'businessEmail': _businessEmail.text.trim(),
+        'website': _website.text.trim(),
+        if (_serviceAreaSelection != null)
+          'serviceArea': _serviceAreaSelection!.toMap(),
+        'serviceAreaLabel': _serviceArea.text.trim(),
+        'businessAddress': _businessAddress.text.trim(),
+        if (_businessYardLocation != null)
+          'businessYardLocation': _businessYardLocation!.toDraftMap(),
+        'businessBio': _businessBio.text.trim(),
+      };
 
   void _syncLoadedBusinessRoster({
     required Map<String, dynamic>? personal,
@@ -318,7 +929,11 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
 
   @override
   void dispose() {
-    _completionDebounce?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    if (_draftDebounce?.isActive == true) {
+      _draftDebounce?.cancel();
+      unawaited(_flushLiveDraft());
+    }
     _authSubscription?.cancel();
     _personalScroll.dispose();
     _businessScroll.dispose();
@@ -334,11 +949,78 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
       _website,
       _serviceArea,
       _businessAddress,
-      _businessBio
+      _businessBio,
     ]) {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  bool get _isStep1Complete => _accountType == 'business'
+      ? _businessName.text.trim().isNotEmpty &&
+          _legalBusinessName.text.trim().isNotEmpty
+      : _displayName.text.trim().isNotEmpty;
+
+  bool get _isStep2Complete => _accountType == 'business'
+      ? normalizePhoneNumber(_businessPhone.text).length >= 8 &&
+          _serviceAreaSelection != null &&
+          _businessAddress.text.trim().isNotEmpty
+      : normalizePhoneNumber(_phone.text).length >= 8 &&
+          _primaryCommunityLocation != null;
+
+  bool get _isStep3Complete => _accountType == 'business'
+      ? _businessBio.text.trim().isNotEmpty
+      : _personalBio.text.trim().isNotEmpty;
+
+  List<MarketplaceProfileStepSpec> get _stepSpecs {
+    final business = _accountType == 'business';
+    return [
+      MarketplaceProfileStepSpec(
+        stepNumber: 1,
+        title: business ? 'Company & Logo' : 'Account & Name',
+        subtitle: business ? 'Account type & brand' : 'Personal or business',
+        icon: business ? Icons.business_outlined : Icons.badge_outlined,
+        isComplete: _isStep1Complete,
+      ),
+      MarketplaceProfileStepSpec(
+        stepNumber: 2,
+        title: 'Phone & Area',
+        subtitle: business ? 'Coverage & yard' : 'Phone & community',
+        icon: Icons.location_on_outlined,
+        isComplete: _isStep2Complete,
+      ),
+      MarketplaceProfileStepSpec(
+        stepNumber: 3,
+        title: 'About & Tags',
+        subtitle: 'Summary & specialties',
+        icon: Icons.workspace_premium_outlined,
+        isComplete: _isStep3Complete,
+      ),
+    ];
+  }
+
+  void _selectStep(int nextStep) {
+    final clamped = nextStep.clamp(0, 2);
+    if (clamped == _currentStep) return;
+    setState(() => _currentStep = clamped);
+    _scheduleLiveDraftSave(immediate: true);
+    final activeScroll =
+        _accountType == 'business' ? _businessScroll : _personalScroll;
+    if (activeScroll.hasClients) {
+      activeScroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  Future<void> _closeWithSavedDraft() async {
+    _draftDebounce?.cancel();
+    await _flushLiveDraft();
+    if (!mounted) return;
+    Navigator.of(context)
+        .maybePop(_profileCompletion >= 100 && _profileAlreadyComplete);
   }
 
   @override
@@ -361,55 +1043,63 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
               margin: EdgeInsets.zero,
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                    width: 58,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      color: PipeBuyerColors.orangeSoft,
-                      borderRadius: BorderRadius.circular(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        color: PipeBuyerColors.orangeSoft,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(
+                        Icons.lock_outline,
+                        size: 30,
+                        color: PipeBuyerColors.orange,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.lock_outline,
-                      size: 30,
-                      color: PipeBuyerColors.orange,
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Build your marketplace profile',
+                      textAlign: TextAlign.center,
+                      style:
+                          TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Build your marketplace profile',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Sign in to manage your seller identity, service area and business information.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: () async {
-                      await Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => const MarketplaceAuthPage()));
-                      if (mounted) _load();
-                    },
-                    icon: const Icon(Icons.login_rounded),
-                    label: const Text('Sign in or create account'),
-                  ),
-                ]),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Sign in to manage your seller identity, service area and business information.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const MarketplaceAuthPage(),
+                          ),
+                        );
+                        if (mounted) _load();
+                      },
+                      icon: const Icon(Icons.login_rounded),
+                      label: const Text('Sign in or create account'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
       );
     }
+
     final business = _accountType == 'business';
     final activeScroll = business ? _businessScroll : _personalScroll;
     final content = Scrollbar(
       controller: activeScroll,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final desktop = constraints.maxWidth >= 940;
+          final desktop = constraints.maxWidth >= 960;
           final identityPanel = Card(
             margin: EdgeInsets.zero,
             clipBehavior: Clip.antiAlias,
@@ -426,9 +1116,18 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
             margin: EdgeInsets.zero,
             clipBehavior: Clip.antiAlias,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _profileDetailsHeader(),
-                business ? _businessForm() : _personalForm(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: MarketplaceProfileStepTabs(
+                    steps: _stepSpecs,
+                    currentStep: _currentStep,
+                    onStepSelected: _selectStep,
+                  ),
+                ),
+                business ? _businessStepForm() : _personalStepForm(),
               ],
             ),
           );
@@ -452,15 +1151,15 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            SizedBox(width: 330, child: identityPanel),
+                            SizedBox(width: 320, child: identityPanel),
                             const SizedBox(width: 16),
                             Expanded(child: detailsPanel),
                           ],
                         )
                       else ...[
-                        identityPanel,
-                        const SizedBox(height: 14),
                         detailsPanel,
+                        const SizedBox(height: 14),
+                        identityPanel,
                       ],
                     ],
                   ),
@@ -476,10 +1175,23 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
       appBar: AppBar(
         title: const Text('Complete your profile'),
         automaticallyImplyLeading: true,
+        leading: IconButton(
+          tooltip: 'Save draft and go back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _closeWithSavedDraft,
+        ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).maybePop(true),
-            child: const Text('Skip for now'),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: TextButton.icon(
+              onPressed: _closeWithSavedDraft,
+              icon: const Icon(Icons.cloud_done_outlined, size: 17),
+              label: Text(
+                widget.requireCompletion
+                    ? 'Save draft & close'
+                    : 'Save draft for later',
+              ),
+            ),
           ),
         ],
       ),
@@ -519,54 +1231,74 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
             assetPath: business
                 ? IndustrialIconAssets.industrialSite
                 : IndustrialIconAssets.workerId,
-            size: wide ? 122 : 88,
+            size: wide ? 104 : 76,
             borderRadius: 16,
             fallback: Icon(
               business ? Icons.business_outlined : Icons.person_outline,
               color: Colors.white70,
-              size: wide ? 58 : 42,
+              size: wide ? 52 : 38,
             ),
           );
           final copy = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'PIPE BUYER PROFILE',
-                style: TextStyle(
-                  color: PipeBuyerColors.orange,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.15,
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text(
+                    'PIPE BUYER PROFILE',
+                    style: TextStyle(
+                      color: PipeBuyerColors.orange,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.15,
+                    ),
+                  ),
+                  MarketplaceProfileDraftStatusBadge(
+                    state: _draftSaveState,
+                    savedAt: _lastDraftSavedAt,
+                    darkSurface: true,
+                  ),
+                ],
               ),
-              const SizedBox(height: 7),
+              const SizedBox(height: 8),
               Text(
                 name.isEmpty
-                    ? (business ? 'Build your company storefront' : 'Build your seller identity')
+                    ? (business
+                        ? 'Set up your company profile in 3 quick steps'
+                        : 'Set up your seller profile in 3 quick steps')
                     : name,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 24,
+                  fontSize: 22,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -.35,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               Text(
-                business
-                    ? 'Manage the public information buyers see and the private business information used to operate your account.'
-                    : 'Manage the seller information buyers see while keeping private contact and account data protected.',
+                widget.onboarding
+                    ? 'Required once before publishing listings or messaging on Pipe Buyer. Everything you enter saves live automatically.'
+                    : business
+                        ? 'Manage your public company storefront and protected operating details.'
+                        : 'Manage your public seller profile while keeping your phone and address protected.',
                 style: const TextStyle(
                   color: Colors.white70,
                   height: 1.4,
+                  fontSize: 13,
                 ),
               ),
               if (location.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(Icons.location_on_outlined,
-                        color: PipeBuyerColors.orange, size: 17),
+                    const Icon(
+                      Icons.location_on_outlined,
+                      color: PipeBuyerColors.orange,
+                      size: 17,
+                    ),
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
@@ -584,10 +1316,7 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
             ],
           );
           if (!wide) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [copy, const SizedBox(height: 16), artwork],
-            );
+            return copy;
           }
           return Row(
             children: [
@@ -602,36 +1331,43 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
   }
 
   Widget _profileLoadWarning() => Card(
-      margin: EdgeInsets.zero,
-      color: const Color(0xFFFFF4E5),
-      child: ListTile(
-          leading:
-              const Icon(Icons.sync_problem_outlined, color: Colors.deepOrange),
-          title: const Text('Some profile sections need to reload',
-              style: TextStyle(fontWeight: FontWeight.w900)),
+        margin: EdgeInsets.zero,
+        color: const Color(0xFFFFF4E5),
+        child: ListTile(
+          leading: const Icon(
+            Icons.sync_problem_outlined,
+            color: Colors.deepOrange,
+          ),
+          title: const Text(
+            'Some profile sections need to reload',
+            style: TextStyle(fontWeight: FontWeight.w900),
+          ),
           subtitle: Text(_loadIssues.join(', ')),
           trailing: TextButton(
-              onPressed: () async {
-                setState(() => _loading = true);
-                await _load();
-              },
-              child: const Text('Retry'))));
+            onPressed: () async {
+              setState(() => _loading = true);
+              await _load();
+            },
+            child: const Text('Retry'),
+          ),
+        ),
+      );
 
   int get _profileCompletion {
     final fields = _accountType == 'business'
         ? [
             _businessName.text,
             _legalBusinessName.text,
-            _businessPhone.text,
-            _businessEmail.text,
-            _website.text,
+            normalizePhoneNumber(_businessPhone.text).length >= 8
+                ? 'phone'
+                : '',
             _serviceAreaSelection == null ? '' : 'selected',
             _businessAddress.text,
             _businessBio.text,
           ]
         : [
             _displayName.text,
-            _phone.text,
+            normalizePhoneNumber(_phone.text).length >= 8 ? 'phone' : '',
             _primaryCommunityLocation == null ? '' : 'selected',
             _personalBio.text,
           ];
@@ -651,7 +1387,7 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
     return url;
   }
 
-  Widget _avatarSection() {
+  Widget _avatarSection({bool compactInline = false}) {
     final business = _accountType == 'business';
     final name = (business ? _businessName.text : _displayName.text).trim();
     final radius = BorderRadius.circular(17);
@@ -668,7 +1404,10 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
             ? Center(
                 child: Text(
                   name.isEmpty ? '?' : name[0].toUpperCase(),
-                  style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
+                  style: const TextStyle(
+                    fontSize: 25,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               )
             : PipeBuyerCachedImage(
@@ -703,103 +1442,627 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
           ? ClipRRect(borderRadius: BorderRadius.circular(13), child: photo)
           : ClipOval(child: photo),
     );
-    return Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: [
+    return Container(
+      padding: EdgeInsets.all(compactInline ? 14 : 16),
+      decoration: compactInline
+          ? BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: PipeBuyerColors.line),
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
               InkWell(
-                  borderRadius: business ? radius : null,
-                  customBorder: business ? null : const CircleBorder(),
-                  onTap: _photoUrl.isEmpty ? _chooseAvatar : _viewAvatar,
-                  child: Hero(tag: 'my-marketplace-avatar', child: framedPhoto)),
+                borderRadius: business ? radius : null,
+                customBorder: business ? null : const CircleBorder(),
+                onTap: _photoUrl.isEmpty ? _chooseAvatar : _viewAvatar,
+                child: framedPhoto,
+              ),
               const SizedBox(width: 14),
               Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(business ? 'Company logo / photo' : 'Profile photo',
-                        style: const TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.w900)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                        business
-                            ? 'Shown on your public company profile and marketplace identity.'
-                            : 'Shown with your listings, offers and messages.',
-                        style: const TextStyle(
-                            fontSize: 12, color: PipeBuyerColors.muted)),
+                      business ? 'Company logo / photo' : 'Profile photo',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      business
+                          ? 'Shown on your public company profile and marketplace identity.'
+                          : 'Shown with your listings, offers, and messages.',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: PipeBuyerColors.muted,
+                      ),
+                    ),
                     const SizedBox(height: 7),
                     OutlinedButton.icon(
-                        onPressed: _uploadingAvatar ? null : _chooseAvatar,
-                        icon: _uploadingAvatar
-                            ? const SizedBox.square(
-                                dimension: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(Icons.add_a_photo_outlined),
-                        label: Text(_photoUrl.isEmpty
-                            ? (business ? 'Add company image' : 'Add profile photo')
-                            : 'Change image')),
-                  ]))
-            ]),
-            if (_uploadingAvatar) ...[
-              const SizedBox(height: 10),
-              if (_avatarTransferStarted) ...[
-                LinearProgressIndicator(value: _avatarUploadProgress),
-                const SizedBox(height: 4),
-              ],
-              Text(_avatarUploadStage,
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w700)),
-            ]
+                      onPressed: _uploadingAvatar ? null : _chooseAvatar,
+                      icon: _uploadingAvatar
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.add_a_photo_outlined, size: 18),
+                      label: Text(
+                        _photoUrl.isEmpty
+                            ? (business
+                                ? 'Add company image'
+                                : 'Add profile photo')
+                            : 'Change image',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (_uploadingAvatar) ...[
+            const SizedBox(height: 10),
+            if (_avatarTransferStarted) ...[
+              LinearProgressIndicator(value: _avatarUploadProgress),
+              const SizedBox(height: 4),
+            ],
+            Text(
+              _avatarUploadStage,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
           ],
-        ));
+        ],
+      ),
+    );
   }
 
   Widget _profileDetailsHeader() {
     final business = _accountType == 'business';
     return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: PipeBuyerColors.line)),
-        ),
-        child: Row(children: [
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: PipeBuyerColors.line)),
+      ),
+      child: Row(
+        children: [
           Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                  color: PipeBuyerColors.orangeSoft,
-                  borderRadius: BorderRadius.circular(12)),
-              child: Icon(
-                  business ? Icons.business_outlined : Icons.badge_outlined,
-                  color: PipeBuyerColors.orange)),
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: PipeBuyerColors.orangeSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              business ? Icons.business_outlined : Icons.badge_outlined,
+              color: PipeBuyerColors.orange,
+            ),
+          ),
           const SizedBox(width: 11),
           Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                    business
-                        ? 'Company & marketplace profile'
-                        : 'Seller profile details',
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w900)),
+                  business
+                      ? 'Company & marketplace setup'
+                      : 'Seller profile setup',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
                 Text(
-                    business
-                        ? 'Public marketplace presence and protected business details'
-                        : 'Public seller identity and protected contact details',
-                    style: const TextStyle(
-                        fontSize: 12, color: PipeBuyerColors.muted)),
-              ])),
-        ]));
+                  'Step ${_currentStep + 1} of 3 • Tap any step tab above or use Continue below',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: PipeBuyerColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
+
+  Widget _accountTypeQuickToggle() {
+    final isBusiness = _accountType == 'business';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionLabel(
+          Icons.swap_horiz_rounded,
+          'Choose how you use Pipe Buyer',
+          'You can switch between Personal and Business profiles anytime.',
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: _AccountModeOptionCard(
+                key: const Key('profile-mode-personal'),
+                icon: Icons.person_outline,
+                title: 'Personal',
+                subtitle: 'Individual buyer or seller',
+                selected: !isBusiness,
+                onTap: () => _quickSelectAccountType('personal'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _AccountModeOptionCard(
+                key: const Key('profile-mode-business'),
+                icon: Icons.business_center_outlined,
+                title: 'Business',
+                subtitle: 'Company, dealer or yard',
+                selected: isBusiness,
+                onTap: () => _quickSelectAccountType('business'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+      ],
+    );
+  }
+
+  Future<void> _quickSelectAccountType(String targetType) async {
+    if (_saving || targetType == _accountType) return;
+    setState(() => _accountType = targetType);
+    _scheduleLiveDraftSave(immediate: true);
+    try {
+      if (targetType == 'personal') {
+        await _repo.changeAccountType('personal');
+      } else {
+        final existing = _businessProfiles.firstOrNull ??
+            MarketplaceBusinessProfileEntry(
+              id: 'primary',
+              publicName: _businessName.text.trim(),
+            );
+        await _repo.activateBusinessProfile(existing);
+      }
+    } catch (_) {
+      // Live draft still preserves the user's chosen account type locally.
+    }
+  }
+
+  Widget _personalStepForm() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+        child: Form(
+          key: _personalKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_currentStep == 0) ...[
+                if (widget.onboarding)
+                  const _CompletionNotice(
+                    text:
+                        'Step 1 of 3 — Confirm your account type, profile photo, and display name.',
+                  ),
+                _accountTypeQuickToggle(),
+                _avatarSection(compactInline: true),
+                const SizedBox(height: 14),
+                _sectionLabel(
+                  Icons.storefront_outlined,
+                  'Public marketplace identity',
+                  'This is the name shown on your listings, offers, and messages.',
+                ),
+                _field(
+                  _displayName,
+                  'Public display name *',
+                  hint: 'Example: Joan Gadin or J. Gadin Oilfield',
+                  required: true,
+                  completionRequired: true,
+                  fieldKey: _displayNameKey,
+                ),
+              ] else if (_currentStep == 1) ...[
+                const _PrivacyNotice(
+                  text:
+                      'Your phone number and exact pin stay private unless you choose to share them with a buyer or seller.',
+                ),
+                _sectionLabel(
+                  Icons.phone_iphone_rounded,
+                  'Private contact number & preference',
+                  'Used for account security and optional buyer communication.',
+                ),
+                Padding(
+                  key: _phoneKey,
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _missingBorder(
+                    _didAttemptSave &&
+                        normalizePhoneNumber(_phone.text).length < 8,
+                    RegionalPhoneField(
+                      key: ValueKey('personal-phone-$_accountType'),
+                      label: 'Phone number *',
+                      initialValue: _phone.text,
+                      onChanged: (value) {
+                        _phone.text = value;
+                        _profileFieldChanged();
+                      },
+                    ),
+                  ),
+                ),
+                DropdownButtonFormField<String>(
+                  initialValue: _preferredContact,
+                  isExpanded: true,
+                  decoration:
+                      const InputDecoration(labelText: 'Preferred contact'),
+                  items: const [
+                    'In-app message',
+                    'Phone',
+                    'Email',
+                    'Text message',
+                  ]
+                      .map(
+                        (value) => DropdownMenuItem(
+                          value: value,
+                          child: MarketplaceFormOption(
+                            label: value,
+                            icon: _preferredContactIcon(value),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() => _preferredContact = value);
+                    _scheduleLiveDraftSave();
+                  },
+                ),
+                const SizedBox(height: 16),
+                _sectionLabel(
+                  Icons.map_outlined,
+                  'Primary community or operating area *',
+                  'Search your town/city or confirm a pin on the map so nearby listings and buyers match accurately.',
+                ),
+                _primaryCommunityField(),
+              ] else ...[
+                _sectionLabel(
+                  Icons.notes_rounded,
+                  'About you *',
+                  'A short 1–2 sentence introduction builds immediate trust on your listings and messages.',
+                ),
+                _field(
+                  _personalBio,
+                  'About you (seller & buyer summary) *',
+                  hint:
+                      'Example: Grande Prairie equipment owner buying and selling surplus pumps, valves, and oilfield pipe.',
+                  maxLines: 4,
+                  minLines: 3,
+                  required: true,
+                  completionRequired: true,
+                  fieldKey: _personalBioKey,
+                ),
+                const SizedBox(height: 8),
+                _sectionLabel(
+                  Icons.sell_outlined,
+                  'Marketplace specialties (optional)',
+                  'Select categories you buy, sell, rent, or service to boost discovery.',
+                ),
+                MarketplaceProfileTags(accountType: _accountType),
+                const SizedBox(height: 12),
+                _collapsibleSavedLocationsSection(),
+              ],
+              MarketplaceProfileStepFooter(
+                currentStep: _currentStep,
+                totalSteps: 3,
+                saving: _saving,
+                finalSaveLabel: widget.onboarding
+                    ? 'Complete & save profile'
+                    : 'Save personal profile',
+                draftState: _draftSaveState,
+                lastSavedAt: _lastDraftSavedAt,
+                onBack: () => _selectStep(_currentStep - 1),
+                onNext: _advancePersonalStep,
+                onSaveProfile: _savePersonal,
+              ),
+            ],
+          ),
+        ),
+      );
+
+  void _advancePersonalStep() {
+    if (_currentStep == 0 && _displayName.text.trim().isEmpty) {
+      PipeFeedback.show(
+        context,
+        message: 'Enter your public display name before moving to Step 2.',
+        tone: PipeStatusTone.warning,
+      );
+      return;
+    }
+    if (_currentStep == 1 &&
+        (normalizePhoneNumber(_phone.text).length < 8 ||
+            _primaryCommunityLocation == null)) {
+      final missing = <String>[
+        if (normalizePhoneNumber(_phone.text).length < 8) 'phone number',
+        if (_primaryCommunityLocation == null)
+          'primary community or operating area',
+      ].join(' and ');
+      PipeFeedback.show(
+        context,
+        message:
+            'Tip: Confirm your $missing in Step 2 so your profile is ready to save on Step 3.',
+        tone: PipeStatusTone.info,
+      );
+    }
+    _selectStep(_currentStep + 1);
+  }
+
+  Widget _businessStepForm() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+        child: Form(
+          key: _businessKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_currentStep == 0) ...[
+                if (widget.onboarding)
+                  const _CompletionNotice(
+                    text:
+                        'Step 1 of 3 — Confirm your business account, logo, and public/legal company names.',
+                  ),
+                _accountTypeQuickToggle(),
+                _avatarSection(compactInline: true),
+                const SizedBox(height: 14),
+                _sectionLabel(
+                  Icons.storefront_outlined,
+                  'Company identity',
+                  'Your public business name appears on listings; your legal name stays private.',
+                ),
+                _field(
+                  _businessName,
+                  'Public business name *',
+                  hint: 'Example: Northern Basin Pipe & Supply',
+                  required: true,
+                  completionRequired: true,
+                  fieldKey: _businessNameKey,
+                ),
+                _field(
+                  _legalBusinessName,
+                  'Legal business name (private) *',
+                  hint: 'Example: 1234567 Alberta Ltd.',
+                  required: true,
+                  completionRequired: true,
+                  fieldKey: _legalNameKey,
+                ),
+              ] else if (_currentStep == 1) ...[
+                const _PrivacyNotice(
+                  text:
+                      'Legal name, billing details, and your private yard/office address are never shown on your public storefront.',
+                ),
+                _sectionLabel(
+                  Icons.contact_phone_outlined,
+                  'Business contact & website',
+                  'Contact details buyers can reach when inquiring about inventory.',
+                ),
+                Padding(
+                  key: _businessPhoneKey,
+                  padding: const EdgeInsets.only(bottom: 11),
+                  child: _missingBorder(
+                    _didAttemptSave &&
+                        normalizePhoneNumber(_businessPhone.text).length < 8,
+                    RegionalPhoneField(
+                      key: ValueKey('business-phone-$_activeBusinessProfileId'),
+                      label: 'Business phone *',
+                      initialValue: _businessPhone.text,
+                      onChanged: (value) {
+                        _businessPhone.text = value;
+                        _profileFieldChanged();
+                      },
+                    ),
+                  ),
+                ),
+                _field(
+                  _businessEmail,
+                  'Public business email (optional)',
+                  keyboard: TextInputType.emailAddress,
+                  fieldKey: _businessEmailKey,
+                ),
+                _field(
+                  _website,
+                  'Company website (optional)',
+                  hint: 'https://yourcompany.com',
+                  fieldKey: _websiteKey,
+                ),
+                const SizedBox(height: 6),
+                _sectionLabel(
+                  Icons.map_outlined,
+                  'Operating service area & yard address *',
+                  'Define where your company operates and your protected yard or office address.',
+                ),
+                Container(
+                  key: _serviceAreaKey,
+                  decoration: _missingDecoration(
+                    _didAttemptSave && _serviceAreaSelection == null,
+                  ),
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final selected = await MarketplaceServiceAreaPicker.show(
+                        context,
+                        _serviceAreaSelection,
+                      );
+                      if (selected == null || !mounted) return;
+                      setState(() {
+                        _serviceAreaSelection = selected;
+                        _serviceArea.text = selected.summary;
+                      });
+                      _scheduleLiveDraftSave(immediate: true);
+                    },
+                    icon: const Icon(Icons.map_outlined),
+                    label: Text(
+                      _serviceAreaSelection?.summary ??
+                          'Select operating service area on map *',
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(54),
+                      alignment: Alignment.centerLeft,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 11),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final selected = await MarketplaceLocationPicker.show(
+                      context,
+                      _businessYardLocation,
+                      title: 'Business or yard location',
+                    );
+                    if (selected == null || !mounted) return;
+                    setState(() {
+                      _businessYardLocation = selected;
+                      _businessAddress.text = selected.address;
+                      if (_serviceArea.text.isEmpty) {
+                        _serviceArea.text = selected.publicName;
+                      }
+                    });
+                    _scheduleLiveDraftSave(immediate: true);
+                  },
+                  icon: const Icon(Icons.edit_location_alt_outlined),
+                  label: Text(
+                    _businessYardLocation == null
+                        ? 'Pin business or yard on map'
+                        : 'Yard pin: ${_businessYardLocation!.publicName}',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    alignment: Alignment.centerLeft,
+                  ),
+                ),
+                const SizedBox(height: 11),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 11),
+                  child: OpenAddressAutocomplete(
+                    initialValue: _businessAddress.text,
+                    label: 'Search business or yard address (private)',
+                    onSelected: (address) {
+                      _businessAddress.text = address.label;
+                      if (_serviceArea.text.isEmpty) {
+                        _serviceArea.text = [address.city, address.region]
+                            .where((part) => part.isNotEmpty)
+                            .join(', ');
+                      }
+                      _profileFieldChanged();
+                    },
+                  ),
+                ),
+                _field(
+                  _businessAddress,
+                  'Formatted private address *',
+                  required: true,
+                  completionRequired: true,
+                  fieldKey: _businessAddressKey,
+                ),
+              ] else ...[
+                _sectionLabel(
+                  Icons.description_outlined,
+                  'Business description *',
+                  'Tell buyers what equipment, pipe, rentals, or field services you provide.',
+                ),
+                _field(
+                  _businessBio,
+                  'Business description — what you sell, buy or service *',
+                  hint:
+                      'Example: Northern Alberta oilfield supplier specializing in inspected drill pipe, casing, pumps, hauling, and yard pickup.',
+                  maxLines: 6,
+                  minLines: 4,
+                  maxLength: 800,
+                  required: true,
+                  completionRequired: true,
+                  fieldKey: _businessBioKey,
+                ),
+                const SizedBox(height: 6),
+                _sectionLabel(
+                  Icons.sell_outlined,
+                  'Marketplace specialties (optional)',
+                  'Help buyers find your company by the products and services you work with.',
+                ),
+                MarketplaceProfileTags(accountType: _accountType),
+                const SizedBox(height: 12),
+                _collapsibleSavedLocationsSection(),
+              ],
+              MarketplaceProfileStepFooter(
+                currentStep: _currentStep,
+                totalSteps: 3,
+                saving: _saving,
+                finalSaveLabel: widget.onboarding
+                    ? 'Complete & save business profile'
+                    : 'Save business profile',
+                draftState: _draftSaveState,
+                lastSavedAt: _lastDraftSavedAt,
+                onBack: () => _selectStep(_currentStep - 1),
+                onNext: () => _selectStep(_currentStep + 1),
+                onSaveProfile: _saveBusiness,
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _collapsibleSavedLocationsSection() => Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: PipeBuyerColors.line),
+        ),
+        child: Column(
+          children: [
+            ListTile(
+              onTap: () =>
+                  setState(() => _showSavedLocations = !_showSavedLocations),
+              leading: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: PipeBuyerColors.orangeSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.location_on_outlined,
+                  color: PipeBuyerColors.orange,
+                  size: 18,
+                ),
+              ),
+              title: Text(
+                _savedLocations.isEmpty
+                    ? 'Saved yards & pickup locations (optional)'
+                    : 'Saved yards & pickup locations (${_savedLocations.length})',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 13.5,
+                ),
+              ),
+              subtitle: const Text(
+                'Pre-save private yards or remote lease sites for faster future listings.',
+                style: TextStyle(fontSize: 11.5),
+              ),
+              trailing: Icon(
+                _showSavedLocations
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded,
+              ),
+            ),
+            if (_showSavedLocations)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                child: _savedLocationsSection(),
+              ),
+          ],
+        ),
+      );
 
   Future<void> _chooseAvatar() async {
     if (_uploadingAvatar) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Sign in before adding a profile photo.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in before adding a profile photo.')),
+      );
       return;
     }
     setState(() {
@@ -813,7 +2076,8 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
       if (!mounted) return;
       if (bytes == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No profile photo was selected.')));
+          const SnackBar(content: Text('No profile photo was selected.')),
+        );
         return;
       }
       if (bytes.length > 10 * 1024 * 1024) {
@@ -824,7 +2088,8 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
       if (cropped == null || !mounted) return;
       if (cropped.length > 10 * 1024 * 1024) {
         throw StateError(
-            'The prepared profile photo is larger than 10 MB. Reduce the zoom or choose another image.');
+          'The prepared profile photo is larger than 10 MB. Reduce the zoom or choose another image.',
+        );
       }
       final url = await _uploadAvatarBytes(cropped);
       if (!mounted) return;
@@ -839,6 +2104,7 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
         _avatarBytes = cropped;
         _avatarUploadProgress = 1;
       });
+      _scheduleLiveDraftSave(immediate: true);
       PipeFeedback.show(
         context,
         message: 'Profile photo updated.',
@@ -907,15 +2173,19 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
     final activeUser = FirebaseAuth.instance.currentUser;
     if (activeUser == null) {
       throw FirebaseException(
-          plugin: 'firebase_storage', code: 'unauthenticated');
+        plugin: 'firebase_storage',
+        code: 'unauthenticated',
+      );
     }
     ProfilePhotoUploadException? lastError;
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
         final idToken = await activeUser.getIdToken(true);
         if (idToken == null || idToken.isEmpty) {
-          throw const ProfilePhotoUploadException('unauthenticated',
-              'Your sign-in session could not be refreshed.');
+          throw const ProfilePhotoUploadException(
+            'unauthenticated',
+            'Your sign-in session could not be refreshed.',
+          );
         }
         if (!mounted) throw StateError('Profile page was closed.');
         setState(() {
@@ -953,7 +2223,9 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
     }
     throw lastError ??
         const ProfilePhotoUploadException(
-            'unknown', 'The profile photo upload failed.');
+          'unknown',
+          'The profile photo upload failed.',
+        );
   }
 
   bool _retryableAvatarError(String code) => const {
@@ -1018,173 +2290,219 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
 
     final business = _accountType == 'business';
     return showDialog<Uint8List>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => StatefulBuilder(
-            builder: (context, updateDialog) => AlertDialog(
-                    title: Text(business
-                        ? 'Position your company image'
-                        : 'Position your profile photo'),
-                    content: SizedBox(
-                        width: 380,
-                        child:
-                            Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(business
-                              ? 'Drag and zoom the image to frame your company logo or yard photo. The rounded square below is exactly what will be saved.'
-                              : 'Drag the photo itself to position it. Pinch or use the slider to shrink and enlarge it. The circle below is exactly what will be saved.'),
-                          const SizedBox(height: 16),
-                          Container(
-                              width: 244,
-                              height: 244,
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                  shape: business
-                                      ? BoxShape.rectangle
-                                      : BoxShape.circle,
-                                  borderRadius: business
-                                      ? BorderRadius.circular(28)
-                                      : null,
-                                  color: PipeBuyerColors.orange),
-                              child: RepaintBoundary(
-                                  key: previewKey,
-                                  child: business
-                                      ? ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(24),
-                                          child: ColoredBox(
-                                              color: const Color(0xFFFFF5ED),
-                                              child: InteractiveViewer(
-                                                  transformationController:
-                                                      transform,
-                                                  minScale: .2,
-                                                  maxScale: 4,
-                                                  boundaryMargin:
-                                                      const EdgeInsets.all(260),
-                                                  onInteractionUpdate: (_) {
-                                                    final scale = transform.value
-                                                        .getMaxScaleOnAxis();
-                                                    updateDialog(() => zoom =
-                                                        scale.clamp(.2, 4));
-                                                  },
-                                                  child: SizedBox.square(
-                                                      dimension: 236,
-                                                      child: Image.memory(bytes,
-                                                          fit: BoxFit.contain)))))
-                                      : ClipOval(
-                                          child: ColoredBox(
-                                              color: const Color(0xFFFFF5ED),
-                                              child: InteractiveViewer(
-                                                  transformationController:
-                                                      transform,
-                                                  minScale: .2,
-                                                  maxScale: 4,
-                                                  boundaryMargin:
-                                                      const EdgeInsets.all(260),
-                                                  onInteractionUpdate: (_) {
-                                                    final scale = transform.value
-                                                        .getMaxScaleOnAxis();
-                                                    updateDialog(() => zoom =
-                                                        scale.clamp(.2, 4));
-                                                  },
-                                                  child: SizedBox.square(
-                                                      dimension: 236,
-                                                      child: Image.memory(bytes,
-                                                          fit: BoxFit.contain))))))),
-                          const SizedBox(height: 12),
-                          Row(children: [
-                            IconButton.filledTonal(
-                                tooltip: 'Zoom out',
-                                onPressed: () =>
-                                    setZoom(zoom - .1, updateDialog),
-                                icon: const Icon(Icons.remove)),
-                            Expanded(
-                                child: Slider(
-                                    value: zoom,
-                                    min: .2,
-                                    max: 4,
-                                    label: '${zoom.toStringAsFixed(1)}×',
-                                    onChanged: (value) =>
-                                        setZoom(value, updateDialog))),
-                            IconButton.filledTonal(
-                                tooltip: 'Zoom in',
-                                onPressed: () =>
-                                    setZoom(zoom + .1, updateDialog),
-                                icon: const Icon(Icons.add)),
-                          ]),
-                          Text('${zoom.toStringAsFixed(1)}× zoom',
-                              style: const TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 6),
-                          OutlinedButton.icon(
-                              onPressed: () {
-                                transform.value = Matrix4.identity();
-                                updateDialog(() => zoom = 1);
-                              },
-                              icon: const Icon(Icons.fit_screen_outlined),
-                              label: const Text('Fit whole photo')),
-                        ])),
-                    actions: [
-                      TextButton(
-                          onPressed: () => Navigator.pop(dialogContext),
-                          child: const Text('Choose another')),
-                      FilledButton.icon(
-                          onPressed: () async {
-                            final boundary = previewKey.currentContext
-                                ?.findRenderObject() as RenderRepaintBoundary?;
-                            if (boundary == null) return;
-                            final image = await boundary.toImage(pixelRatio: 4);
-                            final data = await image.toByteData(
-                                format: ui.ImageByteFormat.png);
-                            if (dialogContext.mounted && data != null) {
-                              Navigator.pop(
-                                  dialogContext, data.buffer.asUint8List());
-                            }
-                          },
-                          icon: const Icon(Icons.check_circle_outline),
-                          label: const Text('Use this image'))
-                    ])));
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, updateDialog) => AlertDialog(
+          title: Text(
+            business
+                ? 'Position your company image'
+                : 'Position your profile photo',
+          ),
+          content: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  business
+                      ? 'Drag and zoom the image to frame your company logo or yard photo. The rounded square below is exactly what will be saved.'
+                      : 'Drag the photo itself to position it. Pinch or use the slider to shrink and enlarge it. The circle below is exactly what will be saved.',
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  width: 244,
+                  height: 244,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    shape: business ? BoxShape.rectangle : BoxShape.circle,
+                    borderRadius: business ? BorderRadius.circular(28) : null,
+                    color: PipeBuyerColors.orange,
+                  ),
+                  child: RepaintBoundary(
+                    key: previewKey,
+                    child: business
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(24),
+                            child: ColoredBox(
+                              color: const Color(0xFFFFF5ED),
+                              child: InteractiveViewer(
+                                transformationController: transform,
+                                minScale: .2,
+                                maxScale: 4,
+                                boundaryMargin: const EdgeInsets.all(260),
+                                onInteractionUpdate: (_) {
+                                  final scale =
+                                      transform.value.getMaxScaleOnAxis();
+                                  updateDialog(
+                                    () => zoom = scale.clamp(.2, 4),
+                                  );
+                                },
+                                child: SizedBox.square(
+                                  dimension: 236,
+                                  child: Image.memory(
+                                    bytes,
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : ClipOval(
+                            child: ColoredBox(
+                              color: const Color(0xFFFFF5ED),
+                              child: InteractiveViewer(
+                                transformationController: transform,
+                                minScale: .2,
+                                maxScale: 4,
+                                boundaryMargin: const EdgeInsets.all(260),
+                                onInteractionUpdate: (_) {
+                                  final scale =
+                                      transform.value.getMaxScaleOnAxis();
+                                  updateDialog(
+                                    () => zoom = scale.clamp(.2, 4),
+                                  );
+                                },
+                                child: SizedBox.square(
+                                  dimension: 236,
+                                  child: Image.memory(
+                                    bytes,
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    IconButton.filledTonal(
+                      tooltip: 'Zoom out',
+                      onPressed: () => setZoom(zoom - .1, updateDialog),
+                      icon: const Icon(Icons.remove),
+                    ),
+                    Expanded(
+                      child: Slider(
+                        value: zoom,
+                        min: .2,
+                        max: 4,
+                        label: '${zoom.toStringAsFixed(1)}×',
+                        onChanged: (value) => setZoom(value, updateDialog),
+                      ),
+                    ),
+                    IconButton.filledTonal(
+                      tooltip: 'Zoom in',
+                      onPressed: () => setZoom(zoom + .1, updateDialog),
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
+                ),
+                Text(
+                  '${zoom.toStringAsFixed(1)}× zoom',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    transform.value = Matrix4.identity();
+                    updateDialog(() => zoom = 1);
+                  },
+                  icon: const Icon(Icons.fit_screen_outlined),
+                  label: const Text('Fit whole photo'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Choose another'),
+            ),
+            FilledButton.icon(
+              onPressed: () async {
+                final boundary = previewKey.currentContext?.findRenderObject()
+                    as RenderRepaintBoundary?;
+                if (boundary == null) return;
+                final image = await boundary.toImage(pixelRatio: 4);
+                final data = await image.toByteData(
+                  format: ui.ImageByteFormat.png,
+                );
+                if (dialogContext.mounted && data != null) {
+                  Navigator.pop(dialogContext, data.buffer.asUint8List());
+                }
+              },
+              icon: const Icon(Icons.check_circle_outline),
+              label: const Text('Use this image'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _viewAvatar() => showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
+        context: context,
+        builder: (dialogContext) => Dialog(
           backgroundColor: Colors.transparent,
-          child: Stack(alignment: Alignment.topRight, children: [
-            InteractiveViewer(
+          child: Stack(
+            alignment: Alignment.topRight,
+            children: [
+              InteractiveViewer(
                 minScale: 1,
                 maxScale: 4,
-                child: Hero(
-                    tag: 'my-marketplace-avatar',
-                    child: ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: _avatarBytes != null
-                            ? Image.memory(_avatarBytes!, fit: BoxFit.contain)
-                            : PipeBuyerCachedImage(
-                                imageUrl: _photoUrl,
-                                fit: BoxFit.contain,
-                                fallback: const Material(
-                                    child: Padding(
-                                        padding: EdgeInsets.all(28),
-                                        child: Text(
-                                            'The profile photo could not be loaded.'))))))),
-            IconButton.filled(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: _avatarBytes != null
+                      ? Image.memory(_avatarBytes!, fit: BoxFit.contain)
+                      : PipeBuyerCachedImage(
+                          imageUrl: _photoUrl,
+                          fit: BoxFit.contain,
+                          fallback: const Material(
+                            child: Padding(
+                              padding: EdgeInsets.all(28),
+                              child: Text(
+                                'The profile photo could not be loaded.',
+                              ),
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+              IconButton.filled(
                 tooltip: 'Close',
                 onPressed: () => Navigator.pop(dialogContext),
-                icon: const Icon(Icons.close))
-          ])));
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+        ),
+      );
 
   Widget _completionCard() {
     if (!_profileSourceLoaded) {
       return const Padding(
         padding: EdgeInsets.all(16),
-        child: Row(children: [
-          Icon(Icons.cloud_off_outlined, size: 18, color: PipeBuyerColors.warning),
-          SizedBox(width: 8),
-          Expanded(
+        child: Row(
+          children: [
+            Icon(
+              Icons.cloud_off_outlined,
+              size: 18,
+              color: PipeBuyerColors.warning,
+            ),
+            SizedBox(width: 8),
+            Expanded(
               child: Text(
-                  'Profile completion will appear when your saved profile finishes loading.',
-                  style: TextStyle(fontWeight: FontWeight.w700))),
-        ]),
+                'Profile completion will appear when your saved profile finishes loading.',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
       );
     }
     final completion = _profileCompletion;
@@ -1192,95 +2510,159 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
     final complete = completion >= 100;
     return Padding(
       padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: (complete ? PipeBuyerColors.success : PipeBuyerColors.orange)
-                  .withValues(alpha: .10),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              complete ? Icons.verified_outlined : Icons.fact_check_outlined,
-              color: complete ? PipeBuyerColors.success : PipeBuyerColors.orange,
-              size: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: (complete
+                          ? PipeBuyerColors.success
+                          : PipeBuyerColors.orange)
+                      .withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  complete
+                      ? Icons.verified_outlined
+                      : Icons.fact_check_outlined,
+                  color: complete
+                      ? PipeBuyerColors.success
+                      : PipeBuyerColors.orange,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Marketplace readiness',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                    Text(
+                      'Required before listing or messaging on listings.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: PipeBuyerColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '$completion%',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: completion / 100,
+              minHeight: 9,
+              color:
+                  complete ? PipeBuyerColors.success : PipeBuyerColors.orange,
             ),
           ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (missing.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            const Text(
+              'Tap to jump to step',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 5),
+            Wrap(
+              spacing: 5,
+              runSpacing: 5,
+              children: missing
+                  .map(
+                    (item) => ActionChip(
+                      avatar: const Icon(Icons.arrow_forward_rounded, size: 14),
+                      label: Text('Step ${item.$3 + 1}: ${item.$1}'),
+                      onPressed: () =>
+                          _goToMissing(item.$2, stepIndex: item.$3),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ] else ...[
+            const SizedBox(height: 10),
+            const Row(
               children: [
-                Text('Marketplace readiness',
-                    style: TextStyle(fontWeight: FontWeight.w900)),
-                Text('Complete information helps buyers understand who they are dealing with.',
-                    style: TextStyle(fontSize: 11, color: PipeBuyerColors.muted)),
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 16,
+                  color: PipeBuyerColors.success,
+                ),
+                SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'All required fields filled — save on Step 3 to activate.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: PipeBuyerColors.success,
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
-          Text('$completion%',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-        ]),
-        const SizedBox(height: 10),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: LinearProgressIndicator(value: completion / 100, minHeight: 9),
-        ),
-        if (missing.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          const Text('Complete next',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: missing
-                  .map((item) => ActionChip(
-                      avatar: const Icon(Icons.arrow_forward_rounded, size: 14),
-                      label: Text(item.$1),
-                      onPressed: () => _goToMissing(item.$2)))
-                  .toList()),
+          ],
         ],
-      ]),
+      ),
     );
   }
 
-  List<(String, GlobalKey)> get _missingProfileItems {
+  /// Tuple: `(label, GlobalKey, stepIndex)`.
+  List<(String, GlobalKey, int)> get _missingProfileItems {
     if (_accountType == 'business') {
       return [
         if (_businessName.text.trim().isEmpty)
-          ('Business name', _businessNameKey),
+          ('Business name', _businessNameKey, 0),
         if (_legalBusinessName.text.trim().isEmpty)
-          ('Legal name', _legalNameKey),
-        if (_businessPhone.text.trim().isEmpty) ('Phone', _businessPhoneKey),
-        if (_businessEmail.text.trim().isEmpty) ('Email', _businessEmailKey),
-        if (_website.text.trim().isEmpty) ('Website', _websiteKey),
-        if (_serviceAreaSelection == null) ('Service area', _serviceAreaKey),
+          ('Legal name', _legalNameKey, 0),
+        if (normalizePhoneNumber(_businessPhone.text).length < 8)
+          ('Phone', _businessPhoneKey, 1),
+        if (_serviceAreaSelection == null) ('Service area', _serviceAreaKey, 1),
         if (_businessAddress.text.trim().isEmpty)
-          ('Address', _businessAddressKey),
-        if (_businessBio.text.trim().isEmpty) ('Description', _businessBioKey),
+          ('Address', _businessAddressKey, 1),
+        if (_businessBio.text.trim().isEmpty)
+          ('Description', _businessBioKey, 2),
       ];
     }
     return [
-      if (_displayName.text.trim().isEmpty) ('Display name', _displayNameKey),
-      if (_phone.text.trim().isEmpty) ('Phone', _phoneKey),
+      if (_displayName.text.trim().isEmpty)
+        ('Display name', _displayNameKey, 0),
+      if (normalizePhoneNumber(_phone.text).length < 8) ('Phone', _phoneKey, 1),
       if (_primaryCommunityLocation == null)
-        ('Primary community', _communityKey),
-      if (_personalBio.text.trim().isEmpty) ('About you', _personalBioKey),
+        ('Primary community', _communityKey, 1),
+      if (_personalBio.text.trim().isEmpty) ('About you', _personalBioKey, 2),
     ];
   }
 
-  Future<void> _goToMissing(GlobalKey key) async {
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+  Future<void> _goToMissing(GlobalKey key, {int? stepIndex}) async {
+    if (stepIndex != null && stepIndex != _currentStep) {
+      setState(() => _currentStep = stepIndex.clamp(0, 2));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 120));
     if (!mounted) return;
     final target = key.currentContext;
     if (target != null && target.mounted) {
-      await Scrollable.ensureVisible(target,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOut,
-          alignment: .15);
+      await Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOut,
+        alignment: .15,
+      );
     }
   }
 
@@ -1300,48 +2682,52 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  _accountType == 'business'
+                      ? Icons.business_center_outlined
+                      : Icons.person_outline,
+                  color: PipeBuyerColors.orange,
+                  size: 20,
+                ),
               ),
-              child: Icon(
-                _accountType == 'business'
-                    ? Icons.business_center_outlined
-                    : Icons.person_outline,
-                color: PipeBuyerColors.orange,
-                size: 20,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                    Text(
+                      _accountEmail.isEmpty ? 'Account email' : _accountEmail,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: PipeBuyerColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                  Text(
-                    _accountEmail.isEmpty ? 'Account email' : _accountEmail,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 11, color: PipeBuyerColors.muted),
-                  ),
-                ],
+              TextButton(
+                key: const Key('profile-change-account-button'),
+                onPressed: _saving ? null : _openAccountAndRoleSwitcher,
+                child: const Text('Change'),
               ),
-            ),
-            TextButton(
-              key: const Key('profile-change-account-button'),
-              onPressed: _saving ? null : _openAccountAndRoleSwitcher,
-              child: const Text('Change'),
-            ),
-          ]),
+            ],
+          ),
           if (hasExtraBadges) ...[
             const SizedBox(height: 8),
             Wrap(
@@ -1450,6 +2836,7 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
           await _repo.changeAccountType('personal');
           if (!mounted) return;
           setState(() => _accountType = 'personal');
+          _scheduleLiveDraftSave(immediate: true);
           PipeFeedback.show(
             context,
             message: 'Switched to your Personal account.',
@@ -1471,6 +2858,7 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
             _activeBusinessProfileId = entry.id;
             _applyBusinessEntryToForm(entry);
           });
+          _scheduleLiveDraftSave(immediate: true);
           PipeFeedback.show(
             context,
             message: 'Switched to ${entry.displayTitle}.',
@@ -1492,11 +2880,13 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
               entry,
             ];
             _applyBusinessEntryToForm(entry);
+            _currentStep = 0;
           });
+          _scheduleLiveDraftSave(immediate: true);
           PipeFeedback.show(
             context,
             message:
-                'Created ${entry.displayTitle}. Complete the company details below and save.',
+                'Created ${entry.displayTitle}. Complete Steps 1–3 below and save.',
             tone: PipeStatusTone.success,
           );
         case MarketplaceAccountSwitcherActionKind.openRole:
@@ -1519,70 +2909,8 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
     }
   }
 
-  Widget _personalForm() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
-        child: Form(
-          key: _personalKey,
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (widget.onboarding)
-              const _CompletionNotice(
-                  text:
-                      'Complete your contact details and seller information so you can list, buy, message and receive offers.'),
-            const _PrivacyNotice(
-                text:
-                    'Your email, phone and legal identity remain private unless you choose to share them.'),
-            _sectionLabel(Icons.storefront_outlined, 'Public marketplace identity',
-                'Information buyers can use to understand your seller profile.'),
-            _field(_displayName, 'Public display name',
-                required: true,
-                completionRequired: true,
-                fieldKey: _displayNameKey),
-            Padding(
-                key: _phoneKey,
-                padding: const EdgeInsets.only(bottom: 11),
-                child: _missingBorder(
-                    _phone.text.trim().isEmpty,
-                    RegionalPhoneField(
-                        label: 'Phone number',
-                        initialValue: _phone.text,
-                        onChanged: (value) {
-                          _phone.text = value;
-                          _profileFieldChanged();
-                        }))),
-            _primaryCommunityField(),
-            DropdownButtonFormField<String>(
-              initialValue: _preferredContact,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Preferred contact'),
-              items: const ['In-app message', 'Phone', 'Email', 'Text message']
-                  .map((value) => DropdownMenuItem(
-                      value: value,
-                      child: MarketplaceFormOption(
-                          label: value, icon: _preferredContactIcon(value))))
-                  .toList(),
-              onChanged: (value) => _preferredContact = value!,
-            ),
-            const SizedBox(height: 11),
-            _field(_personalBio, 'About the seller',
-                maxLines: 4,
-                completionRequired: true,
-                fieldKey: _personalBioKey),
-            const SizedBox(height: 4),
-            _sectionLabel(Icons.sell_outlined, 'Marketplace specialties',
-                'Help buyers find you by the products and services you work with.'),
-            MarketplaceProfileTags(accountType: _accountType),
-            const SizedBox(height: 10),
-            _sectionLabel(Icons.location_on_outlined, 'Saved locations',
-                'Private yards, sites and pickup areas used to make future listings faster.'),
-            _savedLocationsSection(),
-            _saveButton('Save personal profile', _savePersonal),
-          ]),
-        ),
-      );
-
   Widget _primaryCommunityField() {
-    final missing = _primaryCommunityLocation == null;
+    final missing = _didAttemptSave && _primaryCommunityLocation == null;
     return Container(
       key: _communityKey,
       margin: const EdgeInsets.only(bottom: 11),
@@ -1608,7 +2936,7 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
         _primaryCommunityLocation = null;
       }
     });
-    _scheduleCompletionSync();
+    _scheduleLiveDraftSave();
   }
 
   void _applyPrimaryCommunity(MarketplaceLocation selected) {
@@ -1617,134 +2945,8 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
       _primaryCommunityLocation = normalized;
       _community.text = primaryCommunityLabel(normalized);
     });
-    _scheduleCompletionSync();
+    _scheduleLiveDraftSave(immediate: true);
   }
-
-  Widget _businessForm() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
-        child: Form(
-          key: _businessKey,
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (widget.onboarding)
-              const _CompletionNotice(
-                  text:
-                      'Add your public business details and private legal address. You control what buyers can see.'),
-            const _PrivacyNotice(
-                text:
-                    'Legal name, billing information and the private address are never shown on the public profile.'),
-            _sectionLabel(Icons.storefront_outlined, 'Public company profile',
-                'Business information buyers can see on your marketplace storefront.'),
-            _field(_businessName, 'Public business name',
-                required: true,
-                completionRequired: true,
-                fieldKey: _businessNameKey),
-            Padding(
-                key: _businessPhoneKey,
-                padding: const EdgeInsets.only(bottom: 11),
-                child: _missingBorder(
-                    _businessPhone.text.trim().isEmpty,
-                    RegionalPhoneField(
-                        label: 'Public business phone',
-                        initialValue: _businessPhone.text,
-                        onChanged: (value) {
-                          _businessPhone.text = value;
-                          _profileFieldChanged();
-                        }))),
-            _field(_businessEmail, 'Public business email',
-                keyboard: TextInputType.emailAddress,
-                completionRequired: true,
-                fieldKey: _businessEmailKey),
-            _field(_website, 'Website',
-                completionRequired: true, fieldKey: _websiteKey),
-            _field(_businessBio,
-                'Business description — what you sell, buy or service',
-                hint:
-                    'Example: Northern Alberta oilfield supplier specializing in used drill pipe, casing, hauling and yard pickup. Include equipment, industries, delivery area and what makes your business useful to buyers.',
-                maxLines: 6,
-                minLines: 4,
-                maxLength: 800,
-                completionRequired: true,
-                fieldKey: _businessBioKey),
-            const SizedBox(height: 4),
-            _sectionLabel(Icons.map_outlined, 'Marketplace coverage',
-                'Define where your company operates and where inventory can be serviced or collected.'),
-            Container(
-              key: _serviceAreaKey,
-              decoration: _missingDecoration(_serviceAreaSelection == null),
-              child: OutlinedButton.icon(
-                  onPressed: () async {
-                    final selected = await MarketplaceServiceAreaPicker.show(
-                        context, _serviceAreaSelection);
-                    if (selected == null || !mounted) return;
-                    setState(() {
-                      _serviceAreaSelection = selected;
-                      _serviceArea.text = selected.summary;
-                    });
-                    _scheduleCompletionSync();
-                  },
-                  icon: const Icon(Icons.map_outlined),
-                  label: Text(_serviceAreaSelection?.summary ??
-                      'Select service area on map'),
-                  style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(56),
-                      alignment: Alignment.centerLeft)),
-            ),
-            const SizedBox(height: 11),
-            _sectionLabel(Icons.lock_outline, 'Private business information',
-                'Protected legal and yard information used to operate your account.'),
-            _field(_legalBusinessName, 'Legal business name (private)',
-                completionRequired: true, fieldKey: _legalNameKey),
-            OutlinedButton.icon(
-                onPressed: () async {
-                  final selected = await MarketplaceLocationPicker.show(
-                      context, _businessYardLocation,
-                      title: 'Business or yard location');
-                  if (selected == null || !mounted) return;
-                  setState(() {
-                    _businessYardLocation = selected;
-                    _businessAddress.text = selected.address;
-                    if (_serviceArea.text.isEmpty) {
-                      _serviceArea.text = selected.publicName;
-                    }
-                  });
-                  _scheduleCompletionSync();
-                },
-                icon: const Icon(Icons.edit_location_alt_outlined),
-                label: Text(_businessYardLocation == null
-                    ? 'Find business or yard and correct map pin'
-                    : 'Yard pin: ${_businessYardLocation!.publicName}'),
-                style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                    alignment: Alignment.centerLeft)),
-            const SizedBox(height: 11),
-            Padding(
-                padding: const EdgeInsets.only(bottom: 11),
-                child: OpenAddressAutocomplete(
-                    initialValue: _businessAddress.text,
-                    label: 'Find business or yard address (private)',
-                    onSelected: (address) {
-                      _businessAddress.text = address.label;
-                      if (_serviceArea.text.isEmpty) {
-                        _serviceArea.text = [address.city, address.region]
-                            .where((part) => part.isNotEmpty)
-                            .join(', ');
-                      }
-                    })),
-            _field(_businessAddress, 'Formatted private address',
-                completionRequired: true, fieldKey: _businessAddressKey),
-            const SizedBox(height: 4),
-            _sectionLabel(Icons.sell_outlined, 'Marketplace specialties',
-                'Help buyers find your company by the products and services you work with.'),
-            MarketplaceProfileTags(accountType: _accountType),
-            const SizedBox(height: 10),
-            _sectionLabel(Icons.location_on_outlined, 'Saved locations',
-                'Private yards, sites and pickup locations for faster future listings.'),
-            _savedLocationsSection(),
-            _saveButton('Save business profile', _saveBusiness),
-          ]),
-        ),
-      );
 
   Widget _sectionLabel(IconData icon, String title, String subtitle) => Padding(
         padding: const EdgeInsets.fromLTRB(0, 4, 0, 11),
@@ -1765,12 +2967,18 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title,
-                      style: const TextStyle(fontWeight: FontWeight.w900)),
+                  Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
                   const SizedBox(height: 2),
-                  Text(subtitle,
-                      style: const TextStyle(
-                          fontSize: 11, color: PipeBuyerColors.muted)),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: PipeBuyerColors.muted,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1778,119 +2986,128 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
         ),
       );
 
-  Widget _field(TextEditingController controller, String label,
-          {String? hint,
-          bool required = false,
-          bool completionRequired = false,
-          GlobalKey? fieldKey,
-          int maxLines = 1,
-          int? minLines,
-          int? maxLength,
-          TextInputType? keyboard}) =>
-      Padding(
-        key: fieldKey,
-        padding: const EdgeInsets.only(bottom: 11),
-        child: TextFormField(
-          controller: controller,
-          maxLines: maxLines,
-          minLines: minLines,
-          maxLength: maxLength,
-          keyboardType: keyboard,
-          decoration: InputDecoration(
-              labelText: label,
-              hintText: hint,
-              helperText: maxLength == null
-                  ? null
-                  : 'Describe your products, services, customers and coverage area.',
-              enabledBorder:
-                  completionRequired && controller.text.trim().isEmpty
-                      ? OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide:
-                              const BorderSide(color: Colors.red, width: 1.5))
-                      : null,
-              labelStyle: completionRequired && controller.text.trim().isEmpty
-                  ? const TextStyle(color: Colors.red)
-                  : null),
-          onChanged: (_) => _profileFieldChanged(),
-          validator: required
-              ? (v) => v == null || v.trim().isEmpty ? 'Required' : null
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    String? hint,
+    bool required = false,
+    bool completionRequired = false,
+    GlobalKey? fieldKey,
+    int maxLines = 1,
+    int? minLines,
+    int? maxLength,
+    TextInputType? keyboard,
+  }) {
+    final showMissingHighlight =
+        _didAttemptSave && completionRequired && controller.text.trim().isEmpty;
+    return Padding(
+      key: fieldKey,
+      padding: const EdgeInsets.only(bottom: 11),
+      child: TextFormField(
+        controller: controller,
+        maxLines: maxLines,
+        minLines: minLines,
+        maxLength: maxLength,
+        keyboardType: keyboard,
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hint,
+          helperText: maxLength == null
+              ? null
+              : 'Describe your products, services, customers and coverage area.',
+          enabledBorder: showMissingHighlight
+              ? OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(
+                    color: PipeBuyerColors.orange,
+                    width: 1.8,
+                  ),
+                )
               : null,
         ),
-      );
+        onChanged: (_) => _profileFieldChanged(),
+        validator: required
+            ? (v) => v == null || v.trim().isEmpty ? 'Required' : null
+            : null,
+      ),
+    );
+  }
 
   BoxDecoration? _missingDecoration(bool missing) => missing
       ? BoxDecoration(
-          border: Border.all(color: Colors.red, width: 1.5),
-          borderRadius: BorderRadius.circular(12))
-      : null;
+          border: Border.all(color: PipeBuyerColors.orange, width: 1.8),
+          borderRadius: BorderRadius.circular(12),
+        )
+      : BoxDecoration(
+          border: Border.all(color: PipeBuyerColors.line),
+          borderRadius: BorderRadius.circular(12),
+        );
 
   Widget _missingBorder(bool missing, Widget child) => Container(
-      decoration: _missingDecoration(missing),
-      padding: missing ? const EdgeInsets.all(2) : EdgeInsets.zero,
-      child: child);
-
-  Widget _saveButton(String label, Future<void> Function() action) => Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: 8),
-        child: FilledButton.icon(
-            onPressed: _saving ? null : action,
-            icon: _saving
-                ? const SizedBox.square(
-                    dimension: 17,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.save_outlined),
-            label: Text(_saving ? 'Saving…' : label)),
+        decoration: missing
+            ? BoxDecoration(
+                border: Border.all(color: PipeBuyerColors.orange, width: 1.8),
+                borderRadius: BorderRadius.circular(12),
+              )
+            : null,
+        padding: missing ? const EdgeInsets.all(2) : EdgeInsets.zero,
+        child: child,
       );
 
   Widget _savedLocationsSection() => Padding(
         padding: const EdgeInsets.only(top: 2),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Expanded(
-                child: Text('Saved yards, sites & locations',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
-            IconButton(
-                tooltip: 'Add another location',
-                onPressed: _addSavedLocation,
-                icon: const Icon(Icons.add_location_alt_outlined)),
-          ]),
-          const Text(
-              'Keep multiple business yards, remote sites, storage areas, pipe locations, personal sale areas, or places of interest.',
-              style: TextStyle(fontSize: 12, color: PipeBuyerColors.muted)),
-          const SizedBox(height: 8),
-          if (_savedLocations.isEmpty)
-            OutlinedButton.icon(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_savedLocations.isEmpty)
+              OutlinedButton.icon(
                 onPressed: _addSavedLocation,
                 icon: const Icon(Icons.add_location_alt_outlined),
-                label: const Text('Add first saved location')),
-          ..._savedLocations.map((data) {
-            final location = MarketplaceLocation.fromPrivateData(data);
-            final purpose = '${data['purpose'] ?? 'saved_location'}';
-            return Card(
-                child: ListTile(
-              leading: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: PipeBuyerColors.orangeSoft,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(_locationPurposeIcon(purpose),
-                    color: PipeBuyerColors.orange, size: 19),
+                label: const Text('Add first saved location'),
+              )
+            else ...[
+              ..._savedLocations.map((data) {
+                final location = MarketplaceLocation.fromPrivateData(data);
+                final purpose = '${data['purpose'] ?? 'saved_location'}';
+                return Card(
+                  child: ListTile(
+                    leading: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: PipeBuyerColors.orangeSoft,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        _locationPurposeIcon(purpose),
+                        color: PipeBuyerColors.orange,
+                        size: 19,
+                      ),
+                    ),
+                    title: Text(
+                      location.publicName,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle:
+                        Text('${_purposeLabel(purpose)} • Private exact pin'),
+                    onTap: () => _editSavedLocation(data, location),
+                    trailing: IconButton(
+                      tooltip: 'Remove location',
+                      onPressed: () => _removeSavedLocation('${data['id']}'),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ),
+                );
+              }),
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: _addSavedLocation,
+                icon: const Icon(Icons.add_location_alt_outlined),
+                label: const Text('Add another location'),
               ),
-              title: Text(location.publicName,
-                  style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('${_purposeLabel(purpose)} • Private exact pin'),
-              onTap: () => _editSavedLocation(data, location),
-              trailing: IconButton(
-                  tooltip: 'Remove location',
-                  onPressed: () => _removeSavedLocation('${data['id']}'),
-                  icon: const Icon(Icons.delete_outline)),
-            ));
-          }),
-        ]),
+            ],
+          ],
+        ),
       );
 
   Future<void> _addSavedLocation() async {
@@ -1900,39 +3117,58 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
         title: const Text('What kind of location is this?'),
         children: [
           _purposeOption(
-              dialogContext, 'business_yard', 'Business yard or shop'),
+            dialogContext,
+            'business_yard',
+            'Business yard or shop',
+          ),
           _purposeOption(
-              dialogContext, 'remote_site', 'Remote lease or work site'),
+            dialogContext,
+            'remote_site',
+            'Remote lease or work site',
+          ),
           _purposeOption(dialogContext, 'storage', 'Storage or pipe location'),
-          _purposeOption(dialogContext, 'personal_sale_area',
-              'Personal sale or pickup area'),
-          _purposeOption(dialogContext, 'observed_interest',
-              'Place where I saw something of interest'),
+          _purposeOption(
+            dialogContext,
+            'personal_sale_area',
+            'Personal sale or pickup area',
+          ),
+          _purposeOption(
+            dialogContext,
+            'observed_interest',
+            'Place where I saw something of interest',
+          ),
         ],
       ),
     );
     if (purpose == null || !mounted) return;
-    final location = await MarketplaceLocationPicker.show(context, null,
-        title: 'Add ${_purposeLabel(purpose)}');
+    final location = await MarketplaceLocationPicker.show(
+      context,
+      null,
+      title: 'Add ${_purposeLabel(purpose)}',
+    );
     if (location == null || !mounted) return;
     try {
       await _repo.saveLocation(
-          location:
-              location.privateData(FirebaseAuth.instance.currentUser!.uid),
-          purpose: purpose);
+        location: location.privateData(FirebaseAuth.instance.currentUser!.uid),
+        purpose: purpose,
+      );
       await _reloadSavedLocations();
       if (mounted) {
-        PipeFeedback.show(context,
-            message: 'Saved location added.',
-            tone: PipeStatusTone.success);
+        PipeFeedback.show(
+          context,
+          message: 'Saved location added.',
+          tone: PipeStatusTone.success,
+        );
       }
     } catch (error) {
       if (mounted) {
         PipeFeedback.show(
           context,
-          message: profileOperationErrorMessage(error,
-              fallback:
-                  'This location could not be saved. Check your connection and try again.'),
+          message: profileOperationErrorMessage(
+            error,
+            fallback:
+                'This location could not be saved. Check your connection and try again.',
+          ),
           tone: PipeStatusTone.error,
         );
       }
@@ -1941,32 +3177,43 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
 
   Widget _purposeOption(BuildContext context, String value, String label) =>
       SimpleDialogOption(
-          onPressed: () => Navigator.pop(context, value), child: Text(label));
+        onPressed: () => Navigator.pop(context, value),
+        child: Text(label),
+      );
 
   Future<void> _editSavedLocation(
-      Map<String, dynamic> data, MarketplaceLocation location) async {
-    final updated = await MarketplaceLocationPicker.show(context, location,
-        title: 'Move or edit saved location');
+    Map<String, dynamic> data,
+    MarketplaceLocation location,
+  ) async {
+    final updated = await MarketplaceLocationPicker.show(
+      context,
+      location,
+      title: 'Move or edit saved location',
+    );
     if (updated == null || !mounted) return;
     try {
       await _repo.saveLocation(
-          id: '${data['id']}',
-          location:
-              updated.privateData(FirebaseAuth.instance.currentUser!.uid),
-          purpose: '${data['purpose'] ?? 'saved_location'}');
+        id: '${data['id']}',
+        location: updated.privateData(FirebaseAuth.instance.currentUser!.uid),
+        purpose: '${data['purpose'] ?? 'saved_location'}',
+      );
       await _reloadSavedLocations();
       if (mounted) {
-        PipeFeedback.show(context,
-            message: 'Saved location updated.',
-            tone: PipeStatusTone.success);
+        PipeFeedback.show(
+          context,
+          message: 'Saved location updated.',
+          tone: PipeStatusTone.success,
+        );
       }
     } catch (error) {
       if (mounted) {
         PipeFeedback.show(
           context,
-          message: profileOperationErrorMessage(error,
-              fallback:
-                  'This location could not be updated. Check your connection and try again.'),
+          message: profileOperationErrorMessage(
+            error,
+            fallback:
+                'This location could not be updated. Check your connection and try again.',
+          ),
           tone: PipeStatusTone.error,
         );
       }
@@ -1978,17 +3225,20 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
       await _repo.deleteLocation(id);
       await _reloadSavedLocations();
       if (mounted) {
-        PipeFeedback.show(context,
-            message: 'Saved location removed.',
-            tone: PipeStatusTone.success);
+        PipeFeedback.show(
+          context,
+          message: 'Saved location removed.',
+          tone: PipeStatusTone.success,
+        );
       }
     } catch (error) {
       if (mounted) {
         PipeFeedback.show(
           context,
-          message: profileOperationErrorMessage(error,
-              fallback:
-                  'This location could not be removed. Please try again.'),
+          message: profileOperationErrorMessage(
+            error,
+            fallback: 'This location could not be removed. Please try again.',
+          ),
           tone: PipeStatusTone.error,
         );
       }
@@ -1997,7 +3247,12 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
 
   Future<void> _reloadSavedLocations() async {
     final values = await _repo.loadSavedLocations();
-    if (mounted) setState(() => _savedLocations = values);
+    if (mounted) {
+      setState(() {
+        _savedLocations = values;
+        if (values.isNotEmpty) _showSavedLocations = true;
+      });
+    }
   }
 
   String _purposeLabel(String purpose) => switch (purpose) {
@@ -2019,23 +3274,25 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
       };
 
   Future<bool> _validateProfile(GlobalKey<FormState> formKey) async {
-    final formValid = formKey.currentState?.validate() ?? false;
+    setState(() => _didAttemptSave = true);
+    formKey.currentState?.validate();
     final missing = _missingProfileItems;
-    if (formValid && missing.isEmpty) return true;
-    if (mounted) setState(() {});
+    if (missing.isEmpty) return true;
     PipeFeedback.show(
       context,
       message: incompleteProfileMessage(missing.map((item) => item.$1)),
       tone: PipeStatusTone.warning,
     );
-    if (missing.isNotEmpty) await _goToMissing(missing.first.$2);
+    await _goToMissing(missing.first.$2, stepIndex: missing.first.$3);
     return false;
   }
 
   Future<void> _savePersonal() async {
     if (!await _validateProfile(_personalKey)) return;
     final primaryCommunity = _primaryCommunityLocation!;
-    await _save(() => _repo.savePersonal({
+    await _save(
+      () => _repo.savePersonal(
+        {
           'display_name': _displayName.text.trim(),
           'phone_number': _phone.text.trim(),
           'baseCommunity': primaryCommunityLabel(primaryCommunity),
@@ -2043,8 +3300,12 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
           'preferredContact': _preferredContact,
           'personalProfileComplete': true,
           'profileComplete': _accountType == 'personal',
-          'profileCompletion': _profileCompletion,
-        }, primaryCommunity: primaryCommunity));
+          'profileCompletion': 100,
+        },
+        primaryCommunity: primaryCommunity,
+        photoUrl: _photoUrl,
+      ),
+    );
   }
 
   Future<void> _saveBusiness() async {
@@ -2070,10 +3331,14 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
           ?.privateData(FirebaseAuth.instance.currentUser!.uid),
       'description': _businessBio.text.trim(),
       'businessProfileComplete': true,
-      'profileCompletion': _profileCompletion,
+      'profileCompletion': 100,
     };
     await _save(() async {
-      await _repo.saveBusiness(values, businessProfileId: cleanId);
+      await _repo.saveBusiness(
+        values,
+        businessProfileId: cleanId,
+        photoUrl: _photoUrl,
+      );
       final updated = MarketplaceBusinessProfileEntry.fromMap(cleanId, values);
       final next = <MarketplaceBusinessProfileEntry>[
         for (final item in _businessProfiles)
@@ -2090,17 +3355,23 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
   }
 
   Future<void> _save(Future<void> Function() action) async {
+    _draftDebounce?.cancel();
     setState(() => _saving = true);
     try {
       await action();
       if (mounted) {
+        setState(() {
+          _profileAlreadyComplete = true;
+          _draftSaveState = ProfileDraftSaveState.saved;
+          _lastDraftSavedAt = DateTime.now();
+        });
         PipeFeedback.show(
           context,
-          message: 'Profile saved.',
+          message: 'Profile completed and saved.',
           tone: PipeStatusTone.success,
         );
         if (widget.onboarding) {
-          await Future<void>.delayed(const Duration(milliseconds: 450));
+          await Future<void>.delayed(const Duration(milliseconds: 350));
           if (mounted) Navigator.of(context).pop(true);
         }
       }
@@ -2111,7 +3382,7 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
           message: profileOperationErrorMessage(
             error,
             fallback:
-                'Your profile could not be saved right now. Please try again.',
+                'Your profile could not be saved right now. Your live draft is still safe.',
           ),
           tone: PipeStatusTone.error,
         );
@@ -2123,24 +3394,146 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
 
   void _profileFieldChanged() {
     setState(() {});
-    _scheduleCompletionSync();
+    _scheduleLiveDraftSave();
   }
 
-  void _scheduleCompletionSync({bool immediate = false}) {
-    _completionDebounce?.cancel();
+  void _scheduleLiveDraftSave({bool immediate = false}) {
+    _draftDebounce?.cancel();
     if (FirebaseAuth.instance.currentUser == null || !_profileSourceLoaded) {
       return;
     }
+    if (mounted) {
+      setState(() => _draftSaveState = ProfileDraftSaveState.saving);
+    }
     if (immediate) {
-      unawaited(
-          _repo.updateProfileCompletion(_profileCompletion).catchError((_) {}));
+      unawaited(_flushLiveDraft());
       return;
     }
-    _completionDebounce = Timer(const Duration(milliseconds: 600), () {
-      unawaited(
-          _repo.updateProfileCompletion(_profileCompletion).catchError((_) {}));
+    _draftDebounce = Timer(const Duration(milliseconds: 650), () {
+      unawaited(_flushLiveDraft());
     });
   }
+
+  Future<void> _flushLiveDraft() async {
+    if (FirebaseAuth.instance.currentUser == null) return;
+    final payload = _buildDraftPayload();
+    final completion = _profileCompletion;
+    try {
+      await _repo.saveLiveDraft(
+        accountType: _accountType,
+        step: _currentStep,
+        completion: completion,
+        draftPayload: payload,
+        photoUrl: _photoUrl,
+      );
+      if (mounted) {
+        setState(() {
+          _draftSaveState = ProfileDraftSaveState.saved;
+          _lastDraftSavedAt = DateTime.now();
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _draftSaveState = ProfileDraftSaveState.localSaved);
+      }
+    }
+  }
+}
+
+class _AccountModeOptionCard extends StatelessWidget {
+  const _AccountModeOptionCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: selected ? PipeBuyerColors.orangeSoft : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected ? PipeBuyerColors.orange : PipeBuyerColors.line,
+                width: selected ? 1.8 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: selected
+                        ? PipeBuyerColors.orange
+                        : PipeBuyerColors.slate,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                          if (selected) ...[
+                            const SizedBox(width: 5),
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              size: 15,
+                              color: PipeBuyerColors.orange,
+                            ),
+                          ],
+                        ],
+                      ),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: PipeBuyerColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 class _CompletionNotice extends StatelessWidget {
@@ -2156,33 +3549,47 @@ class _CompletionNotice extends StatelessWidget {
           border: Border.all(color: const Color(0xFFFF9A36)),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.account_circle_outlined, color: Color(0xFFE56F00)),
-          const SizedBox(width: 10),
-          Expanded(
-              child: Text(text,
-                  style: const TextStyle(fontWeight: FontWeight.w600))),
-        ]),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.account_circle_outlined, color: Color(0xFFE56F00)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
       );
 }
 
 class _PrivacyNotice extends StatelessWidget {
   const _PrivacyNotice({required this.text});
   final String text;
+
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-            color: PipeBuyerColors.industrialBlue.withValues(alpha: .075),
-            border: Border.all(
-                color: PipeBuyerColors.industrialBlue.withValues(alpha: .16)),
-            borderRadius: BorderRadius.circular(12)),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.verified_user_outlined,
-              color: PipeBuyerColors.industrialBlue),
-          const SizedBox(width: 9),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12))),
-        ]),
+          color: PipeBuyerColors.industrialBlue.withValues(alpha: .075),
+          border: Border.all(
+            color: PipeBuyerColors.industrialBlue.withValues(alpha: .16),
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.verified_user_outlined,
+              color: PipeBuyerColors.industrialBlue,
+            ),
+            const SizedBox(width: 9),
+            Expanded(child: Text(text, style: const TextStyle(fontSize: 12))),
+          ],
+        ),
       );
 }

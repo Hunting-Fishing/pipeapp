@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/design/pipe_buyer_modern_cards.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'industrial_icon_assets.dart';
+import 'marketplace_catalog_photo_assets.dart';
 import 'marketplace_vip_access.dart';
 
 /// Returns the ordered, non-empty listing photo URLs saved by the media service.
@@ -116,7 +117,8 @@ class MarketplaceListingMedia extends StatelessWidget {
                   icon: hasSellerPhoto
                       ? Icons.photo_camera_outlined
                       : Icons.draw_outlined,
-                  label: hasSellerPhoto ? 'Seller photo' : 'Category illustration',
+                  label:
+                      hasSellerPhoto ? 'Seller photo' : 'Category illustration',
                   accent: hasSellerPhoto
                       ? PipeBuyerColors.success
                       : PipeBuyerColors.orange,
@@ -264,7 +266,15 @@ class _IndustrialFallback extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IndustrialAssetIcon(
-                    label: resolvedLabel,
+                    label: resolvedLabel.isEmpty ? title : resolvedLabel,
+                    assetPath: MarketplaceCatalogPhotoAssets.forProductType(
+                          category,
+                          label,
+                        ) ??
+                        IndustrialIconAssets.forLabel(label) ??
+                        IndustrialIconAssets.forLabel(title) ??
+                        MarketplaceCatalogPhotoAssets.forCategory(category) ??
+                        IndustrialIconAssets.forLabel(category),
                     size: 108,
                     borderRadius: 12,
                     fallback: const Icon(
@@ -275,7 +285,9 @@ class _IndustrialFallback extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    resolvedLabel.isEmpty ? 'Industrial listing' : resolvedLabel,
+                    resolvedLabel.isEmpty
+                        ? 'Industrial listing'
+                        : resolvedLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,

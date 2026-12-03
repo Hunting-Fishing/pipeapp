@@ -57,6 +57,8 @@ import 'marketplace_listing_media.dart';
 import 'marketplace_offer_analysis.dart';
 import 'marketplace_offer_schedule.dart';
 import 'marketplace_offer_commerce_summary.dart';
+import 'marketplace_profile_gate.dart';
+import 'marketplace_profile_page.dart';
 import 'marketplace_property_details.dart';
 import 'marketplace_serial_decoder.dart';
 import 'marketplace_trucking_plan.dart';
@@ -923,6 +925,18 @@ class MarketplaceListing {
   }
 }
 
+void _openMarketplaceAccountSubTab(BuildContext context, int subTabIndex) {
+  MarketplaceNavigation.accountSubTabRequests.value = subTabIndex;
+  MarketplaceNavigation.destinationRequests.value =
+      const MarketplaceDestinationRequest(5);
+  final navigator = Navigator.of(context);
+  if (navigator.canPop()) {
+    navigator.popUntil((route) => route.isFirst);
+  } else {
+    context.go('/');
+  }
+}
+
 /// Full-page listing destination used by browser refreshes and shared links.
 class MarketplaceListingRoutePage extends StatefulWidget {
   const MarketplaceListingRoutePage({super.key, required this.listingId});
@@ -954,47 +968,67 @@ class _MarketplaceListingRoutePageState
   void _retry() => setState(_load);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF7F9FC),
-        appBar: AppBar(
-          title: const Text('Marketplace listing'),
-          actions: [
-            IconButton(
-              tooltip: 'Marketplace home',
-              onPressed: () => context.go('/'),
-              icon: const Icon(Icons.home_outlined),
+  Widget build(BuildContext context) =>
+      FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        future: _listing,
+        builder: (context, snapshot) {
+          final document = snapshot.data;
+          final currentUid = FirebaseAuth.instance.currentUser?.uid;
+          final isOwner = document != null &&
+              document.exists &&
+              currentUid != null &&
+              currentUid.isNotEmpty &&
+              currentUid == '${document.data()?['sellerUid'] ?? ''}';
+          return Scaffold(
+            backgroundColor: const Color(0xFFF7F9FC),
+            appBar: AppBar(
+              title: Text(isOwner ? 'Your listing' : 'Marketplace listing'),
+              actions: [
+                if (isOwner)
+                  IconButton(
+                    tooltip: 'Open My Listings',
+                    onPressed: () => _openMarketplaceAccountSubTab(
+                      context,
+                      MarketplaceAccountHub.listingsTabIndex,
+                    ),
+                    icon: const Icon(Icons.inventory_2_outlined),
+                  ),
+                IconButton(
+                  tooltip: 'Marketplace home',
+                  onPressed: () => context.go('/'),
+                  icon: const Icon(Icons.home_outlined),
+                ),
+              ],
             ),
-          ],
-        ),
-        body: FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          future: _listing,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) {
-              return _MarketplaceRouteLoadFailure(
-                title: 'Listing could not be loaded',
-                message:
-                    'Check your connection or account access, then try again.',
-                onRetry: _retry,
-              );
-            }
-            final document = snapshot.data;
-            if (document == null || !document.exists) {
-              return _MarketplaceRouteLoadFailure(
-                title: 'Listing unavailable',
-                message:
-                    'This listing may have been removed, archived, or the link may be incorrect.',
-                onRetry: _retry,
-              );
-            }
-            return _ListingDetails(
-              MarketplaceListing.fromFirestore(document),
-              fullPage: true,
-            );
-          },
-        ),
+            body: Builder(
+              builder: (context) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return _MarketplaceRouteLoadFailure(
+                    title: 'Listing could not be loaded',
+                    message:
+                        'Check your connection or account access, then try again.',
+                    onRetry: _retry,
+                  );
+                }
+                if (document == null || !document.exists) {
+                  return _MarketplaceRouteLoadFailure(
+                    title: 'Listing unavailable',
+                    message:
+                        'This listing may have been removed, archived, or the link may be incorrect.',
+                    onRetry: _retry,
+                  );
+                }
+                return _ListingDetails(
+                  MarketplaceListing.fromFirestore(document),
+                  fullPage: true,
+                );
+              },
+            ),
+          );
+        },
       );
 }
 
@@ -1072,6 +1106,14 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
   bool _reconcilingVerification = false;
   final Set<String> _syncedVerificationKeys = {};
 
+  Future<bool> _ensureListingProfileReady() async {
+    if (FirebaseAuth.instance.currentUser == null) return true;
+    return MarketplaceProfileGate.ensureComplete(
+      context,
+      action: MarketplaceProfileGateAction.createListing,
+    );
+  }
+
   void _openCreate({bool auction = false, bool wanted = false}) {
     if (!_features.marketplace) {
       _showFeatureUnavailable('Marketplace');
@@ -1083,6 +1125,17 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
     }
     if (wanted && !_features.wantedAds) {
       _showFeatureUnavailable('Wanted ads');
+      return;
+    }
+    if (FirebaseAuth.instance.currentUser != null) {
+      unawaited(() async {
+        if (!await _ensureListingProfileReady() || !mounted) return;
+        setState(() {
+          _createAuctionRequested = auction;
+          _createWantedRequested = wanted;
+          _tab = 2;
+        });
+      }());
       return;
     }
     setState(() {
@@ -1114,8 +1167,15 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
   }
 
   void _selectTab(int index) {
-    setState(() => _tab = index);
     if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+    if (index == 2 && FirebaseAuth.instance.currentUser != null) {
+      unawaited(() async {
+        if (!await _ensureListingProfileReady() || !mounted) return;
+        setState(() => _tab = index);
+      }());
+      return;
+    }
+    setState(() => _tab = index);
   }
 
   void _selectControlledTab(int index, bool enabled, String label) {
@@ -4151,17 +4211,24 @@ class _ListingCard extends StatelessWidget {
                     Row(
                       children: [
                         // Seller Avatar & Info
-                        CircleAvatar(
-                          radius: 12,
-                          backgroundColor: const Color(0xFFEFF6FF),
-                          child: Text(
-                            listing.sellerName.isNotEmpty
-                                ? listing.sellerName[0].toUpperCase()
-                                : 'P',
-                            style: const TextStyle(
-                              color: _orange,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                        MarketplaceUserAvatar(
+                          userUid: listing.sellerUid,
+                          photoUrl:
+                              '${listing.details['sellerPhotoUrl'] ?? ''}',
+                          size: 24,
+                          fallback: ColoredBox(
+                            color: const Color(0xFFEFF6FF),
+                            child: Center(
+                              child: Text(
+                                listing.sellerName.isNotEmpty
+                                    ? listing.sellerName[0].toUpperCase()
+                                    : 'P',
+                                style: const TextStyle(
+                                  color: _orange,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -4215,14 +4282,26 @@ class _ListingDetails extends StatefulWidget {
 class _ListingDetailsState extends State<_ListingDetails> {
   final _actions = MarketplaceActionsRepository();
   final _featureRepository = Phase1FeatureFlagRepository();
+  final Map<String, String> _ownerRequestIds = {};
   StreamSubscription<Phase1FeatureFlags>? _featureSubscription;
   Phase1FeatureFlags _features = Phase1FeatureFlags.safeDefaults;
+  MarketplaceListing? _reloadedListing;
+  String? _ownerActionBusy;
+  double? _ownerUploadProgress;
   bool _following = false;
   bool _notifications = false;
   int _selectedPhotoIndex = 0;
   String? _statusMessage;
-  MarketplaceListing get listing => widget.listing;
+  MarketplaceListing get listing => _reloadedListing ?? widget.listing;
   bool get _isWanted => listing.transactionType == 'Wanted / Seeking';
+  bool get _isOwner {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    return uid != null && uid.isNotEmpty && uid == listing.sellerUid;
+  }
+
+  String get _listingStatus =>
+      '${listing.details['status'] ?? 'active'}'.trim().toLowerCase();
+
   List<String> get _galleryPhotos {
     final urls = marketplaceListingImageUrls(listing.details);
     if (urls.isNotEmpty) return urls;
@@ -4253,7 +4332,8 @@ class _ListingDetailsState extends State<_ListingDetails> {
       },
     );
     if (listing.documentId != null &&
-        FirebaseAuth.instance.currentUser != null) {
+        FirebaseAuth.instance.currentUser != null &&
+        !_isOwner) {
       _actions.recordListingEvent(listing.id, 'view').catchError((_) {});
     }
   }
@@ -4262,6 +4342,422 @@ class _ListingDetailsState extends State<_ListingDetails> {
   void dispose() {
     _featureSubscription?.cancel();
     super.dispose();
+  }
+
+  Future<void> _reloadListingDocument() async {
+    if (listing.documentId == null) return;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('public_listings')
+          .doc(listing.id)
+          .get();
+      if (!mounted || !doc.exists) return;
+      setState(() {
+        _reloadedListing = MarketplaceListing.fromFirestore(doc);
+        if (_selectedPhotoIndex >= _galleryPhotos.length) {
+          _selectedPhotoIndex = 0;
+        }
+      });
+    } catch (_) {}
+  }
+
+  void _openOwnerListingsHub() {
+    _openMarketplaceAccountSubTab(
+      context,
+      MarketplaceAccountHub.listingsTabIndex,
+    );
+  }
+
+  Future<void> _uploadOwnerListingPhotos() async {
+    if (listing.documentId == null || _ownerActionBusy != null) return;
+    try {
+      final mediaRepo = MarketplaceMediaRepository();
+      final picked = await mediaRepo.pickPhotos(0);
+      if (picked.isEmpty || !mounted) return;
+      setState(() {
+        _ownerActionBusy =
+            'Uploading ${picked.length} photo${picked.length == 1 ? '' : 's'}…';
+        _ownerUploadProgress = 0;
+      });
+      final uploaded = await mediaRepo.upload(
+        listingId: listing.id,
+        photos: picked,
+        onProgress: (progress) {
+          if (mounted) {
+            setState(() => _ownerUploadProgress = progress.overallProgress);
+          }
+        },
+      );
+      final existingVideo = '${listing.details['videoUrl'] ?? ''}'.trim();
+      await MarketplaceCatalogRepository().updateListingMedia(
+        listing.id,
+        imageUrls: uploaded.imageUrls,
+        imageHashes: uploaded.imageHashes,
+        thumbnailUrl: uploaded.imageUrls.firstOrNull,
+        videoUrl: existingVideo.isEmpty ? null : existingVideo,
+        status: 'complete',
+      );
+      await _reloadListingDocument();
+      _notice('Photos uploaded and published on your listing.');
+    } catch (error) {
+      _notice(
+        marketplaceCommandErrorMessage(
+          error,
+          fallback: error is MarketplaceMediaUploadException
+              ? error.userMessage
+              : 'Photos could not be uploaded. Please try again.',
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _ownerActionBusy = null;
+          _ownerUploadProgress = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _editOwnerListingDetails() async {
+    if (listing.documentId == null || _ownerActionBusy != null) return;
+    final data = listing.details;
+    final titleCtrl = TextEditingController(text: listing.title);
+    final priceCtrl = TextEditingController(
+      text: listing.numericPrice == null ? '' : '${listing.numericPrice}',
+    );
+    final quantityCtrl = TextEditingController(
+      text: listing.quantity == null ? '1' : '${listing.quantity}',
+    );
+    final descriptionCtrl = TextEditingController(text: listing.description);
+    final submitted = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Edit your listing'),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: titleCtrl,
+                      decoration: const InputDecoration(labelText: 'Title *'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: priceCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Price *',
+                        prefixText: r'$ ',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: quantityCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Quantity *',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: descriptionCtrl,
+                      minLines: 3,
+                      maxLines: 6,
+                      decoration: const InputDecoration(
+                        labelText: 'Description',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Save changes'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    final nextTitle = titleCtrl.text.trim();
+    final nextPrice = num.tryParse(priceCtrl.text.replaceAll(',', '').trim());
+    final nextQty = int.tryParse(quantityCtrl.text.replaceAll(',', '').trim());
+    final nextDesc = descriptionCtrl.text.trim();
+    titleCtrl.dispose();
+    priceCtrl.dispose();
+    quantityCtrl.dispose();
+    descriptionCtrl.dispose();
+    if (!submitted || !mounted) return;
+    if (nextTitle.isEmpty ||
+        nextPrice == null ||
+        nextPrice <= 0 ||
+        nextQty == null ||
+        nextQty < 1) {
+      _notice('Enter a title, valid price, and valid quantity.');
+      return;
+    }
+    await _runOwnerCommand(
+      key: 'edit-${data['revision'] ?? 1}',
+      busyLabel: 'Saving listing details…',
+      command: 'updateMarketplaceListingDetails',
+      payload: {
+        'listingId': listing.id,
+        'expectedRevision': (data['revision'] as num?)?.toInt() ?? 1,
+        'patch': {
+          'title': nextTitle,
+          'price': nextPrice,
+          'quantity': nextQty,
+          'description': nextDesc,
+        },
+      },
+      successMessage: 'Listing details updated.',
+    );
+  }
+
+  Future<void> _transitionOwnerListing(String action) async {
+    if (listing.documentId == null || _ownerActionBusy != null) return;
+    const titles = {
+      'pause': 'Pause this listing?',
+      'activate': 'Reactivate this listing?',
+      'mark_sold': 'Mark this listing as sold?',
+      'mark_fulfilled': 'Mark this wanted request as fulfilled?',
+      'archive': 'Archive this listing?',
+    };
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(titles[action] ?? 'Update listing status?'),
+            content: const Text(
+              'This status update takes effect immediately on Pipe Buyer.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Confirm'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed || !mounted) return;
+    await _runOwnerCommand(
+      key: action,
+      busyLabel: 'Updating listing status…',
+      command: 'transitionMarketplaceListing',
+      payload: {'listingId': listing.id, 'action': action},
+      successMessage: 'Listing status updated.',
+    );
+  }
+
+  Future<void> _runOwnerCommand({
+    required String key,
+    required String busyLabel,
+    required String command,
+    required Map<String, dynamic> payload,
+    required String successMessage,
+  }) async {
+    final requestId = _ownerRequestIds[key] ??=
+        '${listing.id}-$key-${DateTime.now().microsecondsSinceEpoch}';
+    setState(() => _ownerActionBusy = busyLabel);
+    try {
+      await MarketplaceCommandClient().execute(command, {
+        'requestId': requestId,
+        ...payload,
+      });
+      _ownerRequestIds.remove(key);
+      await _reloadListingDocument();
+      _notice(successMessage);
+    } catch (error) {
+      _notice(marketplaceCommandErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _ownerActionBusy = null);
+    }
+  }
+
+  Widget _ownerManagementPanel() {
+    final busy = _ownerActionBusy != null;
+    final status = _listingStatus;
+    final statusLabel = status.replaceAll('_', ' ').toUpperCase();
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F8FD),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFBFDBFE)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: PipeBuyerColors.ink,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.verified_user_outlined,
+                      size: 14,
+                      color: PipeBuyerColors.orange,
+                    ),
+                    SizedBox(width: 5),
+                    Text(
+                      'YOUR LISTING',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: .6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF16324F),
+                  ),
+                ),
+              ),
+              Text(
+                '${listing.views} views • ${listing.saves} saves • ${listing.messages} chats • ${listing.offerCount} offers',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF475569),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _galleryPhotos.isEmpty
+                ? 'You are viewing your own listing. Buyers currently see a category illustration — upload photos so buyers can inspect the actual item.'
+                : 'You are viewing your own listing. Manage photos, pricing, and availability directly from here.',
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+          ),
+          if (busy) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _ownerActionBusy!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_ownerUploadProgress != null) ...[
+              const SizedBox(height: 6),
+              LinearProgressIndicator(value: _ownerUploadProgress),
+            ],
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: busy ? null : _uploadOwnerListingPhotos,
+                style: FilledButton.styleFrom(
+                  backgroundColor: _orange,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                label: Text(
+                  _galleryPhotos.isEmpty ? 'Add photos' : 'Replace photos',
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: busy ? null : _editOwnerListingDetails,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Edit details'),
+              ),
+              if (status == 'active')
+                OutlinedButton.icon(
+                  onPressed:
+                      busy ? null : () => _transitionOwnerListing('pause'),
+                  icon: const Icon(Icons.pause_circle_outline, size: 18),
+                  label: const Text('Pause'),
+                ),
+              if (status == 'paused')
+                FilledButton.tonalIcon(
+                  onPressed:
+                      busy ? null : () => _transitionOwnerListing('activate'),
+                  icon: const Icon(Icons.play_circle_outline, size: 18),
+                  label: const Text('Reactivate'),
+                ),
+              if (!_isWanted &&
+                  (status == 'active' || status == 'pending_sale'))
+                FilledButton.tonalIcon(
+                  onPressed:
+                      busy ? null : () => _transitionOwnerListing('mark_sold'),
+                  icon: const Icon(Icons.task_alt, size: 18),
+                  label: const Text('Mark sold'),
+                ),
+              if (_isWanted && (status == 'active' || status == 'paused'))
+                FilledButton.tonalIcon(
+                  onPressed: busy
+                      ? null
+                      : () => _transitionOwnerListing('mark_fulfilled'),
+                  icon: const Icon(Icons.task_alt, size: 18),
+                  label: const Text('Mark fulfilled'),
+                ),
+              TextButton.icon(
+                onPressed: _openOwnerListingsHub,
+                icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                label: const Text('Open in My Listings'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -4298,18 +4794,37 @@ class _ListingDetailsState extends State<_ListingDetails> {
                   tooltip: 'Copy shareable listing link',
                   onPressed: _copyShareLink,
                   icon: const Icon(Icons.link_outlined)),
-              const SizedBox(width: 6),
-              Stack(clipBehavior: Clip.none, children: [
+              if (_isOwner) ...[
+                const SizedBox(width: 6),
                 IconButton.filledTonal(
-                    tooltip: 'Listing messages',
-                    onPressed: _messageSeller,
-                    icon: const Icon(Icons.chat_bubble_outline)),
-                Positioned(
-                    right: -2,
-                    top: -2,
-                    child: ListingMessageBadge(
-                        listingId: listing.id, sellerUid: listing.sellerUid))
-              ])
+                    tooltip: _galleryPhotos.isEmpty
+                        ? 'Add listing photos'
+                        : 'Replace listing photos',
+                    onPressed: _ownerActionBusy != null
+                        ? null
+                        : _uploadOwnerListingPhotos,
+                    icon: const Icon(Icons.add_a_photo_outlined)),
+                const SizedBox(width: 6),
+                IconButton.filledTonal(
+                    tooltip: 'Edit listing details',
+                    onPressed: _ownerActionBusy != null
+                        ? null
+                        : _editOwnerListingDetails,
+                    icon: const Icon(Icons.edit_outlined)),
+              ] else ...[
+                const SizedBox(width: 6),
+                Stack(clipBehavior: Clip.none, children: [
+                  IconButton.filledTonal(
+                      tooltip: 'Listing messages',
+                      onPressed: _messageSeller,
+                      icon: const Icon(Icons.chat_bubble_outline)),
+                  Positioned(
+                      right: -2,
+                      top: -2,
+                      child: ListingMessageBadge(
+                          listingId: listing.id, sellerUid: listing.sellerUid))
+                ]),
+              ],
             ]),
             if (_statusMessage != null)
               Container(
@@ -4328,35 +4843,100 @@ class _ListingDetailsState extends State<_ListingDetails> {
                         onPressed: () => setState(() => _statusMessage = null),
                         icon: const Icon(Icons.close, size: 18))
                   ])),
+            if (_isOwner) ...[
+              const SizedBox(height: 14),
+              _ownerManagementPanel(),
+            ],
             const SizedBox(height: 16),
-            Container(
-                height: _galleryPhotos.isEmpty ? 150 : 210,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(18)),
-                child: _galleryPhotos.isEmpty
-                    ? Center(
-                        child: IndustrialAssetIcon(
-                            label: listing.title,
-                            assetPath: _isWanted
-                                ? IndustrialIconAssets.wantedEquipment
-                                : MarketplaceCatalogPhotoAssets.forProductType(
-                                        listing.category,
-                                        listing.productType) ??
-                                    IndustrialIconAssets.forLabel(
-                                        listing.productType) ??
-                                    IndustrialIconAssets.forLabel(
-                                        listing.title) ??
-                                    MarketplaceCatalogPhotoAssets.forCategory(
-                                        listing.category) ??
-                                    IndustrialIconAssets.forLabel(
-                                        listing.category),
-                            size: 136,
-                            borderRadius: 18,
-                            fallback:
-                                Icon(listing.icon, size: 90, color: _orange)))
-                    : GestureDetector(
+            _galleryPhotos.isEmpty
+                ? SizedBox(
+                    height: 220,
+                    width: double.infinity,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _MarketplaceArtworkPanel(
+                          label: listing.title,
+                          assetPath: _isWanted
+                              ? IndustrialIconAssets.wantedEquipment
+                              : MarketplaceCatalogPhotoAssets.forProductType(
+                                      listing.category, listing.productType) ??
+                                  IndustrialIconAssets.forLabel(
+                                      listing.productType) ??
+                                  IndustrialIconAssets.forLabel(
+                                      listing.title) ??
+                                  MarketplaceCatalogPhotoAssets.forCategory(
+                                      listing.category) ??
+                                  IndustrialIconAssets.forLabel(
+                                      listing.category),
+                          fallbackIcon: listing.icon,
+                          borderRadius: 18,
+                        ),
+                        Positioned(
+                          left: 12,
+                          bottom: 12,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xCC0F172A),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: .16),
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.image_not_supported_outlined,
+                                  size: 13,
+                                  color: _orange,
+                                ),
+                                SizedBox(width: 5),
+                                Text(
+                                  'Seller photo not provided',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (_isOwner)
+                          Positioned(
+                            right: 12,
+                            bottom: 12,
+                            child: FilledButton.icon(
+                              onPressed: _ownerActionBusy != null
+                                  ? null
+                                  : _uploadOwnerListingPhotos,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: _orange,
+                                foregroundColor: Colors.white,
+                              ),
+                              icon: const Icon(
+                                Icons.add_a_photo_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Add photos'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  )
+                : Container(
+                    height: 210,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(18)),
+                    child: GestureDetector(
                         onTap: () => PipeBuyerPhotoLightbox.open(
                               context,
                               photos: _galleryPhotos,
@@ -4369,12 +4949,14 @@ class _ListingDetailsState extends State<_ListingDetails> {
                             child: ClipRRect(
                                 borderRadius: BorderRadius.circular(18),
                                 child: PipeBuyerCachedImage(
-                                    imageUrl:
-                                        _galleryPhotos[_selectedPhotoIndex.clamp(0, _galleryPhotos.length - 1)],
+                                    imageUrl: _galleryPhotos[_selectedPhotoIndex
+                                        .clamp(0, _galleryPhotos.length - 1)],
                                     width: double.infinity,
                                     height: 210,
                                     fit: BoxFit.cover,
-                                    fallback: Center(child: Icon(listing.icon, size: 90, color: _orange))))))),
+                                    fallback: Center(
+                                        child: Icon(listing.icon,
+                                            size: 90, color: _orange))))))),
             if (_galleryPhotos.length > 1) ...[
               const SizedBox(height: 10),
               SizedBox(
@@ -4464,6 +5046,8 @@ class _ListingDetailsState extends State<_ListingDetails> {
                         child: Row(children: [
                           MarketplaceUserAvatar(
                               userUid: listing.sellerUid,
+                              photoUrl:
+                                  '${listing.details['sellerPhotoUrl'] ?? ''}',
                               size: 40,
                               fallback: Center(
                                   child: Text(
@@ -4480,7 +5064,10 @@ class _ListingDetailsState extends State<_ListingDetails> {
                                   children: [
                                 Row(children: [
                                   Flexible(
-                                      child: Text(listing.sellerName,
+                                      child: Text(
+                                          _isOwner
+                                              ? '${listing.sellerName} (You)'
+                                              : listing.sellerName,
                                           style: const TextStyle(
                                               fontWeight: FontWeight.w800))),
                                   if (listing.sellerVerified)
@@ -4491,9 +5078,11 @@ class _ListingDetailsState extends State<_ListingDetails> {
                                             color: PipeBuyerColors.success))
                                 ]),
                                 Text(
-                                    _isWanted
-                                        ? 'View buyer profile and wanted ads'
-                                        : 'View seller profile and listings',
+                                    _isOwner
+                                        ? 'Open your public seller storefront'
+                                        : _isWanted
+                                            ? 'View buyer profile and wanted ads'
+                                            : 'View seller profile and listings',
                                     style: const TextStyle(
                                         color: _muted, fontSize: 11))
                               ])),
@@ -4512,44 +5101,46 @@ class _ListingDetailsState extends State<_ListingDetails> {
             const SizedBox(height: 16),
             _locationPanel(),
             const SizedBox(height: 16),
-            if (_isWanted)
-              FilledButton.icon(
-                  onPressed: _messageSeller,
-                  icon: const Icon(Icons.reply_outlined),
-                  style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF7557D3),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(50)),
-                  label: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Text('Respond to wanted ad'),
-                    const SizedBox(width: 6),
-                    ListingMessageBadge(
-                        listingId: listing.id, sellerUid: listing.sellerUid)
-                  ]))
-            else
-              Row(children: [
-                Expanded(
-                    child: OutlinedButton.icon(
-                        onPressed: _messageSeller,
-                        icon: const Icon(Icons.chat_bubble_outline),
-                        label: Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Text('Message seller'),
-                          const SizedBox(width: 6),
-                          ListingMessageBadge(
-                              listingId: listing.id,
-                              sellerUid: listing.sellerUid)
-                        ]))),
-                if (_features.offers) ...[
-                  const SizedBox(width: 10),
+            if (!_isOwner) ...[
+              if (_isWanted)
+                FilledButton.icon(
+                    onPressed: _messageSeller,
+                    icon: const Icon(Icons.reply_outlined),
+                    style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF7557D3),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(50)),
+                    label: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Text('Respond to wanted ad'),
+                      const SizedBox(width: 6),
+                      ListingMessageBadge(
+                          listingId: listing.id, sellerUid: listing.sellerUid)
+                    ]))
+              else
+                Row(children: [
                   Expanded(
-                      child: FilledButton(
-                          onPressed: _makeOffer,
-                          style: FilledButton.styleFrom(
-                              backgroundColor: _orange,
-                              foregroundColor: Colors.white),
-                          child: const Text('Make offer')))
-                ],
-              ]),
+                      child: OutlinedButton.icon(
+                          onPressed: _messageSeller,
+                          icon: const Icon(Icons.chat_bubble_outline),
+                          label: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Text('Message seller'),
+                            const SizedBox(width: 6),
+                            ListingMessageBadge(
+                                listingId: listing.id,
+                                sellerUid: listing.sellerUid)
+                          ]))),
+                  if (_features.offers) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: FilledButton(
+                            onPressed: _makeOffer,
+                            style: FilledButton.styleFrom(
+                                backgroundColor: _orange,
+                                foregroundColor: Colors.white),
+                            child: const Text('Make offer')))
+                  ],
+                ]),
+            ],
             if (_features.dispatch) ...[
               const SizedBox(height: 10),
               MarketplaceDispatchQuoteCard(onPressed: _getTruckingQuote),
@@ -4560,35 +5151,37 @@ class _ListingDetailsState extends State<_ListingDetails> {
                 marketplaceCategory: listing.category,
               ),
             ],
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(
-                  child: OutlinedButton.icon(
-                      onPressed: () => _setFollow(!_following),
-                      icon: Icon(_following
-                          ? Icons.person_remove_outlined
-                          : Icons.person_add_alt),
-                      label: Text(_following
-                          ? 'Following ${_isWanted ? 'buyer' : 'seller'}'
-                          : 'Save ${_isWanted ? 'buyer' : 'seller'} profile'))),
-              if (_following) ...[
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                    tooltip: _notifications
-                        ? 'New listing alerts on'
-                        : 'Notify me of new listings',
-                    onPressed: () => _setNotifications(!_notifications),
-                    icon: Icon(_notifications
-                        ? Icons.notifications_active
-                        : Icons.notifications_none))
-              ]
-            ]),
-            Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                    onPressed: _reportListing,
-                    icon: const Icon(Icons.flag_outlined),
-                    label: const Text('Report listing')))
+            if (!_isOwner) ...[
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(
+                    child: OutlinedButton.icon(
+                        onPressed: () => _setFollow(!_following),
+                        icon: Icon(_following
+                            ? Icons.person_remove_outlined
+                            : Icons.person_add_alt),
+                        label: Text(_following
+                            ? 'Following ${_isWanted ? 'buyer' : 'seller'}'
+                            : 'Save ${_isWanted ? 'buyer' : 'seller'} profile'))),
+                if (_following) ...[
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                      tooltip: _notifications
+                          ? 'New listing alerts on'
+                          : 'Notify me of new listings',
+                      onPressed: () => _setNotifications(!_notifications),
+                      icon: Icon(_notifications
+                          ? Icons.notifications_active
+                          : Icons.notifications_none))
+                ]
+              ]),
+              Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                      onPressed: _reportListing,
+                      icon: const Icon(Icons.flag_outlined),
+                      label: const Text('Report listing'))),
+            ]
           ]);
 
   Future<void> _copyShareLink() async {
@@ -4872,15 +5465,18 @@ class _ListingDetailsState extends State<_ListingDetails> {
                             : 'Exact location available by request'),
                     style: const TextStyle(fontWeight: FontWeight.w800)),
                 Text(
-                    _isWanted
-                        ? 'Ask the buyer to confirm the destination or service area.'
-                        : 'Ask the seller for pickup directions.',
+                    _isOwner
+                        ? 'Your exact coordinates stay private until you share directions.'
+                        : _isWanted
+                            ? 'Ask the buyer to confirm the destination or service area.'
+                            : 'Ask the seller for pickup directions.',
                     style: const TextStyle(fontSize: 11, color: _muted))
               ])),
-          IconButton.filled(
-              tooltip: 'Request location',
-              onPressed: _requestLocation,
-              icon: const Icon(Icons.send_outlined))
+          if (!_isOwner)
+            IconButton.filled(
+                tooltip: 'Request location',
+                onPressed: _requestLocation,
+                icon: const Icon(Icons.send_outlined))
         ]));
   }
 
@@ -4911,11 +5507,28 @@ class _ListingDetailsState extends State<_ListingDetails> {
   }
 
   Future<void> _messageSeller() async {
+    if (_isOwner) {
+      _openMarketplaceAccountSubTab(
+        context,
+        MarketplaceAccountHub.messagesTabIndex,
+      );
+      return;
+    }
     if (FirebaseAuth.instance.currentUser == null) {
       await Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const MarketplaceAuthPage()));
       if (FirebaseAuth.instance.currentUser == null) return;
     }
+    if (!mounted) return;
+    if (!await MarketplaceProfileGate.ensureComplete(
+      context,
+      action: _isWanted
+          ? MarketplaceProfileGateAction.respondWanted
+          : MarketplaceProfileGateAction.messageSeller,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     try {
       final conversationId = await _actions.ensureConversation(
           listingId: listing.id,
@@ -4942,10 +5555,24 @@ class _ListingDetailsState extends State<_ListingDetails> {
   }
 
   Future<void> _makeOffer() async {
+    if (_isOwner) return;
     if (!_features.offers) {
       _notice('Offers are temporarily unavailable.');
       return;
     }
+    if (FirebaseAuth.instance.currentUser == null) {
+      await Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const MarketplaceAuthPage()));
+      if (FirebaseAuth.instance.currentUser == null) return;
+    }
+    if (!mounted) return;
+    if (!await MarketplaceProfileGate.ensureComplete(
+      context,
+      action: MarketplaceProfileGateAction.makeOffer,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     if (listing.transactionType == 'Auction') {
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid == null) return _notice('Sign in to participate in auctions.');
@@ -5210,6 +5837,20 @@ class _ListingDetailsState extends State<_ListingDetails> {
   }
 
   Future<void> _requestLocation() async {
+    if (_isOwner) return;
+    if (FirebaseAuth.instance.currentUser == null) {
+      await Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const MarketplaceAuthPage()));
+      if (FirebaseAuth.instance.currentUser == null) return;
+    }
+    if (!mounted) return;
+    if (!await MarketplaceProfileGate.ensureComplete(
+      context,
+      action: MarketplaceProfileGateAction.requestLocation,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     final note = await _textDialog(
         _isWanted ? 'Confirm delivery area' : 'Request pickup location',
         _isWanted
@@ -6550,6 +7191,7 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _listingHeader(user),
+                  _profileRequirementBanner(user),
                   const SizedBox(height: 12),
                   Form(
                     key: _formKey,
@@ -8099,7 +8741,95 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
     PipeFeedback.show(context, message: message, tone: PipeStatusTone.error);
   }
 
+  Widget _profileRequirementBanner(User user) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        final data = snapshot.data?.data();
+        if (data == null) return const SizedBox.shrink();
+        final readiness = evaluateMarketplaceProfileStatus(
+          data,
+          authDisplayName: user.displayName,
+          authPhoneNumber: user.phoneNumber,
+        );
+        if (readiness.isComplete) return const SizedBox.shrink();
+        return Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF5E8),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFF5D0A9)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.assignment_ind_outlined,
+                color: _orange,
+                size: 24,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Profile completion required before publishing (${readiness.completionPercent}%)',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Complete ${readiness.missingItems.map((item) => item.label).join(', ')} in your 3-step marketplace profile. Progress saves live as a draft.',
+                      style: const TextStyle(fontSize: 12, color: _muted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push<bool>(
+                    MaterialPageRoute<bool>(
+                      builder: (_) => MarketplaceProfilePage(
+                        onboarding: true,
+                        requireCompletion: true,
+                        initialAccountType: readiness.accountType,
+                        initialStep: readiness.recommendedInitialStep,
+                      ),
+                    ),
+                  );
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: _orange,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                label: Text(
+                  'Step ${readiness.recommendedInitialStep + 1} of 3',
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _publish() async {
+    if (!await MarketplaceProfileGate.ensureComplete(
+      context,
+      action: MarketplaceProfileGateAction.publishListing,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     if (_isAuction && !widget.auctionsEnabled) {
       _showDisabledFeature('Timed auctions');
       return;
@@ -8167,11 +8897,85 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
         return;
       }
     }
+    if (!_isWanted && _photos.isEmpty) {
+      final publishWithoutPhotos = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              icon: const Icon(
+                Icons.add_a_photo_outlined,
+                color: _orange,
+                size: 32,
+              ),
+              title: const Text('Publish without photos?'),
+              content: const Text(
+                'Listings with real equipment or material photos receive significantly more buyer inquiries. Without photos, Pipe Buyer displays a category illustration until you upload photos.',
+              ),
+              actions: [
+                TextButton.icon(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Add photos first'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _orange,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Publish anyway'),
+                ),
+              ],
+            ),
+          ) ??
+          false;
+      if (!publishWithoutPhotos || !mounted) {
+        if (mounted && !_publishing) {
+          unawaited(_selectPhotos());
+        }
+        return;
+      }
+    }
     setState(() => _publishing = true);
     try {
       final rawPrice = marketplaceMoneyValue(_price.text);
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw StateError('Sign in required.');
+      Map<String, dynamic> sellerUserDoc = const <String, dynamic>{};
+      Map<String, dynamic> sellerPersonalDoc = const <String, dynamic>{};
+      Map<String, dynamic> sellerBusinessDoc = const <String, dynamic>{};
+      try {
+        final db = FirebaseFirestore.instance;
+        final docs = await Future.wait([
+          db.collection('users').doc(user.uid).get(),
+          db.collection('public_seller_profiles').doc(user.uid).get(),
+          db.collection('public_business_profiles').doc(user.uid).get(),
+        ]);
+        sellerUserDoc = docs[0].data() ?? const <String, dynamic>{};
+        sellerPersonalDoc = docs[1].data() ?? const <String, dynamic>{};
+        sellerBusinessDoc = docs[2].data() ?? const <String, dynamic>{};
+      } catch (_) {}
+      final isBusinessSeller =
+          '${sellerUserDoc['accountType'] ?? ''}'.trim() == 'business';
+      final resolvedSellerName = [
+        if (isBusinessSeller) '${sellerBusinessDoc['publicName'] ?? ''}',
+        '${sellerPersonalDoc['displayName'] ?? ''}',
+        '${sellerUserDoc['display_name'] ?? ''}',
+        user.displayName ?? '',
+        user.email ?? '',
+      ].map((item) => item.trim()).firstWhere(
+            (item) => item.isNotEmpty,
+            orElse: () => 'Marketplace seller',
+          );
+      final resolvedSellerPhotoUrl = [
+        if (isBusinessSeller) '${sellerBusinessDoc['photoUrl'] ?? ''}',
+        '${sellerPersonalDoc['photoUrl'] ?? ''}',
+        '${sellerUserDoc['photo_url'] ?? ''}',
+        user.photoURL ?? '',
+      ].map((item) => item.trim()).firstWhere(
+            (item) => item.startsWith('https://') || item.startsWith('http://'),
+            orElse: () => '',
+          );
+      final resolvedSellerVerified = sellerUserDoc['accountVerified'] == true;
       final isPipeListing = _isPipeSelection;
       final isStructuredEquipment = _isStructuredEquipment;
       final isProperty = _isProperty;
@@ -8296,9 +9100,10 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
         'openToOffers': _priceFlexibility == 'Open to offers',
         'currency': 'CAD',
         'description': _description.text.trim(),
-        'sellerName': user.displayName ?? user.email ?? 'Marketplace seller',
-        'sellerPhotoUrl': user.photoURL,
-        'sellerVerified': false,
+        'sellerName': resolvedSellerName,
+        'sellerPhotoUrl':
+            resolvedSellerPhotoUrl.isEmpty ? null : resolvedSellerPhotoUrl,
+        'sellerVerified': resolvedSellerVerified,
         'imageUrls': const <String>[],
         'thumbnailUrl': null,
         'videoUrl': null,

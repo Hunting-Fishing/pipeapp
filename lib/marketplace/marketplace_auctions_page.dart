@@ -21,6 +21,7 @@ import 'marketplace_listing_media.dart';
 import 'marketplace_listing_status.dart';
 import 'marketplace_listing_specs.dart';
 import 'marketplace_money.dart';
+import 'marketplace_profile_gate.dart';
 import 'marketplace_timed_buying_presentation.dart';
 import 'marketplace_timed_buying_engagement.dart';
 import 'marketplace_timed_buying_trust.dart';
@@ -1162,6 +1163,13 @@ class _AuctionDetailsState extends State<_AuctionDetails> {
       );
 
   Future<void> _placeBid() async {
+    if (!await MarketplaceProfileGate.ensureComplete(
+      context,
+      action: MarketplaceProfileGateAction.placeBid,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     final amount = num.tryParse(_bid.text.replaceAll(RegExp(r'[^0-9.]'), ''));
     if (amount == null) {
       PipeFeedback.show(
@@ -1221,6 +1229,13 @@ class _AuctionDetailsState extends State<_AuctionDetails> {
   }
 
   Future<void> _buyNow(num price) async {
+    if (!await MarketplaceProfileGate.ensureComplete(
+      context,
+      action: MarketplaceProfileGateAction.placeBid,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(

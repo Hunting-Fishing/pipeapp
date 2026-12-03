@@ -109,3 +109,47 @@ test("legacy profile can normalize account type and save mapped community", asyn
     updatedAt,
   }, {merge: true}));
 });
+
+test("google signup seed and live profileDraft updates succeed without touching protected trust keys", async () => {
+  const uid = "google-onboarding-user";
+  const db = testEnvironment.authenticatedContext(uid).firestore();
+  const now = Timestamp.fromDate(new Date("2026-11-07T12:00:00.000Z"));
+
+  await assertSucceeds(setDoc(doc(db, "users", uid), {
+    uid,
+    email: "joan@example.com",
+    display_name: "Joan Gadin",
+    photo_url: "https://lh3.googleusercontent.com/a/example-photo=s96-c",
+    accountType: "personal",
+    roleVersion: 0,
+    signupRegion: "unknown",
+    profileComplete: false,
+    profileCompletion: 25,
+    accountVerified: false,
+    userScore: 70,
+    userScoreStanding: "new",
+    created_time: now,
+  }));
+
+  await assertSucceeds(setDoc(doc(db, "public_seller_profiles", uid), {
+    ownerUid: uid,
+    displayName: "Joan Gadin",
+    photoUrl: "https://lh3.googleusercontent.com/a/example-photo=s96-c",
+    updatedAt: now,
+  }, {merge: true}));
+
+  await assertSucceeds(setDoc(doc(db, "users", uid), {
+    accountType: "personal",
+    profileDraftStep: 1,
+    profileDraftUpdatedAt: now,
+    profileDraft: {
+      accountType: "personal",
+      step: 1,
+      displayName: "Joan Gadin",
+      phoneInput: "+17805550199",
+      communityQuery: "Grande Prairie",
+      personalBio: "Buying and selling oilfield pumps and pipe.",
+    },
+    profileCompletion: 50,
+  }, {merge: true}));
+});

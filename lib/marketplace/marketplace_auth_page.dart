@@ -12,6 +12,8 @@ import 'marketplace_auth_action_page.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_deep_links.dart';
 import 'marketplace_mfa.dart';
+import 'marketplace_profile_page.dart';
+import 'marketplace_profile_repository.dart';
 import 'regional_phone_field.dart';
 
 class MarketplaceAuthPage extends StatefulWidget {
@@ -531,7 +533,8 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                             : () => GoRouter.of(context)
                                 .go(MarketplaceDeepLinks.servicesDirectoryPath),
                         icon: const Icon(Icons.menu_book_rounded),
-                        label: const Text('Search Oil & Gas Services Directory'),
+                        label:
+                            const Text('Search Oil & Gas Services Directory'),
                       ),
                     ],
                     const SizedBox(height: 12),
@@ -644,29 +647,21 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
       final user = credential?.user;
       if (user == null) return;
 
-      final profileRef =
-          FirebaseFirestore.instance.collection('users').doc(user.uid);
-      final profile = await profileRef.get();
-      if (!profile.exists) {
-        await profileRef.set({
-          'uid': user.uid,
-          'email': user.email ?? '',
-          'display_name': user.displayName ?? '',
-          'photo_url': user.photoURL ?? '',
-          'accountType': 'personal',
-          'roleVersion': 0,
-          'signupRegion': 'unknown',
-          'profileComplete': false,
-          'profileCompletion': 0,
-          'accountVerified': false,
-          'userScore': 70,
-          'userScoreStanding': 'new',
-          'created_time': FieldValue.serverTimestamp(),
-        });
-      }
+      final isComplete =
+          await MarketplaceProfileRepository.ensureAuthUserSeeded(
+        user,
+      );
 
       if (!mounted) return;
       await _syncVerificationBestEffort();
+      if (!mounted) return;
+      if (!isComplete) {
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute<bool>(
+            builder: (_) => const MarketplaceProfilePage(onboarding: true),
+          ),
+        );
+      }
       if (mounted) Navigator.pop(context, true);
     } on FirebaseAuthException catch (error) {
       _notice(_friendlyGoogleAuthError(error),
@@ -718,6 +713,7 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                 'ownerUid': uid,
                 'publicName': _businessName.text.trim(),
                 'createdAt': FieldValue.serverTimestamp(),
+                'updatedAt': FieldValue.serverTimestamp(),
               });
           batch.set(
               FirebaseFirestore.instance
@@ -727,6 +723,17 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                 'ownerUid': uid,
                 'memberUids': [uid],
                 'createdAt': FieldValue.serverTimestamp(),
+              });
+        } else {
+          batch.set(
+              FirebaseFirestore.instance
+                  .collection('public_seller_profiles')
+                  .doc(uid),
+              {
+                'ownerUid': uid,
+                'displayName': _name.text.trim(),
+                'createdAt': FieldValue.serverTimestamp(),
+                'updatedAt': FieldValue.serverTimestamp(),
               });
         }
         try {
@@ -748,12 +755,20 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
         PipeFeedback.show(
           context,
           message: verificationSent
-              ? 'Welcome to Pipe Buyer! We sent a verification link to ${_email.text.trim()} — feel free to explore right away.'
-              : 'Welcome to Pipe Buyer! You can send a verification email anytime from Account > Verification & Security.',
+              ? 'Welcome to Pipe Buyer! We sent a verification link to ${_email.text.trim()} — complete your 3-step marketplace profile next.'
+              : 'Welcome to Pipe Buyer! Complete your 3-step marketplace profile next.',
           tone: PipeStatusTone.success,
           icon: Icons.celebration_outlined,
         );
-        Navigator.pop(context, true);
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute<bool>(
+            builder: (_) => MarketplaceProfilePage(
+              onboarding: true,
+              initialAccountType: _accountType,
+            ),
+          ),
+        );
+        if (mounted) Navigator.pop(context, true);
         return;
       } else {
         if (kIsWeb) {
@@ -780,39 +795,10 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
         }
         await user.getIdToken(true);
         await _syncVerificationBestEffort();
-        final profileRef =
-            FirebaseFirestore.instance.collection('users').doc(user.uid);
-        final profile = await profileRef.get();
-        if (!profile.exists) {
-          await profileRef.set({
-            'uid': user.uid,
-            'email': user.email ?? _email.text.trim(),
-            'display_name': user.displayName ?? '',
-            'accountType': 'personal',
-            'roleVersion': 0,
-            'signupRegion': 'unknown',
-            'profileComplete': false,
-            'profileCompletion': 0,
-            'accountVerified': false,
-            'userScore': 70,
-            'userScoreStanding': 'new',
-            'created_time': FieldValue.serverTimestamp(),
-            'profileRecoveredAt': FieldValue.serverTimestamp(),
-          });
-        } else if ('${profile.data()?['accountType'] ?? 'personal'}' ==
-            'personal') {
-          await FirebaseFirestore.instance
-              .collection('public_seller_profiles')
-              .doc(user.uid)
-              .set({
-            'ownerUid': user.uid,
-            'displayName':
-                profile.data()?['display_name'] ?? user.displayName ?? '',
-            'description': profile.data()?['sellerBio'],
-            'baseCommunity': profile.data()?['baseCommunity'],
-            'updatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
-        }
+        await MarketplaceProfileRepository.ensureAuthUserSeeded(
+          user,
+          fallbackEmail: _email.text.trim(),
+        );
         _notice('Signed in successfully. Welcome back.',
             error: false, icon: Icons.check_circle);
       }

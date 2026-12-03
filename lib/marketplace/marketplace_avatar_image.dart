@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 
+import '../core/design/pipe_buyer_modern_cards.dart';
 import '../core/design/pipe_buyer_theme.dart';
 
 class MarketplaceAvatarImage extends StatelessWidget {
@@ -28,11 +29,27 @@ class MarketplaceAvatarImage extends StatelessWidget {
   static final Map<String, Uint8List> _byteCache = {};
   static final Map<String, Future<Uint8List?>> _requestCache = {};
 
+  /// Returns true when [url] points to a Firebase Cloud Storage object that
+  /// should be resolved through [FirebaseStorage.refFromURL]. External OAuth
+  /// avatars (such as Google `lh3.googleusercontent.com` URLs) are loaded via
+  /// standard HTTPS image caching instead.
+  static bool isFirebaseStorageUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return false;
+    if (trimmed.startsWith('gs://')) return true;
+    final uri = Uri.tryParse(trimmed);
+    final host = (uri?.host ?? '').toLowerCase();
+    return host == 'firebasestorage.googleapis.com' ||
+        host.endsWith('.firebasestorage.app') ||
+        host.endsWith('.appspot.com');
+  }
+
   static Future<Uint8List?> loadBytes(String photoUrl) async {
-    if (!photoUrl.startsWith('http')) return null;
-    final cached = _byteCache[photoUrl];
+    final trimmed = photoUrl.trim();
+    if (!isFirebaseStorageUrl(trimmed)) return null;
+    final cached = _byteCache[trimmed];
     if (cached != null) return cached;
-    return _requestCache.putIfAbsent(photoUrl, () => _download(photoUrl));
+    return _requestCache.putIfAbsent(trimmed, () => _download(trimmed));
   }
 
   static Future<Uint8List?> _download(String photoUrl) async {
@@ -51,6 +68,7 @@ class MarketplaceAvatarImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cleanUrl = photoUrl.trim();
     final ring = borderColor ??
         (verified
             ? PipeBuyerColors.success
@@ -63,6 +81,70 @@ class MarketplaceAvatarImage extends StatelessWidget {
     Widget clipIdentity(Widget child) => business
         ? ClipRRect(borderRadius: businessRadius, child: child)
         : ClipOval(child: child);
+
+    final fallbackSurface = _AvatarSurface(
+      business: business,
+      child: Center(child: fallback),
+    );
+
+    Widget buildAvatarContent() {
+      if (cleanUrl.isEmpty ||
+          (!cleanUrl.startsWith('https://') &&
+              !cleanUrl.startsWith('http://') &&
+              !cleanUrl.startsWith('gs://'))) {
+        return fallbackSurface;
+      }
+      if (!isFirebaseStorageUrl(cleanUrl)) {
+        return PipeBuyerCachedImage(
+          key: ValueKey(cleanUrl),
+          imageUrl: cleanUrl,
+          width: innerSize,
+          height: innerSize,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.high,
+          fallback: fallbackSurface,
+        );
+      }
+      return FutureBuilder<Uint8List?>(
+        future: loadBytes(cleanUrl),
+        builder: (context, snapshot) {
+          final bytes = snapshot.data;
+          if (bytes != null) {
+            return Image.memory(
+              bytes,
+              key: ValueKey(cleanUrl),
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.high,
+              gaplessPlayback: true,
+            );
+          }
+          if (snapshot.connectionState != ConnectionState.done) {
+            return _AvatarSurface(
+              business: business,
+              child: const Center(
+                child: SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            );
+          }
+          if (cleanUrl.startsWith('https://') ||
+              cleanUrl.startsWith('http://')) {
+            return PipeBuyerCachedImage(
+              key: ValueKey('net-$cleanUrl'),
+              imageUrl: cleanUrl,
+              width: innerSize,
+              height: innerSize,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.high,
+              fallback: fallbackSurface,
+            );
+          }
+          return fallbackSurface;
+        },
+      );
+    }
 
     final frameDecoration = BoxDecoration(
       shape: business ? BoxShape.rectangle : BoxShape.circle,
@@ -97,37 +179,7 @@ class MarketplaceAvatarImage extends StatelessWidget {
                 child: clipIdentity(
                   SizedBox.square(
                     dimension: innerSize,
-                    child: FutureBuilder<Uint8List?>(
-                      future: loadBytes(photoUrl),
-                      builder: (context, snapshot) {
-                        final bytes = snapshot.data;
-                        if (bytes != null) {
-                          return Image.memory(
-                            bytes,
-                            key: ValueKey(photoUrl),
-                            fit: BoxFit.cover,
-                            filterQuality: FilterQuality.high,
-                            gaplessPlayback: true,
-                          );
-                        }
-                        if (snapshot.connectionState != ConnectionState.done &&
-                            photoUrl.startsWith('http')) {
-                          return _AvatarSurface(
-                            business: business,
-                            child: const Center(
-                              child: SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              ),
-                            ),
-                          );
-                        }
-                        return _AvatarSurface(
-                          business: business,
-                          child: Center(child: fallback),
-                        );
-                      },
-                    ),
+                    child: buildAvatarContent(),
                   ),
                 ),
               ),
@@ -224,62 +276,84 @@ class MarketplaceStorageMediaImage extends StatelessWidget {
   final Widget fallback;
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
-        future: MarketplaceAvatarImage.loadBytes(url),
-        builder: (context, snapshot) {
-          final bytes = snapshot.data;
-          if (bytes != null) {
-            return AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: Image.memory(
-                bytes,
-                key: ValueKey(url),
-                fit: fit,
-                filterQuality: FilterQuality.high,
-                gaplessPlayback: true,
-              ),
-            );
-          }
-          if (snapshot.connectionState != ConnectionState.done) {
-            return DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    PipeBuyerColors.ink,
-                    PipeBuyerColors.graphite,
-                  ],
-                ),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Positioned(
-                    right: -30,
-                    top: -38,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Color(0x1FFF6A00),
-                        shape: BoxShape.circle,
-                      ),
-                      child: SizedBox.square(dimension: 130),
-                    ),
-                  ),
-                  const SizedBox.square(
-                    dimension: 34,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: PipeBuyerColors.orange,
-                    ),
-                  ),
+  Widget build(BuildContext context) {
+    final trimmed = url.trim();
+    if (!MarketplaceAvatarImage.isFirebaseStorageUrl(trimmed) &&
+        (trimmed.startsWith('https://') || trimmed.startsWith('http://'))) {
+      return PipeBuyerCachedImage(
+        key: ValueKey(trimmed),
+        imageUrl: trimmed,
+        fit: fit,
+        filterQuality: FilterQuality.high,
+        fallback: fallback,
+      );
+    }
+    return FutureBuilder<Uint8List?>(
+      future: MarketplaceAvatarImage.loadBytes(trimmed),
+      builder: (context, snapshot) {
+        final bytes = snapshot.data;
+        if (bytes != null) {
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: Image.memory(
+              bytes,
+              key: ValueKey(trimmed),
+              fit: fit,
+              filterQuality: FilterQuality.high,
+              gaplessPlayback: true,
+            ),
+          );
+        }
+        if (snapshot.connectionState != ConnectionState.done) {
+          return DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  PipeBuyerColors.ink,
+                  PipeBuyerColors.graphite,
                 ],
               ),
-            );
-          }
-          return fallback;
-        },
-      );
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned(
+                  right: -30,
+                  top: -38,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Color(0x1FFF6A00),
+                      shape: BoxShape.circle,
+                    ),
+                    child: SizedBox.square(dimension: 130),
+                  ),
+                ),
+                const SizedBox.square(
+                  dimension: 34,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: PipeBuyerColors.orange,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+          return PipeBuyerCachedImage(
+            key: ValueKey('net-media-$trimmed'),
+            imageUrl: trimmed,
+            fit: fit,
+            filterQuality: FilterQuality.high,
+            fallback: fallback,
+          );
+        }
+        return fallback;
+      },
+    );
+  }
 }
 
 class MarketplaceUserAvatar extends StatefulWidget {
@@ -323,12 +397,13 @@ class _MarketplaceUserAvatarState extends State<MarketplaceUserAvatar> {
   }
 
   Future<String> _photoUrl() async {
-    if (widget.photoUrl.startsWith('http')) return widget.photoUrl;
+    final directUrl = widget.photoUrl.trim();
+    if (directUrl.startsWith('http')) return directUrl;
     if (widget.userUid.isEmpty) return '';
     final authUser = FirebaseAuth.instance.currentUser;
     if (authUser?.uid == widget.userUid &&
-        (authUser?.photoURL ?? '').startsWith('http')) {
-      return authUser!.photoURL!;
+        (authUser?.photoURL ?? '').trim().startsWith('http')) {
+      return authUser!.photoURL!.trim();
     }
     final firestore = FirebaseFirestore.instance;
     final profiles = await Future.wait([
@@ -353,6 +428,19 @@ class _MarketplaceUserAvatarState extends State<MarketplaceUserAvatar> {
               .trim();
       if (url.startsWith('http')) return url;
     }
+    try {
+      final listingSnap = await firestore
+          .collection('public_listings')
+          .where('sellerUid', isEqualTo: widget.userUid)
+          .limit(1)
+          .get()
+          .timeout(const Duration(seconds: 5));
+      if (listingSnap.docs.isNotEmpty) {
+        final listingPhoto =
+            '${listingSnap.docs.first.data()['sellerPhotoUrl'] ?? ''}'.trim();
+        if (listingPhoto.startsWith('http')) return listingPhoto;
+      }
+    } catch (_) {}
     return '';
   }
 
@@ -360,7 +448,7 @@ class _MarketplaceUserAvatarState extends State<MarketplaceUserAvatar> {
   Widget build(BuildContext context) => FutureBuilder<String>(
         future: _photoUrlFuture,
         builder: (context, snapshot) => MarketplaceAvatarImage(
-          photoUrl: snapshot.data ?? '',
+          photoUrl: snapshot.data ?? widget.photoUrl,
           size: widget.size,
           fallback: widget.fallback,
           verified: widget.verified,

@@ -54,17 +54,28 @@ service firebase.storage {
     }
 
     function ownsOpenListingDraft(userId, listingId) {
-      let draft = firestore.get(
-        /databases/(default)/documents/marketplace_listing_drafts/$(listingId)
-      ).data;
+      let draftPath =
+        /databases/(default)/documents/marketplace_listing_drafts/$(listingId);
       return isOwner(userId)
-        && draft.sellerUid == userId
-        && draft.status == 'awaiting_media';
+        && firestore.exists(draftPath)
+        && firestore.get(draftPath).data.sellerUid == userId
+        && firestore.get(draftPath).data.status == 'awaiting_media';
+    }
+
+    function ownsPublishedListing(userId, listingId) {
+      let listingPath =
+        /databases/(default)/documents/public_listings/$(listingId);
+      return isOwner(userId)
+        && firestore.exists(listingPath)
+        && firestore.get(listingPath).data.sellerUid == userId;
     }
 
     match /listing_media/{userId}/{listingId}/{fileName} {
       allow read: if true;
-      allow create, update: if ownsOpenListingDraft(userId, listingId)
+      allow create, update: if (
+          ownsOpenListingDraft(userId, listingId)
+          || ownsPublishedListing(userId, listingId)
+        )
         && (
           (fileName.matches('photo_([1-9]|1[0-2])\\.(jpg|jpeg|png)')
             && isImage()

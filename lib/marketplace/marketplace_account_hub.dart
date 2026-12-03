@@ -18,6 +18,7 @@ import 'marketplace_admin_access.dart';
 import 'marketplace_account_security_page.dart';
 import 'marketplace_account_device_repository.dart';
 import 'marketplace_auction_repository.dart';
+import 'marketplace_profile_gate.dart';
 import 'marketplace_profile_page.dart';
 import 'marketplace_support.dart';
 import 'marketplace_navigation.dart';
@@ -2819,6 +2820,13 @@ class _WantedMatchCardState extends State<_WantedMatchCard> {
     String title, {
     required bool alreadyContacted,
   }) async {
+    if (!await MarketplaceProfileGate.ensureComplete(
+      context,
+      action: MarketplaceProfileGateAction.respondWanted,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final conversationId =

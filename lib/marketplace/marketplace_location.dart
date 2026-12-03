@@ -107,6 +107,18 @@ class MarketplaceLocation {
         'publicName': publicName.trim(),
         'updatedAt': FieldValue.serverTimestamp(),
       };
+
+  Map<String, dynamic> toDraftMap() => {
+        'exactGeoPoint': exactGeoPoint,
+        'fullAddress': address.trim(),
+        'nearestTown': nearestTown.trim(),
+        'region': region.trim(),
+        'postalCode': postalCode.trim(),
+        'country': country.trim(),
+        'accessNotes': accessNotes.trim(),
+        'visibility': visibility.value,
+        'publicName': publicName.trim(),
+      };
 }
 
 MarketplaceLocation? marketplaceLocationFromOfferDelivery(dynamic value) {
