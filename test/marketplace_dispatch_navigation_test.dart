@@ -98,7 +98,8 @@ void main() {
     expect(providerActionCount, 1);
   });
 
-  testWidgets('registered provider sees Company Profile action', (tester) async {
+  testWidgets('registered provider sees Company Profile action',
+      (tester) async {
     await tester.binding.setSurfaceSize(const Size(1000, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -117,7 +118,8 @@ void main() {
     expect(find.text('List your business'), findsNothing);
   });
 
-  testWidgets('mobile Dispatch navigation remains horizontally scrollable',
+  testWidgets(
+      'mobile Dispatch shows every section without horizontal scrolling',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 780));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -129,13 +131,14 @@ void main() {
       onProviderAction: () {},
     ));
 
-    expect(find.byType(SingleChildScrollView), findsOneWidget);
-    expect(find.text('Dashboard'), findsOneWidget);
-    expect(find.text('Request Service'), findsOneWidget);
+    for (final label in ['Dashboard', 'Request Service', 'Directory', 'Jobs']) {
+      expect(find.text(label).hitTestable(), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('customer home exposes request, directory, jobs and business paths',
+  testWidgets(
+      'customer home exposes request, directory, jobs and business paths',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));

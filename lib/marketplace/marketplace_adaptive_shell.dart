@@ -36,6 +36,8 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
     required this.railDestinations,
     this.drawer,
     this.actions = const <Widget>[],
+    this.phoneActions,
+    this.compactSelectedPageIndex,
     this.railLeading,
     this.railTrailing,
     this.railFooter,
@@ -55,6 +57,8 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
   final List<MarketplaceShellDestination> railDestinations;
   final Widget? drawer;
   final List<Widget> actions;
+  final List<Widget>? phoneActions;
+  final int? compactSelectedPageIndex;
   final Widget? railLeading;
   final Widget? railTrailing;
   final Widget? railFooter;
@@ -202,10 +206,15 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
           );
         }
 
+        final phone = MarketplaceAdaptiveLayout.usesPhoneLayout(
+          availableWidth,
+        );
         return Scaffold(
           key: scaffoldKey,
           backgroundColor: effectiveBackground,
-          appBar: _buildAppBar(context, showMenuButton: drawer != null),
+          appBar: phone
+              ? _buildPhoneAppBar(context)
+              : _buildAppBar(context, showMenuButton: drawer != null),
           drawer: drawer,
           body: SafeArea(
             child: _MarketplaceCanvas(
@@ -218,78 +227,145 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
               ),
             ),
           ),
-          bottomNavigationBar: SafeArea(
-            top: false,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: effectiveNavigation,
-                border: Border(
-                  top: BorderSide(color: navigationBorder),
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x16000000),
-                    blurRadius: 18,
-                    offset: Offset(0, -5),
-                  ),
-                ],
-              ),
-              child: NavigationBarTheme(
-                data: NavigationBarThemeData(
-                  height: 72,
-                  backgroundColor: effectiveNavigation,
-                  indicatorColor: effectiveIndicator,
-                  iconTheme: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return const IconThemeData(
-                        color: PipeBuyerColors.orangePressed,
-                        size: 25,
-                      );
-                    }
-                    return IconThemeData(
-                      color: theme.colorScheme.onSurface.withValues(alpha: .76),
-                      size: 24,
-                    );
-                  }),
-                  labelTextStyle: WidgetStateProperty.resolveWith((states) {
-                    final selected = states.contains(WidgetState.selected);
-                    return TextStyle(
-                      fontSize: 12,
-                      fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
-                      color: selected
-                          ? theme.colorScheme.onSurface
-                          : theme.colorScheme.onSurface.withValues(alpha: .76),
-                    );
-                  }),
-                ),
-                child: NavigationBar(
-                  backgroundColor: effectiveNavigation,
-                  indicatorColor: effectiveIndicator,
-                  elevation: 0,
-                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                  selectedIndex: _selectedDestinationIndex(
-                        compactDestinations,
-                      ) ??
-                      0,
-                  onDestinationSelected: (index) => onDestinationSelected(
-                    compactDestinations[index].pageIndex,
-                  ),
-                  destinations: compactDestinations
-                      .map(
-                        (destination) => NavigationDestination(
-                          icon: destination.icon,
-                          selectedIcon:
-                              destination.selectedIcon ?? destination.icon,
-                          label: destination.label,
+          bottomNavigationBar: phone &&
+                  MediaQuery.viewInsetsOf(context).bottom > 0
+              ? null
+              : SafeArea(
+                  top: false,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: effectiveNavigation,
+                      border: Border(
+                        top: BorderSide(color: navigationBorder),
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x16000000),
+                          blurRadius: 18,
+                          offset: Offset(0, -5),
                         ),
-                      )
-                      .toList(growable: false),
+                      ],
+                    ),
+                    child: NavigationBarTheme(
+                      data: NavigationBarThemeData(
+                        height: phone ? 68 : 72,
+                        backgroundColor: effectiveNavigation,
+                        indicatorColor: phone
+                            ? Color.alphaBlend(
+                                PipeBuyerColors.orange.withValues(alpha: .14),
+                                effectiveNavigation,
+                              )
+                            : effectiveIndicator,
+                        iconTheme: WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.selected)) {
+                            return IconThemeData(
+                              color: phone
+                                  ? theme.colorScheme.onSurface
+                                  : PipeBuyerColors.orangePressed,
+                              size: 25,
+                            );
+                          }
+                          return IconThemeData(
+                            color: theme.colorScheme.onSurface
+                                .withValues(alpha: .76),
+                            size: 24,
+                          );
+                        }),
+                        labelTextStyle:
+                            WidgetStateProperty.resolveWith((states) {
+                          final selected =
+                              states.contains(WidgetState.selected);
+                          return TextStyle(
+                            fontSize: 12,
+                            fontWeight:
+                                selected ? FontWeight.w900 : FontWeight.w700,
+                            color: selected
+                                ? theme.colorScheme.onSurface
+                                : theme.colorScheme.onSurface
+                                    .withValues(alpha: .76),
+                          );
+                        }),
+                      ),
+                      child: NavigationBar(
+                        backgroundColor: effectiveNavigation,
+                        elevation: 0,
+                        labelBehavior:
+                            NavigationDestinationLabelBehavior.alwaysShow,
+                        selectedIndex: _selectedDestinationIndex(
+                              compactDestinations,
+                              pageIndex: compactSelectedPageIndex,
+                            ) ??
+                            0,
+                        onDestinationSelected: (index) => onDestinationSelected(
+                          compactDestinations[index].pageIndex,
+                        ),
+                        destinations: compactDestinations
+                            .map(
+                              (destination) => NavigationDestination(
+                                icon: destination.icon,
+                                selectedIcon: destination.selectedIcon ??
+                                    destination.icon,
+                                label: destination.label,
+                              ),
+                            )
+                            .toList(growable: false),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
         );
       },
+    );
+  }
+
+  AppBar _buildPhoneAppBar(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final canOpenMenu = drawer != null;
+    return AppBar(
+      toolbarHeight: 56,
+      backgroundColor: colors.surface,
+      foregroundColor: colors.onSurface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      shape: Border(bottom: BorderSide(color: theme.dividerColor)),
+      titleSpacing: canOpenMenu ? 0 : 16,
+      leading: canOpenMenu
+          ? IconButton(
+              tooltip: 'Open navigation',
+              onPressed: () => scaffoldKey.currentState?.openDrawer(),
+              icon: const Icon(Icons.menu_rounded),
+            )
+          : null,
+      automaticallyImplyLeading: false,
+      iconTheme: IconThemeData(color: colors.onSurface),
+      actionsIconTheme: IconThemeData(color: colors.onSurface),
+      title: selectedPageIndex == 0
+          ? InkWell(
+              key: const Key('pipe-buyer-header-logo'),
+              onTap: () => onDestinationSelected(0),
+              borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                child: Image.asset(
+                  'assets/images/pipe_buyer_logo_transparent.png',
+                  height: 32,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Pipe Buyer',
+                ),
+              ),
+            )
+          : Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: colors.onSurface,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+      actions: phoneActions ?? actions,
     );
   }
 
@@ -371,10 +447,12 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
   }
 
   int? _selectedDestinationIndex(
-    List<MarketplaceShellDestination> destinations,
-  ) {
+    List<MarketplaceShellDestination> destinations, {
+    int? pageIndex,
+  }) {
     final index = destinations.indexWhere(
-      (destination) => destination.pageIndex == selectedPageIndex,
+      (destination) =>
+          destination.pageIndex == (pageIndex ?? selectedPageIndex),
     );
     return index < 0 ? null : index;
   }

@@ -9,6 +9,7 @@ import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/data/bounded_firestore_query.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'industrial_icon_assets.dart';
+import 'marketplace_adaptive_layout.dart';
 import 'marketplace_auction_repository.dart';
 import 'marketplace_auction_settlement.dart';
 import 'marketplace_avatar_image.dart';
@@ -290,90 +291,101 @@ class _MarketplaceAuctionsPageState extends State<MarketplaceAuctionsPage> {
       return true;
     }).toList(growable: false);
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _AuctionPageHero(
-                liveCount: liveCount,
-                upcomingCount: upcomingCount,
-                endedCount: endedCount,
-                onCreateAuction: widget.onCreateAuction,
-                onShowLegend: () => showTimedBuyingAttentionLegend(context),
-              ),
-              const SizedBox(height: 12),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final compact = constraints.maxWidth < 720;
-                  final filters = SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(
-                          value: 'Live',
-                          icon: Icon(Icons.fiber_manual_record),
-                          label: Text('Live'),
+    return MarketplaceScrollableHeaderLayout(
+      header: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _AuctionPageHero(
+              liveCount: liveCount,
+              upcomingCount: upcomingCount,
+              endedCount: endedCount,
+              onCreateAuction: widget.onCreateAuction,
+              onShowLegend: () => showTimedBuyingAttentionLegend(context),
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 720;
+                const segments = [
+                  ButtonSegment(
+                    value: 'Live',
+                    icon: Icon(Icons.fiber_manual_record),
+                    label: Text('Live'),
+                  ),
+                  ButtonSegment(
+                    value: 'Upcoming',
+                    icon: Icon(Icons.schedule_outlined),
+                    label: Text('Upcoming'),
+                  ),
+                  ButtonSegment(
+                    value: 'Ended',
+                    icon: Icon(Icons.history_outlined),
+                    label: Text('Ended'),
+                  ),
+                  ButtonSegment(
+                    value: 'My Timed Buying',
+                    icon: Icon(Icons.person_outline),
+                    label: Text('My Timed Buying'),
+                  ),
+                ];
+                void select(String next) {
+                  if (next != _filter) setState(() => _filter = next);
+                }
+
+                final filters = compact
+                    ? Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final segment in segments)
+                            ChoiceChip(
+                              label: segment.label!,
+                              avatar: segment.icon,
+                              selected: _filter == segment.value,
+                              onSelected: (_) => select(segment.value),
+                            ),
+                        ],
+                      )
+                    : SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SegmentedButton<String>(
+                          segments: segments,
+                          selected: {_filter},
+                          onSelectionChanged: (values) => select(values.first),
                         ),
-                        ButtonSegment(
-                          value: 'Upcoming',
-                          icon: Icon(Icons.schedule_outlined),
-                          label: Text('Upcoming'),
-                        ),
-                        ButtonSegment(
-                          value: 'Ended',
-                          icon: Icon(Icons.history_outlined),
-                          label: Text('Ended'),
-                        ),
-                        ButtonSegment(
-                          value: 'My Timed Buying',
-                          icon: Icon(Icons.person_outline),
-                          label: Text('My Timed Buying'),
-                        ),
-                      ],
-                      selected: {_filter},
-                      onSelectionChanged: (values) {
-                        final next = values.first;
-                        if (next == _filter) return;
-                        setState(() => _filter = next);
-                      },
-                    ),
-                  );
-                  final density = MarketplaceGridDensityBar(
-                    selectedColumns: _gridColumns,
-                    onChanged: (value) => setState(() => _gridColumns = value),
-                  );
-                  if (compact) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        filters,
-                        const SizedBox(height: 8),
-                        Align(alignment: Alignment.centerRight, child: density),
-                      ],
-                    );
-                  }
-                  return Row(
+                      );
+                final density = MarketplaceGridDensityBar(
+                  selectedColumns: _gridColumns,
+                  onChanged: (value) => setState(() => _gridColumns = value),
+                );
+                if (compact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(child: filters),
-                      const SizedBox(width: 10),
-                      density,
+                      filters,
+                      const SizedBox(height: 8),
+                      Align(alignment: Alignment.centerRight, child: density),
                     ],
                   );
-                },
-              ),
-            ],
-          ),
+                }
+                return Row(
+                  children: [
+                    Expanded(child: filters),
+                    const SizedBox(width: 10),
+                    density,
+                  ],
+                );
+              },
+            ),
+          ],
         ),
-        Expanded(
-          child: TimedBuyingViewerParticipationScope(
-            viewerUid: uid,
-            child: _body(auctions),
-          ),
-        ),
-      ],
+      ),
+      body: TimedBuyingViewerParticipationScope(
+        viewerUid: uid,
+        child: _body(auctions),
+      ),
     );
   }
 

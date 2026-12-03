@@ -3013,26 +3013,45 @@ class MarketplaceConversationSafetyActions extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     );
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      children: [
-        FilledButton.tonalIcon(
-          onPressed: onReport,
-          style: style,
-          icon: const Icon(Icons.flag_outlined, size: 20),
-          label: const Text('Report chat'),
+    final actions = [
+      FilledButton.tonalIcon(
+        onPressed: onReport,
+        style: style,
+        icon: const Icon(Icons.flag_outlined, size: 20),
+        label: const Text('Report chat'),
+      ),
+      FilledButton.tonalIcon(
+        onPressed: onToggleBlock,
+        style: style,
+        icon: Icon(
+          blockedByViewer ? Icons.person_add_alt_1 : Icons.block_outlined,
+          size: 20,
         ),
-        FilledButton.tonalIcon(
-          onPressed: onToggleBlock,
-          style: style,
-          icon: Icon(
-            blockedByViewer ? Icons.person_add_alt_1 : Icons.block_outlined,
-            size: 20,
-          ),
-          label: Text(blockedByViewer ? 'Unblock member' : 'Block member'),
-        ),
-      ],
+        label: Text(blockedByViewer ? 'Unblock member' : 'Block member'),
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final phone = MarketplaceAdaptiveLayout.usesPhoneLayout(
+          MediaQuery.sizeOf(context).width,
+        );
+        final scale = MediaQuery.textScalerOf(context).scale(14);
+        final width = constraints.maxWidth;
+        final columns = width >= 350 && scale <= 16 ? 2 : 1;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: phone && width.isFinite
+              ? [
+                  for (final action in actions)
+                    SizedBox(
+                      width: (width - (columns - 1) * 8) / columns,
+                      child: action,
+                    ),
+                ]
+              : actions,
+        );
+      },
     );
   }
 }

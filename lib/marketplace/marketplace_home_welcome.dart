@@ -6,6 +6,7 @@ import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_commerce_components.dart';
 import '../core/design/pipe_buyer_modern_cards.dart';
 import '../core/design/pipe_buyer_theme.dart';
+import 'marketplace_adaptive_layout.dart';
 import 'marketplace_auth_action_page.dart';
 import 'marketplace_home_hero_assets.dart';
 import 'marketplace_navigation.dart';
@@ -400,131 +401,190 @@ class MarketplaceHomeIntentActions extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 900 ? 4 : 2;
+        final theme = Theme.of(context);
+        const panelPadding = EdgeInsets.all(14);
+        final width = (constraints.maxWidth - panelPadding.horizontal)
+            .clamp(0.0, constraints.maxWidth);
+        final phone = MarketplaceAdaptiveLayout.usesPhoneLayout(
+          MediaQuery.sizeOf(context).width,
+        );
+        final largeLabels = MediaQuery.textScalerOf(context).scale(15) > 20;
+        final columns = switch (width) {
+          >= 900 => 4,
+          < 306 when phone => 1,
+          _ when phone && largeLabels => 1,
+          _ => 2,
+        };
         const spacing = 10.0;
-        final cardWidth =
-            (constraints.maxWidth - (spacing * (columns - 1))) / columns;
+        final cardWidth = (width - spacing * (columns - 1)) / columns;
+
+        final cards = <Widget>[
+          SizedBox(
+            width: cardWidth,
+            child: _MarketplaceIntentCard(
+              icon: LucideIcons.search,
+              title: 'Browse inventory',
+              illustration: 'assets/images/pipe_buyer_action_browse.webp',
+              subtitle: phone
+                  ? 'Find pipe and equipment.'
+                  : 'Find pipe, equipment and industrial assets.',
+              onTap: onBrowse,
+            ),
+          ),
+          SizedBox(
+            width: cardWidth,
+            child: _MarketplaceIntentCard(
+              icon: LucideIcons.packagePlus,
+              title: 'Sell something',
+              illustration: 'assets/images/pipe_buyer_action_sell.webp',
+              subtitle: phone
+                  ? 'Post an item for sale.'
+                  : 'Create a guided Marketplace listing.',
+              onTap: onSell,
+            ),
+          ),
+          SizedBox(
+            width: cardWidth,
+            child: _MarketplaceIntentCard(
+              icon: LucideIcons.building2,
+              title: 'Search for services',
+              illustration:
+                  'assets/images/pipe_buyer_action_service_search.webp',
+              subtitle: phone
+                  ? 'Find oilfield services and crew lodging.'
+                  : 'Search Oil & Gas providers, training & crew hotels worldwide.',
+              onTap: onSearchServices,
+            ),
+          ),
+          SizedBox(
+            width: cardWidth,
+            child: _MarketplaceIntentCard(
+              icon: LucideIcons.badgeCheck,
+              title: 'List services',
+              illustration:
+                  'assets/images/pipe_buyer_action_list_services.webp',
+              subtitle: phone
+                  ? 'Add your business to the directory.'
+                  : 'Get Priority Verified placement in the Oilfield Directory.',
+              onTap: onListServices,
+            ),
+          ),
+          SizedBox(
+            width: cardWidth,
+            child: _MarketplaceIntentCard(
+              icon: LucideIcons.truck,
+              title: 'Request service',
+              illustration: 'assets/images/pipe_buyer_action_dispatch.webp',
+              subtitle: phone
+                  ? 'Request trucks or field services.'
+                  : 'Find trucking and industrial service providers.',
+              onTap: onDispatch,
+            ),
+          ),
+          SizedBox(
+            width: cardWidth,
+            child: _MarketplaceIntentCard(
+              icon: LucideIcons.megaphone,
+              title: 'Post wanted / RFQ',
+              illustration: 'assets/images/pipe_buyer_action_wanted.webp',
+              subtitle: phone
+                  ? 'Ask suppliers for a quote.'
+                  : 'Tell the market exactly what you need.',
+              onTap: onWanted,
+            ),
+          ),
+          SizedBox(
+            width: cardWidth,
+            child: _MarketplaceIntentCard(
+              icon: LucideIcons.shield,
+              title: 'Commercial insurance',
+              illustration: 'assets/images/pipe_buyer_action_insurance.webp',
+              subtitle: phone
+                  ? 'Explore fleet, rig, cargo and liability coverage.'
+                  : 'Compare MSA-ready fleet, rig, cargo & liability rates.',
+              onTap: onCommercialInsurance,
+            ),
+          ),
+          SizedBox(
+            width: cardWidth,
+            child: _MarketplaceIntentCard(
+              icon: LucideIcons.handshake,
+              title: 'Partner with us',
+              illustration: 'assets/images/pipe_buyer_action_partnerships.webp',
+              subtitle: phone
+                  ? 'Explore advertising and partnerships.'
+                  : 'Sponsor placements, OEM fleet showcases & corporate advertising.',
+              onTap: onPartnerWithUs,
+            ),
+          ),
+          if (onShopStore != null)
+            SizedBox(
+              width: cardWidth,
+              child: _MarketplaceIntentCard(
+                icon: LucideIcons.shoppingBag,
+                title: 'Shop tools & gear',
+                illustration: 'assets/images/pipe_buyer_action_shop.webp',
+                subtitle:
+                    'Curated pipe wrenches, welding gear, rigging & oilfield PPE.',
+                onTap: onShopStore,
+              ),
+            ),
+        ];
 
         return DecoratedBox(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(phone ? 22 : 18),
             border: Border.all(color: Theme.of(context).dividerColor),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: panelPadding,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'What do you want to do?',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                  phone ? 'Quick actions' : 'What do you want to do?',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Start with one simple action. Pipe Buyer will guide the rest of the workflow.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: PipeBuyerColors.muted,
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
+                if (!phone) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Start with one simple action. Pipe Buyer will guide the rest of the workflow.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: PipeBuyerColors.muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: spacing,
-                  runSpacing: spacing,
-                  children: [
-                    SizedBox(
-                      width: cardWidth,
-                      child: _MarketplaceIntentCard(
-                        icon: LucideIcons.search,
-                        title: 'Browse inventory',
-                        subtitle: 'Find pipe, equipment and industrial assets.',
-                        onTap: onBrowse,
-                      ),
-                    ),
-                    SizedBox(
-                      width: cardWidth,
-                      child: _MarketplaceIntentCard(
-                        icon: LucideIcons.packagePlus,
-                        title: 'Sell something',
-                        subtitle: 'Create a guided Marketplace listing.',
-                        onTap: onSell,
-                      ),
-                    ),
-                    SizedBox(
-                      width: cardWidth,
-                      child: _MarketplaceIntentCard(
-                        icon: LucideIcons.building2,
-                        title: 'Search for services',
-                        subtitle:
-                            'Search Oil & Gas providers, training & crew hotels worldwide.',
-                        onTap: onSearchServices,
-                      ),
-                    ),
-                    SizedBox(
-                      width: cardWidth,
-                      child: _MarketplaceIntentCard(
-                        icon: LucideIcons.badgeCheck,
-                        title: 'List services',
-                        subtitle:
-                            'Get Priority Verified placement in the Oilfield Directory.',
-                        onTap: onListServices,
-                      ),
-                    ),
-                    SizedBox(
-                      width: cardWidth,
-                      child: _MarketplaceIntentCard(
-                        icon: LucideIcons.truck,
-                        title: 'Request service',
-                        subtitle:
-                            'Find trucking and industrial service providers.',
-                        onTap: onDispatch,
-                      ),
-                    ),
-                    SizedBox(
-                      width: cardWidth,
-                      child: _MarketplaceIntentCard(
-                        icon: LucideIcons.megaphone,
-                        title: 'Post wanted / RFQ',
-                        subtitle: 'Tell the market exactly what you need.',
-                        onTap: onWanted,
-                      ),
-                    ),
-                    SizedBox(
-                      width: cardWidth,
-                      child: _MarketplaceIntentCard(
-                        icon: LucideIcons.shield,
-                        title: 'Commercial insurance',
-                        subtitle:
-                            'Compare MSA-ready fleet, rig, cargo & liability rates.',
-                        onTap: onCommercialInsurance,
-                      ),
-                    ),
-                    SizedBox(
-                      width: cardWidth,
-                      child: _MarketplaceIntentCard(
-                        icon: LucideIcons.handshake,
-                        title: 'Partner with us',
-                        subtitle:
-                            'Sponsor placements, OEM fleet showcases & corporate advertising.',
-                        onTap: onPartnerWithUs,
-                      ),
-                    ),
-                    if (onShopStore != null)
-                      SizedBox(
-                        width: cardWidth,
-                        child: _MarketplaceIntentCard(
-                          icon: LucideIcons.shoppingBag,
-                          title: 'Shop tools & gear',
-                          subtitle:
-                              'Curated pipe wrenches, welding gear, rigging & oilfield PPE.',
-                          onTap: onShopStore,
+                if (phone && columns == 2)
+                  Column(
+                    children: [
+                      for (var index = 0; index < cards.length; index += 2) ...[
+                        if (index > 0) const SizedBox(height: spacing),
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              cards[index],
+                              if (index + 1 < cards.length) ...[
+                                const SizedBox(width: spacing),
+                                cards[index + 1],
+                              ],
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
-                ),
+                      ],
+                    ],
+                  )
+                else
+                  Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: cards,
+                  ),
               ],
             ),
           ),
@@ -540,61 +600,101 @@ class _MarketplaceIntentCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    required this.illustration,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
+  final String illustration;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final phone = MarketplaceAdaptiveLayout.usesPhoneLayout(
+      MediaQuery.sizeOf(context).width,
+    );
+    final iconWidget = Icon(
+      icon,
+      size: phone ? 22 : 18,
+      color: phone ? colors.onSurface : PipeBuyerColors.orange,
+    );
     return PipeBuyerInteractiveCard(
       onTap: onTap,
-      borderRadius: 14,
-      backgroundColor: PipeBuyerColors.field,
-      borderColor: const Color(0xFFE2E8F0),
+      borderRadius: phone ? 17 : 14,
+      backgroundColor:
+          phone ? theme.scaffoldBackgroundColor : PipeBuyerColors.field,
+      borderColor: phone ? theme.dividerColor : const Color(0xFFE2E8F0),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 112),
+        constraints: BoxConstraints(minHeight: phone ? 120 : 112),
         child: Padding(
           padding: const EdgeInsets.all(13),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: PipeBuyerColors.studioSlate,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: PipeBuyerColors.studioRim),
-                ),
-                child: Icon(
-                  icon,
-                  size: 18,
-                  color: PipeBuyerColors.orange,
-                ),
+              Row(
+                children: [
+                  Container(
+                    width: phone ? 48 : 36,
+                    height: phone ? 48 : 36,
+                    decoration: BoxDecoration(
+                      color: phone
+                          ? Color.alphaBlend(
+                              PipeBuyerColors.orange.withValues(alpha: .13),
+                              colors.surface,
+                            )
+                          : PipeBuyerColors.studioSlate,
+                      borderRadius: BorderRadius.circular(phone ? 13 : 10),
+                      border: phone
+                          ? null
+                          : Border.all(color: PipeBuyerColors.studioRim),
+                    ),
+                    child: phone
+                        ? Padding(
+                            padding: const EdgeInsets.all(3),
+                            child: Image.asset(
+                              illustration,
+                              excludeFromSemantics: true,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  iconWidget,
+                            ),
+                          )
+                        : iconWidget,
+                  ),
+                  if (phone && onTap != null) ...[
+                    const Spacer(),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ],
+                ],
               ),
               const Gap(10),
               Text(
                 title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
+                maxLines: phone ? null : 2,
+                overflow: phone ? null : TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: phone ? 15 : 13,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               const Gap(4),
               Text(
                 subtitle,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: PipeBuyerColors.muted,
-                  fontSize: 11,
-                  height: 1.25,
-                  fontWeight: FontWeight.w600,
+                maxLines: phone ? null : 3,
+                overflow: phone ? null : TextOverflow.ellipsis,
+                style: TextStyle(
+                  color:
+                      phone ? colors.onSurfaceVariant : PipeBuyerColors.muted,
+                  fontSize: phone ? 13 : 11,
+                  height: 1.3,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
