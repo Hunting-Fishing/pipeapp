@@ -139,6 +139,7 @@ function createSupportCommands(admin) {
         category: input.category,
         subject: input.subject,
         description: input.description,
+        ...(input.clientRelease ? {clientRelease: input.clientRelease} : {}),
         priority: input.priority,
         firstResponseHours: input.firstResponseHours,
         firstResponseDueAt: responseDue,
