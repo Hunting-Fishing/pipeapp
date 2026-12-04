@@ -6,14 +6,17 @@ import 'package:pipe_app/marketplace/pipebuyer_version_status_line.dart';
 
 void main() {
   testWidgets('drawer line shows version and exact update count', (tester) async {
+    final installed = AppReleaseStatus.buildNumberFromVersion(
+      PublicReleaseConfiguration.appVersion,
+    )!;
     final update = AppReleaseStatus.fromManifest(
       {
-        'latestBuild': 16,
-        'latestVersion': '1.0.7',
-        'minimumSupportedBuild': 14,
-        'publishedBuilds': [14, 15, 16],
+        'latestBuild': installed + 2,
+        'latestVersion': '1.0.99',
+        'minimumSupportedBuild': installed,
+        'publishedBuilds': [installed, installed + 1, installed + 2],
       },
-      installedBuild: 14,
+      installedBuild: installed,
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -27,7 +30,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Version 1.0.5 (14)'),
+      find.text('Version ' +
+          PublicReleaseConfiguration.appVersion.replaceAll('+', ' (') +
+          ')'),
       findsOneWidget,
     );
     expect(find.text('2 updates behind'), findsOneWidget);
@@ -35,7 +40,7 @@ void main() {
     await tester.tap(find.text('2 updates behind'));
     await tester.pumpAndSettle();
     expect(find.text('App information'), findsOneWidget);
-    expect(find.textContaining('latest: 1.0.7, build 16'), findsOneWidget);
+    expect(find.textContaining('latest: 1.0.99, build ' + (installed + 2).toString()), findsOneWidget);
     expect(find.text('Copy support info'), findsOneWidget);
   });
 
