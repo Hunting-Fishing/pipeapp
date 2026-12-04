@@ -58,6 +58,26 @@ function categoryServiceLevel(category) {
   }
 }
 
+function validateClientRelease(data) {
+  const value = data && data.clientRelease;
+  if (value == null) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new SupportPolicyError(
+        "invalid-argument", "The app release details are invalid.");
+  }
+  const version = requiredText(value, "version", 32);
+  const platform = requiredText(value, "platform", 16);
+  const releaseSha = optionalText(value, "releaseSha", 64);
+  if (!/^\d+\.\d+\.\d+\+\d+$/u.test(version) ||
+      !/^(ios|android|web|macos|windows|linux)$/u.test(platform) ||
+      (releaseSha && !/^[a-zA-Z0-9_-]+$/u.test(releaseSha))) {
+    throw new SupportPolicyError(
+        "invalid-argument", "The app release details are invalid.");
+  }
+  // Diagnostic information is reported by the client, not an identity claim.
+  return {version, platform, releaseSha};
+}
+
 function validateSupportCaseInput(data) {
   const category = requiredText(data, "category", 40);
   const subject = requiredText(data, "subject", 120);
@@ -88,6 +108,7 @@ function validateSupportCaseInput(data) {
     description,
     relatedType,
     relatedId,
+    clientRelease: validateClientRelease(data),
     ...categoryServiceLevel(category),
   };
 }
