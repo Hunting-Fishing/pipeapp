@@ -31,6 +31,7 @@ import 'marketplace_reporting.dart';
 import 'marketplace_messages_page.dart';
 import 'marketplace_account_hub.dart';
 import 'marketplace_account_menu.dart';
+import 'pipebuyer_version_status_line.dart';
 import 'marketplace_grouped_navigation.dart';
 import 'marketplace_home_welcome.dart';
 import 'marketplace_support.dart';
@@ -1928,6 +1929,7 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
                   selected: false,
                   onTap: _openAuth,
                 ),
+              const PipeBuyerVersionStatusLine(),
             ]),
           ),
         ),
