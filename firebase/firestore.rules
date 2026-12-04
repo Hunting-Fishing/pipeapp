@@ -851,6 +851,13 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Public, published store metadata only. Clients can never publish releases.
+    // Fixed document reads avoid exposing support or deployment records.
+    match /app_release_status/{releaseId} {
+      allow get: if releaseId in ['ios_production', 'android_production'];
+      allow list, create, update, delete: if false;
+    }
+
     match /platform_configuration/{configurationId} {
       allow read: if configurationId in
         ['phase1_features', 'policy_enforcement', 'exp_realty_integration'];

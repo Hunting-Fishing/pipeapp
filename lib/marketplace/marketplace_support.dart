@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../core/config/public_release_config.dart';
 import '../core/design/pipe_buyer_components.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_command_client.dart';
@@ -151,6 +153,12 @@ class _NewSupportCaseFormState extends State<_NewSupportCaseForm> {
         'category': _category!.code,
         'subject': _subject.text.trim(),
         'description': _description.text.trim(),
+        'clientRelease': {
+          'version': PublicReleaseConfiguration.appVersion,
+          'platform':
+              kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase(),
+          'releaseSha': PublicReleaseConfiguration.releaseSha,
+        },
         if (_relatedId.text.trim().isNotEmpty) ...{
           'relatedType': 'marketplace_reference',
           'relatedId': _relatedId.text.trim(),
@@ -815,6 +823,16 @@ Future<void> showSupportCaseDialog(
                               .titleLarge
                               ?.copyWith(fontWeight: FontWeight.w900),
                         ),
+                        if (data['clientRelease'] is Map)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4, bottom: 8),
+                            child: Text(
+                              'Reported app: '
+                              '${(data['clientRelease'] as Map)['platform'] ?? ''} '
+                              '${(data['clientRelease'] as Map)['version'] ?? ''}',
+                              style: Theme.of(dialogContext).textTheme.bodySmall,
+                            ),
+                          ),
                         const SizedBox(height: 5),
                         Wrap(
                           spacing: 6,

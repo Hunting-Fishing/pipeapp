@@ -75,3 +75,38 @@ test("support case state transitions fail closed", () => {
       (error) => error.code === "failed-precondition",
   );
 });
+
+test("support case can store bounded client-reported release context", () => {
+  const base = {
+    category: "technical",
+    subject: "The iOS menu is missing a status",
+    description: "The installed build does not show the expected version information.",
+  };
+  const legacy = validateSupportCaseInput(base);
+  assert.equal(legacy.clientRelease, null);
+
+  const reported = validateSupportCaseInput({
+    ...base,
+    clientRelease: {
+      platform: "ios",
+      version: "1.0.5+14",
+      releaseSha: "c4b1409",
+    },
+  });
+  assert.deepEqual(reported.clientRelease, {
+    platform: "ios",
+    version: "1.0.5+14",
+    releaseSha: "c4b1409",
+  });
+  assert.throws(
+      () => validateSupportCaseInput({
+        ...base,
+        clientRelease: {
+          platform: "other",
+          version: "a very bad version",
+        },
+      }),
+      (error) => error instanceof SupportPolicyError &&
+        error.code === "invalid-argument",
+  );
+});

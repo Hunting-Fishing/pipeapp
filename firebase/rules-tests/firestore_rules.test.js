@@ -1738,3 +1738,27 @@ test("shop_product_suggestions allows public & signed-in item suggestions while 
     reviewedAt: now,
   }));
 });
+
+test("published mobile releases are public fixed-document reads only", async () => {
+  await testEnvironment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "app_release_status", "ios_production"), {
+      latestVersion: "1.0.5",
+      latestBuild: 14,
+      minimumSupportedBuild: 14,
+      publishedBuilds: [14],
+    });
+  });
+  const publicDb = testEnvironment.unauthenticatedContext().firestore();
+  const adminDb = testEnvironment
+      .authenticatedContext("admin", administratorClaims)
+      .firestore();
+
+  await assertSucceeds(getDoc(doc(publicDb, "app_release_status", "ios_production")));
+  await assertSucceeds(getDoc(doc(publicDb, "app_release_status", "android_production")));
+  await assertFails(getDoc(doc(publicDb, "app_release_status", "staging")));
+  await assertFails(getDocs(collection(publicDb, "app_release_status")));
+  await assertFails(setDoc(doc(adminDb, "app_release_status", "ios_production"), {
+    latestBuild: 1000,
+  }));
+});
