@@ -827,12 +827,9 @@ Future<void> showSupportCaseDialog(
                           Padding(
                             padding: const EdgeInsets.only(top: 4, bottom: 8),
                             child: Text(
-                              'Reported app: ' +
-                                  ((data['clientRelease'] as Map)['platform'] ?? '')
-                                      .toString() +
-                                  ' ' +
-                                  ((data['clientRelease'] as Map)['version'] ?? '')
-                                      .toString(),
+                              'Reported app: '
+                              '${(data['clientRelease'] as Map)['platform'] ?? ''} '
+                              '${(data['clientRelease'] as Map)['version'] ?? ''}',
                               style: Theme.of(dialogContext).textTheme.bodySmall,
                             ),
                           ),

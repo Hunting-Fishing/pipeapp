@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pipe_app/core/config/app_release_status.dart';
@@ -30,9 +32,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Version ' +
-          PublicReleaseConfiguration.appVersion.replaceAll('+', ' (') +
-          ')'),
+      find.text(
+        'Version ${PublicReleaseConfiguration.appVersion.replaceAll('+', ' (')})',
+      ),
       findsOneWidget,
     );
     expect(find.text('2 updates behind'), findsOneWidget);
@@ -40,7 +42,10 @@ void main() {
     await tester.tap(find.text('2 updates behind'));
     await tester.pumpAndSettle();
     expect(find.text('App information'), findsOneWidget);
-    expect(find.textContaining('latest: 1.0.99, build ' + (installed + 2).toString()), findsOneWidget);
+    expect(
+      find.textContaining('latest: 1.0.99, build ${installed + 2}'),
+      findsOneWidget,
+    );
     expect(find.text('Copy support info'), findsOneWidget);
   });
 
@@ -59,5 +64,29 @@ void main() {
     expect(find.text('Status unavailable'), findsOneWidget);
     expect(find.text('Up to date'), findsNothing);
     expect(PublicReleaseConfiguration.appVersion, isNotEmpty);
+  });
+
+  testWidgets('failed server fetch shows neutral unavailable status',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PipeBuyerVersionStatusLine(
+            loadStatus: () async => throw StateError('offline'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Status unavailable'), findsOneWidget);
+    expect(find.text('Up to date'), findsNothing);
+  });
+
+  test('manifest loader requires server fetch and rejects cached snapshots',
+      () {
+    final source = File('lib/marketplace/pipebuyer_version_status_line.dart')
+        .readAsStringSync();
+    expect(source, contains('GetOptions(source: Source.server)'));
+    expect(source, contains('snapshot.metadata.isFromCache'));
   });
 }

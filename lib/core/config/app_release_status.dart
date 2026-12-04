@@ -100,8 +100,7 @@ class AppReleaseStatus {
   String get compactLabel => switch (state) {
         AppReleaseState.current => 'Up to date',
         AppReleaseState.behind =>
-          updatesBehind.toString() + ' update' +
-          (updatesBehind == 1 ? '' : 's') + ' behind',
+          '$updatesBehind update${updatesBehind == 1 ? '' : 's'} behind',
         AppReleaseState.required => 'Update required',
         AppReleaseState.ahead => 'Preview build',
         AppReleaseState.unknown => 'Status unavailable',

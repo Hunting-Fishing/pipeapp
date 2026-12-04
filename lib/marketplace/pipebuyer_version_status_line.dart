@@ -40,8 +40,8 @@ class _PipeBuyerVersionStatusLineState
 
   String get _versionLabel {
     final parts = _version.split('+');
-    if (parts.length != 2) return 'Version ' + _version;
-    return 'Version ' + parts.first + ' (' + parts.last + ')';
+    if (parts.length != 2) return 'Version $_version';
+    return 'Version ${parts.first} (${parts.last})';
   }
 
   @override
@@ -60,8 +60,11 @@ class _PipeBuyerVersionStatusLineState
     try {
       final snapshot = await FirebaseFirestore.instance
           .collection('app_release_status')
-          .doc(platform + '_production')
-          .get();
+          .doc('${platform}_production')
+          .get(const GetOptions(source: Source.server));
+      if (snapshot.metadata.isFromCache) {
+        return const AppReleaseStatus();
+      }
       return AppReleaseStatus.fromManifest(
         snapshot.data(),
         installedBuild: build,
@@ -86,10 +89,10 @@ class _PipeBuyerVersionStatusLineState
     final revision = PublicReleaseConfiguration.releaseSha;
     final diagnostic = <String>[
       'Pipe Buyer',
-      'Platform: ' + _platform,
-      'Installed: ' + _version,
-      'Release revision: ' + revision,
-      'Update status: ' + status.supportLabel,
+      'Platform: $_platform',
+      'Installed: $_version',
+      'Release revision: $revision',
+      'Update status: ${status.supportLabel}',
     ].join('\n');
 
     await showDialog<void>(
@@ -102,11 +105,11 @@ class _PipeBuyerVersionStatusLineState
           children: [
             Text(_versionLabel),
             const SizedBox(height: 8),
-            Text('Platform: ' + _platform.toUpperCase()),
+            Text('Platform: ${_platform.toUpperCase()}'),
             const SizedBox(height: 8),
-            Text('Update status: ' + status.supportLabel),
+            Text('Update status: ${status.supportLabel}'),
             const SizedBox(height: 8),
-            Text('Release revision: ' + revision,
+            Text('Release revision: $revision',
                 maxLines: 2, overflow: TextOverflow.ellipsis),
             if (status.state == AppReleaseState.unknown) ...[
               const SizedBox(height: 12),
@@ -161,7 +164,7 @@ class _PipeBuyerVersionStatusLineState
             final label = checking ? 'Checking updates' : status.compactLabel;
             final color = _statusColor(context, state);
             return Semantics(
-              label: _versionLabel + ', ' + label + '. App information',
+              label: '$_versionLabel, $label. App information',
               button: true,
               child: Material(
                 color: Colors.transparent,
