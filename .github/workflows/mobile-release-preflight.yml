@@ -47,8 +47,12 @@ jobs:
             test/marketplace_apple_sign_in_test.dart \
             test/mobile_link_association_contract_test.dart \
             test/mobile_release_candidate_workflow_test.dart \
-            test/mobile_release_preflight_workflow_test.dart
+            test/mobile_release_preflight_workflow_test.dart \
+            test/app_release_status_test.dart \
+            test/pipebuyer_version_status_line_test.dart \
+            test/release_version_contract_test.dart
           node --test tool/mobile_link_associations_test.mjs
+          node --test firebase/functions/test/support_policy.test.js
 
       - name: Create disposable compile-only upload key
         shell: bash
@@ -106,6 +110,39 @@ jobs:
             echo '- The key was disposable and is not authorized for Google Play.'
             echo '- No artifact was retained or uploaded.'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  firebase-release-rules:
+    name: Verify read-only release metadata security rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out candidate source
+        uses: actions/checkout@v7.0.0
+
+      - name: Install pinned Node runtime
+        uses: actions/setup-node@v6.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/rules-tests/package-lock.json
+
+      - name: Install Java 21 for Firestore emulator
+        uses: actions/setup-java@v5.6.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Restore Firestore rules-test dependencies
+        run: npm ci --prefix firebase/rules-tests
+
+      - name: Test Firestore and Storage security rules
+        run: |
+          npx --yes firebase-tools@15.25.0 emulators:exec \
+            --project demo-pipe-buyer-rules \
+            --config firebase.json \
+            --only firestore,storage \
+            "npm test --prefix firebase/rules-tests"
 
   ios-release-compile:
     name: Compile unsigned Apple release application
