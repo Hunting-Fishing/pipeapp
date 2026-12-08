@@ -15,9 +15,11 @@ class MarketplaceHomeWelcome extends StatefulWidget {
   const MarketplaceHomeWelcome({
     super.key,
     this.includeIntentAndTrust = true,
+    this.signedInHome,
   });
 
   final bool includeIntentAndTrust;
+  final Widget? signedInHome;
 
   @override
   State<MarketplaceHomeWelcome> createState() => _MarketplaceHomeWelcomeState();
@@ -95,6 +97,24 @@ class _MarketplaceHomeWelcomeState extends State<MarketplaceHomeWelcome> {
         final showVerificationReminder = email.isNotEmpty &&
             !user.emailVerified &&
             _dismissedForUid != user.uid;
+
+        if (widget.signedInHome case final home?) {
+          if (!showVerificationReminder) return home;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MarketplaceEmailVerificationReminderBanner(
+                email: email,
+                sending: _sendingVerification,
+                onResend: () => _resendVerificationEmail(user),
+                onOpenVerification: () =>
+                    MarketplaceNavigation.openVerificationAndSecurity(context),
+                onDismiss: () => setState(() => _dismissedForUid = user.uid),
+              ),
+              home,
+            ],
+          );
+        }
 
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance

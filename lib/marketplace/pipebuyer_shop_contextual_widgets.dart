@@ -15,9 +15,11 @@ class PipeBuyerHomeShopShowcase extends StatefulWidget {
   const PipeBuyerHomeShopShowcase({
     super.key,
     this.client,
+    this.wrapCategories = false,
   });
 
   final PipeBuyerShopClient? client;
+  final bool wrapCategories;
 
   @override
   State<PipeBuyerHomeShopShowcase> createState() =>
@@ -31,6 +33,20 @@ class _PipeBuyerHomeShopShowcaseState extends State<PipeBuyerHomeShopShowcase> {
       PipeBuyerShopClient.mergeWithStarterCatalog(
           const <PipeBuyerShopProduct>[]);
   String _regionCode = 'US';
+
+  List<Widget> _categoryChips(BuildContext context) => [
+        for (final cat in PipeBuyerShopTaxonomy.categories)
+          ActionChip(
+            avatar: Icon(cat.icon, size: 15, color: cat.accentColor),
+            label: Text(cat.shortLabel,
+                style: const TextStyle(
+                    fontSize: 11.5, fontWeight: FontWeight.w700)),
+            onPressed: () => MarketplaceNavigation.openShopStore(
+              context,
+              initialCategoryCode: cat.code,
+            ),
+          ),
+      ];
 
   @override
   void initState() {
@@ -157,31 +173,19 @@ class _PipeBuyerHomeShopShowcaseState extends State<PipeBuyerHomeShopShowcase> {
             ],
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 40,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: PipeBuyerShopTaxonomy.categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final cat = PipeBuyerShopTaxonomy.categories[index];
-                return ActionChip(
-                  avatar: Icon(cat.icon, size: 15, color: cat.accentColor),
-                  label: Text(
-                    cat.shortLabel,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  onPressed: () => MarketplaceNavigation.openShopStore(
-                    context,
-                    initialCategoryCode: cat.code,
-                  ),
-                );
-              },
+          if (widget.wrapCategories)
+            Wrap(spacing: 8, runSpacing: 4, children: _categoryChips(context))
+          else
+            SizedBox(
+              height: 40,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: _categoryChips(context)
+                    .map((chip) => Padding(
+                        padding: const EdgeInsets.only(right: 8), child: chip))
+                    .toList(),
+              ),
             ),
-          ),
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -34,6 +35,7 @@ import 'marketplace_account_menu.dart';
 import 'pipebuyer_version_status_line.dart';
 import 'marketplace_grouped_navigation.dart';
 import 'marketplace_home_welcome.dart';
+import 'marketplace_mobile_home.dart';
 import 'marketplace_support.dart';
 import 'marketplace_vip_access.dart';
 import 'marketplace_grid_density.dart';
@@ -2439,24 +2441,47 @@ class _HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.sizeOf(context).width < 680;
+    final platform = Theme.of(context).platform;
+    final nativeMobile = !kIsWeb &&
+        (platform == TargetPlatform.iOS || platform == TargetPlatform.android);
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1280),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: nativeMobile
+              ? const EdgeInsets.only(bottom: 28)
+              : const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
-            const MarketplaceHomeWelcome(includeIntentAndTrust: false),
-            if (isMobile) ...[
+            MarketplaceHomeWelcome(
+              includeIntentAndTrust: false,
+              signedInHome: nativeMobile
+                  ? MarketplaceMobileHome(
+                      marketplaceEnabled: features.marketplace,
+                      dispatchEnabled: features.dispatch,
+                      onBrowse: onBrowse,
+                      onList: onList,
+                      onDispatch: onDispatch,
+                      onCategory: onCategory,
+                    )
+                  : null,
+            ),
+            if (isMobile && !nativeMobile) ...[
               const Gap(8),
               const _HomeMobileQuickHubStrip(),
             ],
             const Gap(12),
             if (features.marketplace) ...[
-              _HomeCategoryStrip(
-                regulatedListingsEnabled: features.regulatedListings,
-                onCategory: (cat) => onCategory(cat ?? ''),
-              ),
+              if (nativeMobile)
+                _MobileRemainingCategories(
+                  regulatedListingsEnabled: features.regulatedListings,
+                  onCategory: onCategory,
+                )
+              else
+                _HomeCategoryStrip(
+                  regulatedListingsEnabled: features.regulatedListings,
+                  onCategory: (cat) => onCategory(cat ?? ''),
+                ),
               _CompactHeading(
                 'Live Marketplace Inventory',
                 action: 'See all listings',
@@ -2470,7 +2495,7 @@ class _HomePage extends StatelessWidget {
                 onSaved: onSaved,
               ),
               const Gap(16),
-              const PipeBuyerHomeShopShowcase(),
+              PipeBuyerHomeShopShowcase(wrapCategories: nativeMobile),
             ] else
               _HomeServiceNotice(
                 message:
@@ -2490,6 +2515,51 @@ class _HomePage extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MobileRemainingCategories extends StatelessWidget {
+  const _MobileRemainingCategories({
+    required this.regulatedListingsEnabled,
+    required this.onCategory,
+  });
+
+  final bool regulatedListingsEnabled;
+  final ValueChanged<String> onCategory;
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = phase1MarketplaceCategories(
+      regulatedListingsEnabled: regulatedListingsEnabled,
+    )
+        .where((item) =>
+            !MarketplaceMobileHome.featuredCategories.contains(item.name))
+        .toList();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: AlignedGridView.count(
+        crossAxisCount: MarketplaceMobileHome.columns(context),
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: categories.length,
+        itemBuilder: (context, index) {
+          final item = categories[index];
+          return MobileHomeTile(
+            label: item.name,
+            onTap: () => onCategory(item.name),
+            leading: IndustrialAssetIcon(
+              label: item.name,
+              assetPath: MarketplaceCatalogPhotoAssets.forCategory(item.name) ??
+                  IndustrialIconAssets.forLabel(item.name),
+              size: 40,
+              fallback: Icon(item.icon),
+            ),
+          );
+        },
       ),
     );
   }
@@ -5656,7 +5726,8 @@ class _ListingDetailsState extends State<_ListingDetails> {
           child: Text(_isWanted ? 'Respond to wanted ad' : 'Message seller'),
         ),
         const SizedBox(width: 4),
-        ListingMessageBadge(listingId: listing.id, sellerUid: listing.sellerUid),
+        ListingMessageBadge(
+            listingId: listing.id, sellerUid: listing.sellerUid),
       ],
     );
     if (_isWanted) {

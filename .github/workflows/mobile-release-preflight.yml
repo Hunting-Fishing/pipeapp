@@ -46,6 +46,7 @@ jobs:
             test/deployment_workflow_test.dart \
             test/marketplace_apple_sign_in_test.dart \
             test/marketplace_mobile_welcome_test.dart \
+            test/marketplace_mobile_home_test.dart \
             test/pipe_accessibility_acceptance_test.dart \
             test/mobile_link_association_contract_test.dart \
             test/mobile_release_candidate_workflow_test.dart \
