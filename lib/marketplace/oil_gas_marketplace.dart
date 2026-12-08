@@ -6815,6 +6815,16 @@ class _StableCreateListingPage extends StatefulWidget {
 }
 
 class _StableCreateListingPageState extends State<_StableCreateListingPage> {
+  final _sellerScroll = ScrollController();
+  final _sellerSearch = TextEditingController();
+  int _sellerStage = -1;
+
+  void _showSellerStage(int stage) {
+    FocusScope.of(context).unfocus();
+    setState(() => _sellerStage = stage);
+    if (_sellerScroll.hasClients) _sellerScroll.jumpTo(0);
+  }
+
   final _formKey = GlobalKey<FormState>();
   final _repository = MarketplaceCatalogRepository();
   final _mediaRepository = MarketplaceMediaRepository();
@@ -6985,9 +6995,11 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
       _listingType = 'Auction';
       _auctionStartAt = DateTime.now().add(const Duration(minutes: 10));
       _auctionEndAt = DateTime.now().add(const Duration(days: 7));
+      _sellerStage = 1;
     } else if (widget.initialWanted && widget.wantedAdsEnabled) {
       _listingType = 'Wanted / Seeking';
       _priceFlexibility = 'Open to offers';
+      _sellerStage = 1;
     }
     _loadCatalogs();
   }
@@ -7041,6 +7053,208 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
           behavior: SnackBarBehavior.floating,
         ),
       );
+  }
+
+  void _selectSellerCategory(String? value) => setState(() {
+        _category = value;
+        _productType = null;
+        _pipeSize = null;
+        _pipeSchedule = null;
+        _pipeGrade = null;
+        _pipeConnection = null;
+        _pipeLengthRange = null;
+        _condition = null;
+        _inspectionStatus = 'Not inspected / unknown';
+        _pipeBand = 'No band / unknown';
+        _equipmentBrand = null;
+        _equipmentModel = null;
+        _equipmentYear = null;
+        _manualEquipmentYear.clear();
+        _brand.clear();
+        _model.clear();
+        _serialNumber.clear();
+        _engineDetails.clear();
+        _machineHours.clear();
+        _attachments.clear();
+        _quantity.text = value == 'Heavy Equipment' ||
+                value == 'Transport & Hauling' ||
+                value == 'Site & Property'
+            ? '1'
+            : '';
+        _priceBasis =
+            value == 'Heavy Equipment' || value == 'Transport & Hauling'
+                ? 'Total asking price'
+                : value == 'Pipe, Tubing & Materials'
+                    ? 'Per piece'
+                    : 'Total asking price';
+      });
+
+  void _selectSellerType(String? value) => setState(() {
+        _productType = value;
+        _pipeSize = null;
+        _pipeSchedule = null;
+        _pipeGrade = null;
+        _pipeConnection = null;
+        _pipeLengthRange = null;
+        _condition = null;
+        if (_category == 'Heavy Equipment' ||
+            _category == 'Transport & Hauling') {
+          if (_quantity.text.trim().isEmpty) {
+            _quantity.text = '1';
+          }
+          _priceBasis = 'Total asking price';
+        } else if (_category == 'Site & Property') {
+          _quantity.text = '1';
+          _priceBasis = 'Total asking price';
+          if (value == 'Business for Sale') {
+            _propertyOffering = 'Business only';
+            _propertyInterest = 'Business interest';
+          } else if (value == 'Lots & Vacant Land' ||
+              value == 'Farm & Ranch Land') {
+            _propertyOffering = 'Land only';
+            _propertyInterest = 'Freehold / fee simple';
+          } else if (value == 'Real Estate & Property' ||
+              value == 'Commercial Property' ||
+              value == 'Industrial Real Estate') {
+            _propertyOffering = 'Land and buildings';
+            _propertyInterest = 'Freehold / fee simple';
+          } else if (value == 'Mineral Rights' ||
+              value == 'Surface Rights' ||
+              value == 'Oil & Gas Lease' ||
+              value == 'Pipeline') {
+            _propertyOffering = 'Rights or royalty interest';
+            _propertyInterest = value == 'Mineral Rights'
+                ? 'Mineral rights'
+                : value == 'Surface Rights'
+                    ? 'Surface rights'
+                    : value == 'Pipeline'
+                        ? 'Easement / right-of-way'
+                        : 'Oil and gas lease';
+          }
+        }
+      });
+
+  Widget _sellerDraft() {
+    final rows = [
+      (
+        1,
+        'Item',
+        _title.text.trim().isEmpty
+            ? _productType ?? 'Choose item'
+            : _title.text.trim(),
+        Icons.inventory_2_outlined
+      ),
+      (
+        2,
+        'Specifications',
+        _condition == null ? 'Add specs & condition' : _condition!,
+        Icons.tune_outlined
+      ),
+      (
+        3,
+        'Price & description',
+        _description.text.trim().isEmpty ? 'Add details' : _listingType,
+        Icons.sell_outlined
+      ),
+      (
+        4,
+        'Pickup, privacy & media',
+        _location == null
+            ? 'Set location'
+            : '${_photos.length} photos · Location set',
+        Icons.add_location_alt_outlined
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_title.text.trim().isEmpty ? 'Your listing' : _title.text.trim(),
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 12),
+        if (_photos.isNotEmpty)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: FutureBuilder<Uint8List>(
+              future: _photos[
+                      (_thumbnailPhotoIndex ?? 0).clamp(0, _photos.length - 1)]
+                  .readAsBytes(),
+              builder: (context, snapshot) => snapshot.hasData
+                  ? Image.memory(snapshot.data!, height: 140, fit: BoxFit.cover)
+                  : const SizedBox(height: 140),
+            ),
+          ),
+        MobileHomeTile(
+            label: 'Photos · ${_photos.length}/12',
+            leading: const Icon(Icons.add_a_photo_outlined),
+            onTap: () => _showSellerStage(4)),
+        const SizedBox(height: 8),
+        for (final (stage, title, value, icon) in rows)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: MobileHomeTile(
+                label: '$title\n$value',
+                leading: Icon(icon),
+                onTap: () => _showSellerStage(stage)),
+          ),
+        FilledButton(
+            onPressed: _publishing ? null : _reviewSellerListing,
+            child: Text(_publishing ? 'Publishing…' : 'Review listing')),
+      ],
+    );
+  }
+
+  Future<void> _reviewSellerListing() async {
+    FocusScope.of(context).unfocus();
+    final invalid = _formKey.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      final steps = invalid
+          .map((field) =>
+              field.context
+                  .findAncestorWidgetOfExactType<
+                      MarketplaceListingSectionCard>()
+                  ?.step ??
+              1)
+          .toList()
+        ..sort();
+      _showSellerStage(steps.first);
+      PipeFeedback.show(context,
+          message: 'Complete the highlighted fields.',
+          tone: PipeStatusTone.warning);
+      return;
+    }
+    if (_location == null) {
+      _showSellerStage(4);
+      PipeFeedback.show(context,
+          message: 'Set a location and privacy level.',
+          tone: PipeStatusTone.warning);
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Review listing'),
+        content: SingleChildScrollView(
+          child: Text([
+            _title.text.trim(),
+            _listingType,
+            if (_price.text.trim().isNotEmpty)
+              'Price (CAD): ${_price.text.trim()}',
+            _description.text.trim(),
+            '${_photos.length} photos',
+            if (_boostRequested) 'Listing boost requested',
+          ].join('\n\n')),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Keep editing')),
+          FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Publish')),
+        ],
+      ),
+    );
+    if (mounted && confirmed == true && !_publishing) await _publish();
   }
 
   Widget _listingHeader(User user) {
@@ -7348,6 +7562,8 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
 
   @override
   void dispose() {
+    _sellerScroll.dispose();
+    _sellerSearch.dispose();
     _title.dispose();
     _price.dispose();
     _description.dispose();
@@ -7435,6 +7651,9 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
         : priceBasisOptions.first;
     final conditionOptions = marketplaceConditionsFor(_category, _productType);
     final isWanted = _isWanted;
+    final platform = Theme.of(context).platform;
+    final guidedSeller = !kIsWeb &&
+        (platform == TargetPlatform.iOS || platform == TargetPlatform.android);
     final inheritedTheme = Theme.of(context);
     final controlRadius = BorderRadius.circular(10);
     const fieldBorderColor = Color(0xFFCFD9E6);
@@ -7593,39 +7812,7 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
             ),
           )
           .toList(),
-      onChanged: (value) => setState(() {
-        _category = value;
-        _productType = null;
-        _pipeSize = null;
-        _pipeSchedule = null;
-        _pipeGrade = null;
-        _pipeConnection = null;
-        _pipeLengthRange = null;
-        _condition = null;
-        _inspectionStatus = 'Not inspected / unknown';
-        _pipeBand = 'No band / unknown';
-        _equipmentBrand = null;
-        _equipmentModel = null;
-        _equipmentYear = null;
-        _manualEquipmentYear.clear();
-        _brand.clear();
-        _model.clear();
-        _serialNumber.clear();
-        _engineDetails.clear();
-        _machineHours.clear();
-        _attachments.clear();
-        _quantity.text = value == 'Heavy Equipment' ||
-                value == 'Transport & Hauling' ||
-                value == 'Site & Property'
-            ? '1'
-            : '';
-        _priceBasis =
-            value == 'Heavy Equipment' || value == 'Transport & Hauling'
-                ? 'Total asking price'
-                : value == 'Pipe, Tubing & Materials'
-                    ? 'Per piece'
-                    : 'Total asking price';
-      }),
+      onChanged: _selectSellerCategory,
       validator: (selectedValue) =>
           selectedValue == null ? 'Select a category' : null,
     );
@@ -7715,52 +7902,7 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
             ),
           )
           .toList(),
-      onChanged: category == null
-          ? null
-          : (value) => setState(() {
-                _productType = value;
-                _pipeSize = null;
-                _pipeSchedule = null;
-                _pipeGrade = null;
-                _pipeConnection = null;
-                _pipeLengthRange = null;
-                _condition = null;
-                if (_category == 'Heavy Equipment' ||
-                    _category == 'Transport & Hauling') {
-                  if (_quantity.text.trim().isEmpty) {
-                    _quantity.text = '1';
-                  }
-                  _priceBasis = 'Total asking price';
-                } else if (_category == 'Site & Property') {
-                  _quantity.text = '1';
-                  _priceBasis = 'Total asking price';
-                  if (value == 'Business for Sale') {
-                    _propertyOffering = 'Business only';
-                    _propertyInterest = 'Business interest';
-                  } else if (value == 'Lots & Vacant Land' ||
-                      value == 'Farm & Ranch Land') {
-                    _propertyOffering = 'Land only';
-                    _propertyInterest = 'Freehold / fee simple';
-                  } else if (value == 'Real Estate & Property' ||
-                      value == 'Commercial Property' ||
-                      value == 'Industrial Real Estate') {
-                    _propertyOffering = 'Land and buildings';
-                    _propertyInterest = 'Freehold / fee simple';
-                  } else if (value == 'Mineral Rights' ||
-                      value == 'Surface Rights' ||
-                      value == 'Oil & Gas Lease' ||
-                      value == 'Pipeline') {
-                    _propertyOffering = 'Rights or royalty interest';
-                    _propertyInterest = value == 'Mineral Rights'
-                        ? 'Mineral rights'
-                        : value == 'Surface Rights'
-                            ? 'Surface rights'
-                            : value == 'Pipeline'
-                                ? 'Easement / right-of-way'
-                                : 'Oil and gas lease';
-                  }
-                }
-              }),
+      onChanged: category == null ? null : _selectSellerType,
       validator: (selectedValue) =>
           selectedValue == null ? 'Select a product type' : null,
     );
@@ -8276,6 +8418,7 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
     return Theme(
       data: compactFormTheme,
       child: ListView(
+        controller: _sellerScroll,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Center(
@@ -8284,7 +8427,65 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _listingHeader(user),
+                  if (!guidedSeller)
+                    _listingHeader(user)
+                  else if (_sellerStage == -1) ...[
+                    const Text('What would you like to do?',
+                        style: TextStyle(
+                            fontSize: 24, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 12),
+                    MarketplaceMobileHome.tileGrid(context, [
+                      for (final (label, placement, icon) in [
+                        (
+                          'I want to sell',
+                          'Marketplace',
+                          Icons.storefront_outlined
+                        ),
+                        (
+                          'I want to rent out equipment',
+                          'For Rent',
+                          Icons.event_available_outlined
+                        ),
+                        (
+                          'Request for Quote',
+                          'Request for Quote',
+                          Icons.request_quote_outlined
+                        ),
+                        if (widget.auctionsEnabled)
+                          (
+                            'Timed Buying',
+                            'Timed Buying',
+                            Icons.timer_outlined
+                          ),
+                        if (widget.wantedAdsEnabled)
+                          ('Wanted Ad', 'Wanted Ad', Icons.campaign_outlined),
+                      ])
+                        MobileHomeTile(
+                            label: label,
+                            leading: Icon(icon),
+                            onTap: () {
+                              _setPlacement(placement);
+                              if (placement == 'For Rent' ||
+                                  placement == 'Request for Quote') {
+                                setState(() => _listingType = placement);
+                              }
+                              _showSellerStage(1);
+                            }),
+                    ]),
+                  ] else if (_sellerStage == 0)
+                    _sellerDraft()
+                  else
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => _showSellerStage(
+                            _sellerStage == 1 && _productType == null ? -1 : 0),
+                        icon: const Icon(Icons.arrow_back),
+                        label: Text(_sellerStage == 1 && _productType == null
+                            ? 'Listing options'
+                            : 'Your listing'),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   Form(
                     key: _formKey,
@@ -8299,13 +8500,67 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                         // ====================================================
                         MarketplaceListingSectionCard(
                           step: 1,
-                          title: 'Category & core identity',
+                          visible: !guidedSeller || _sellerStage == 1,
+                          showStep: !guidedSeller,
+                          title: guidedSeller
+                              ? 'What are you listing?'
+                              : 'Category & core identity',
                           description:
                               'Headline title, category, and product type.',
                           icon: Icons.category_outlined,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              if (guidedSeller) ...[
+                                TextField(
+                                  controller: _sellerSearch,
+                                  onChanged: (_) => setState(() {}),
+                                  decoration: const InputDecoration(
+                                      labelText:
+                                          'Search categories or item types',
+                                      prefixIcon: Icon(Icons.search)),
+                                ),
+                                const SizedBox(height: 10),
+                                if (_sellerSearch.text.trim().isEmpty)
+                                  MarketplaceMobileHome.tileGrid(context, [
+                                    for (final item in sortedCategories)
+                                      MobileHomeTile(
+                                          label: item.name,
+                                          leading: _category == item.name
+                                              ? const Icon(Icons.check_circle,
+                                                  color: _orange)
+                                              : CatalogIcon(
+                                                  label: item.name, size: 30),
+                                          onTap: () {
+                                            if (_category != item.name)
+                                              _selectSellerCategory(item.name);
+                                          }),
+                                  ])
+                                else ...[
+                                  for (final item in sortedCategories)
+                                    for (final type in item.types)
+                                      if ('${item.name} $type'
+                                          .toLowerCase()
+                                          .contains(_sellerSearch.text
+                                              .trim()
+                                              .toLowerCase()))
+                                        ListTile(
+                                          title: Text(type),
+                                          subtitle: Text(item.name),
+                                          onTap: () {
+                                            if (_category != item.name)
+                                              _selectSellerCategory(item.name);
+                                            if (_productType != type)
+                                              _selectSellerType(type);
+                                            _sellerSearch.clear();
+                                            if (_title.text.trim().isEmpty)
+                                              _title.text = type;
+                                            _showSellerStage(2);
+                                          },
+                                        ),
+                                ],
+                                const SizedBox(height: 10),
+                              ],
                               TextFormField(
                                 controller: _title,
                                 onChanged: (_) => setState(() {}),
@@ -8363,6 +8618,8 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                         // ====================================================
                         MarketplaceListingSectionCard(
                           step: 2,
+                          visible: !guidedSeller || _sellerStage == 2,
+                          showStep: !guidedSeller,
                           title: isProperty
                               ? 'Property, land & business details'
                               : 'Specifications, quantity & condition',
@@ -8825,6 +9082,8 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                         // ====================================================
                         MarketplaceListingSectionCard(
                           step: 3,
+                          visible: !guidedSeller || _sellerStage == 3,
+                          showStep: !guidedSeller,
                           title: 'Pricing, terms & description',
                           description:
                               'Transaction type, asking price or rate, negotiation terms, and item description.',
@@ -8992,6 +9251,8 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                         // ====================================================
                         MarketplaceListingSectionCard(
                           step: 4,
+                          visible: !guidedSeller || _sellerStage == 4,
+                          showStep: !guidedSeller,
                           title: 'Location, media & publish',
                           description:
                               'Set location privacy, attach photos or walk-around video, and publish.',
@@ -9074,76 +9335,116 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                                   ),
                                 ),
                               ],
-                              const SizedBox(height: 12),
-                              LayoutBuilder(
-                                builder: (context, footerConstraints) {
-                                  final checklist =
-                                      MarketplaceListingPublishChecklist(
-                                    destinationLabel: _isAuction
-                                        ? 'Timed Buying'
-                                        : isWanted
-                                            ? 'Wanted Ad'
-                                            : 'Marketplace',
-                                    items: [
-                                      MarketplaceListingChecklistItem(
-                                        label: 'Title & category',
-                                        complete:
-                                            _title.text.trim().isNotEmpty &&
-                                                _category != null &&
-                                                _productType != null,
-                                      ),
-                                      MarketplaceListingChecklistItem(
-                                        label: 'Specs & condition',
-                                        complete: _condition != null &&
-                                            (isProperty ||
-                                                _quantity.text
-                                                    .trim()
-                                                    .isNotEmpty) &&
-                                            (!isPipe || _pipeSize != null) &&
-                                            _equipmentChecklistComplete,
-                                      ),
-                                      MarketplaceListingChecklistItem(
-                                        label: 'Pricing & description',
-                                        complete: _description.text
-                                                .trim()
-                                                .isNotEmpty &&
-                                            (!_isAuction ||
-                                                _price.text.trim().isNotEmpty),
-                                      ),
-                                      MarketplaceListingChecklistItem(
-                                        label: 'Location & privacy',
-                                        complete: _location != null,
-                                      ),
-                                    ],
-                                  );
-                                  if (footerConstraints.maxWidth >= 680) {
-                                    return Row(
+                              if (!guidedSeller) const SizedBox(height: 12),
+                              if (!guidedSeller)
+                                LayoutBuilder(
+                                  builder: (context, footerConstraints) {
+                                    final checklist =
+                                        MarketplaceListingPublishChecklist(
+                                      destinationLabel: _isAuction
+                                          ? 'Timed Buying'
+                                          : isWanted
+                                              ? 'Wanted Ad'
+                                              : 'Marketplace',
+                                      items: [
+                                        MarketplaceListingChecklistItem(
+                                          label: 'Title & category',
+                                          complete:
+                                              _title.text.trim().isNotEmpty &&
+                                                  _category != null &&
+                                                  _productType != null,
+                                        ),
+                                        MarketplaceListingChecklistItem(
+                                          label: 'Specs & condition',
+                                          complete: _condition != null &&
+                                              (isProperty ||
+                                                  _quantity.text
+                                                      .trim()
+                                                      .isNotEmpty) &&
+                                              (!isPipe || _pipeSize != null) &&
+                                              _equipmentChecklistComplete,
+                                        ),
+                                        MarketplaceListingChecklistItem(
+                                          label: 'Pricing & description',
+                                          complete: _description.text
+                                                  .trim()
+                                                  .isNotEmpty &&
+                                              (!_isAuction ||
+                                                  _price.text
+                                                      .trim()
+                                                      .isNotEmpty),
+                                        ),
+                                        MarketplaceListingChecklistItem(
+                                          label: 'Location & privacy',
+                                          complete: _location != null,
+                                        ),
+                                      ],
+                                    );
+                                    if (footerConstraints.maxWidth >= 680) {
+                                      return Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          Expanded(child: checklist),
+                                          const SizedBox(width: 12),
+                                          publishButton,
+                                        ],
+                                      );
+                                    }
+                                    return Column(
                                       crossAxisAlignment:
-                                          CrossAxisAlignment.center,
+                                          CrossAxisAlignment.stretch,
                                       children: [
-                                        Expanded(child: checklist),
-                                        const SizedBox(width: 12),
+                                        checklist,
+                                        const SizedBox(height: 10),
                                         publishButton,
                                       ],
                                     );
-                                  }
-                                  return Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      checklist,
-                                      const SizedBox(height: 10),
-                                      publishButton,
-                                    ],
-                                  );
-                                },
-                              ),
+                                  },
+                                ),
                             ],
                           ),
                         ),
                       ],
                     ),
                   ),
+                  if (guidedSeller && _sellerStage > 0) ...[
+                    if (_sellerStage <= 2)
+                      TextButton.icon(
+                        onPressed: _openCsvQuickImportDialog,
+                        icon: const Icon(Icons.upload_file_outlined),
+                        label: const Text('Import CSV / yard row'),
+                      ),
+                    FilledButton(
+                      onPressed: _sellerStage == 1 &&
+                              (_category == null || _productType == null)
+                          ? null
+                          : () {
+                              if (_sellerStage == 1 &&
+                                  _title.text.trim().isEmpty &&
+                                  _productType != _otherCatalogValue) {
+                                _title.text = _productType!;
+                              }
+                              if (_sellerStage == 2 &&
+                                  _isPipeSelection &&
+                                  _title.text.trim() == _productType) {
+                                _title.text = [
+                                  if (_pipeSize != null &&
+                                      _pipeSize != _otherCatalogValue)
+                                    _pipeSize!,
+                                  if (_pipeGrade != null &&
+                                      _pipeGrade != _otherCatalogValue)
+                                    _pipeGrade!,
+                                  _productType!,
+                                ].join(' ');
+                              }
+                              _showSellerStage(_sellerStage == 1 ? 2 : 0);
+                            },
+                      child: Text(_sellerStage == 1
+                          ? 'Continue to specs'
+                          : 'Back to your listing'),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -10179,6 +10480,8 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
         _auctionStartAt = null;
         _auctionEndAt = null;
         _listingType = widget.initialAuction ? 'Auction' : 'For Sale';
+        _sellerStage = -1;
+        _sellerSearch.clear();
       });
       _pendingDraftId = null;
       _pendingPublishRequestId = null;

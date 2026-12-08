@@ -25,6 +25,51 @@ void main() {
     expect(guide.recommendedFacts, contains('Inspection status'));
   });
 
+  testWidgets('hidden listing section keeps its fields and validates on review',
+      (tester) async {
+    final form = GlobalKey<FormState>();
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    var visible = true;
+    late StateSetter update;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: StatefulBuilder(builder: (_, setState) {
+          update = setState;
+          return Form(
+            key: form,
+            child: MarketplaceListingSectionCard(
+              step: 2,
+              title: 'Specifications',
+              icon: Icons.tune,
+              visible: visible,
+              showStep: false,
+              child: TextFormField(
+                controller: controller,
+                validator: (value) => (value ?? '').isEmpty ? 'Required' : null,
+              ),
+            ),
+          );
+        }),
+      ),
+    ));
+    await tester.enterText(find.byType(TextFormField), '120');
+    update(() => visible = false);
+    await tester.pump();
+    expect(find.byType(TextFormField), findsNothing);
+    expect(form.currentState!.validate(), isTrue);
+    controller.clear();
+    final invalid = form.currentState!.validateGranularly().single;
+    expect(
+        invalid.context
+            .findAncestorWidgetOfExactType<MarketplaceListingSectionCard>()
+            ?.step,
+        2);
+    update(() => visible = true);
+    await tester.pump();
+    expect(find.text('Required'), findsOneWidget);
+  });
+
   testWidgets(
     'placement selector exposes Timed Buying without Auction wording',
     (tester) async {
