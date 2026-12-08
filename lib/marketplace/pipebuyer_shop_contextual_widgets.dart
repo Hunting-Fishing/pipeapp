@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_theme.dart';
+import 'marketplace_mobile_home.dart';
 import 'marketplace_navigation.dart';
 import 'pipebuyer_shop_client.dart';
 import 'pipebuyer_shop_store_page.dart';
@@ -174,7 +175,14 @@ class _PipeBuyerHomeShopShowcaseState extends State<PipeBuyerHomeShopShowcase> {
           ),
           const SizedBox(height: 10),
           if (widget.wrapCategories)
-            Wrap(spacing: 8, runSpacing: 4, children: _categoryChips(context))
+            MarketplaceMobileHome.tileGrid(context, [
+              for (final category in PipeBuyerShopTaxonomy.categories)
+                MobileHomeTile(
+                    label: category.shortLabel,
+                    leading: Icon(category.icon, color: category.accentColor),
+                    onTap: () => MarketplaceNavigation.openShopStore(context,
+                        initialCategoryCode: category.code)),
+            ])
           else
             SizedBox(
               height: 40,
@@ -189,11 +197,13 @@ class _PipeBuyerHomeShopShowcaseState extends State<PipeBuyerHomeShopShowcase> {
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {
-              final cols = constraints.maxWidth >= 980
-                  ? 4
-                  : constraints.maxWidth >= 340
-                      ? 2
-                      : 1;
+              final cols = widget.wrapCategories
+                  ? MarketplaceMobileHome.columns(context)
+                  : constraints.maxWidth >= 980
+                      ? 4
+                      : constraints.maxWidth >= 340
+                          ? 2
+                          : 1;
               const gap = 10.0;
               final itemWidth =
                   (constraints.maxWidth - (gap * (cols - 1))) / cols;
@@ -204,6 +214,7 @@ class _PipeBuyerHomeShopShowcaseState extends State<PipeBuyerHomeShopShowcase> {
                   return SizedBox(
                     width: itemWidth,
                     child: _CompactStorefrontTile(
+                      mobileGrid: widget.wrapCategories,
                       product: item,
                       onTap: () => _client.openProductAffiliateLink(
                         product: item,
@@ -429,9 +440,11 @@ class _PipeBuyerContextualShopCardState
 class _CompactStorefrontTile extends StatelessWidget {
   const _CompactStorefrontTile({
     required this.product,
+    required this.mobileGrid,
     required this.onTap,
   });
 
+  final bool mobileGrid;
   final PipeBuyerShopProduct product;
   final VoidCallback onTap;
 
@@ -463,7 +476,7 @@ class _CompactStorefrontTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                height: 128,
+                height: mobileGrid ? 88 : 128,
                 padding: const EdgeInsets.all(10),
                 decoration: const BoxDecoration(
                   color: Colors.white,
@@ -486,8 +499,10 @@ class _CompactStorefrontTile extends StatelessWidget {
                   children: [
                     Text(
                       product.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: mobileGrid ? null : 2,
+                      overflow: mobileGrid
+                          ? TextOverflow.visible
+                          : TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
@@ -495,32 +510,41 @@ class _CompactStorefrontTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            product.priceDisplay.isNotEmpty
-                                ? product.priceDisplay
-                                : product.brand,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
+                    if (mobileGrid)
+                      Text(
+                          product.priceDisplay.isNotEmpty
+                              ? product.priceDisplay
+                              : product.brand,
+                          style: const TextStyle(
                               fontWeight: FontWeight.w900,
-                              color: _kShopeeAccent,
+                              color: _kShopeeAccent))
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              product.priceDisplay.isNotEmpty
+                                  ? product.priceDisplay
+                                  : product.brand,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                                color: _kShopeeAccent,
+                              ),
                             ),
                           ),
-                        ),
-                        const Text(
-                          'Shop ->',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: PipeBuyerColors.slate,
+                          const Text(
+                            'Shop ->',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: PipeBuyerColors.slate,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
                   ],
                 ),
               ),

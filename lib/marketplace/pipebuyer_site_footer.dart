@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_about_page.dart';
 import 'marketplace_navigation.dart';
+import 'marketplace_mobile_home.dart';
 import 'marketplace_public_information.dart';
 import 'pipebuyer_partner_with_us_page.dart';
 
@@ -26,8 +27,10 @@ class PipeBuyerSiteFooter extends StatelessWidget {
     this.currentSurface = PipeBuyerFooterSurface.home,
     this.onOpenPartnerWithUs,
     this.onOpenPartnerShowcase,
+    this.mobileGrid = false,
   });
 
+  final bool mobileGrid;
   final PipeBuyerFooterSurface currentSurface;
   final VoidCallback? onOpenPartnerWithUs;
   final VoidCallback? onOpenPartnerShowcase;
@@ -110,7 +113,23 @@ class PipeBuyerSiteFooter extends StatelessWidget {
               height: 3,
               color: PipeBuyerColors.orange,
             ),
-            if (currentSurface != PipeBuyerFooterSurface.partner)
+            if (mobileGrid)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: MarketplaceMobileHome.tileGrid(context, [
+                  MobileHomeTile(
+                      label: 'Partner With Us',
+                      leading: const Icon(Icons.handshake_outlined),
+                      onTap: () => _openPartner(context,
+                          section: PartnerPageSection.apply)),
+                  MobileHomeTile(
+                      label: 'View Oilfield Deals',
+                      leading: const Icon(Icons.local_offer_outlined),
+                      onTap: () => _openPartner(context,
+                          section: PartnerPageSection.showcase)),
+                ]),
+              )
+            else if (currentSurface != PipeBuyerFooterSurface.partner)
               _PartnerSpotlightBanner(
                 onPartnerWithUs: () => _openPartner(
                   context,
@@ -133,6 +152,7 @@ class PipeBuyerSiteFooter extends StatelessWidget {
                   );
 
                   final marketplaceCol = _FooterLinkColumn(
+                    mobileGrid: mobileGrid,
                     heading: 'MARKETPLACE & DIRECTORY',
                     links: [
                       _FooterLinkItem(
@@ -177,6 +197,7 @@ class PipeBuyerSiteFooter extends StatelessWidget {
                   );
 
                   final partnerCol = _FooterLinkColumn(
+                    mobileGrid: mobileGrid,
                     heading: 'PARTNER WITH US',
                     links: [
                       _FooterLinkItem(
@@ -231,6 +252,7 @@ class PipeBuyerSiteFooter extends StatelessWidget {
                   );
 
                   final companyCol = _FooterLinkColumn(
+                    mobileGrid: mobileGrid,
                     heading: 'COMPANY & TRUST',
                     links: [
                       if (currentSurface != PipeBuyerFooterSurface.about)
@@ -654,9 +676,11 @@ class _FooterLinkItem {
 class _FooterLinkColumn extends StatelessWidget {
   const _FooterLinkColumn({
     required this.heading,
+    required this.mobileGrid,
     required this.links,
   });
 
+  final bool mobileGrid;
   final String heading;
   final List<_FooterLinkItem> links;
 
@@ -675,47 +699,58 @@ class _FooterLinkColumn extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        for (final item in links)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: InkWell(
-              key: item.key,
-              onTap: item.onTap,
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      item.icon,
-                      size: 15,
-                      color: item.highlight
-                          ? PipeBuyerColors.orange
-                          : Colors.white60,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: item.highlight
-                              ? PipeBuyerColors.orange
-                              : Colors.white.withValues(alpha: 0.88),
-                          fontSize: 12.5,
-                          fontWeight: item.highlight
-                              ? FontWeight.w900
-                              : FontWeight.w600,
+        if (mobileGrid)
+          MarketplaceMobileHome.tileGrid(context, [
+            for (final item in links)
+              MobileHomeTile(
+                  key: item.key,
+                  label: item.label,
+                  leading: Icon(item.icon, size: 19),
+                  onTap: item.onTap),
+          ])
+        else
+          for (final item in links)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: InkWell(
+                key: item.key,
+                onTap: item.onTap,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        item.icon,
+                        size: 15,
+                        color: item.highlight
+                            ? PipeBuyerColors.orange
+                            : Colors.white60,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: item.highlight
+                                ? PipeBuyerColors.orange
+                                : Colors.white.withValues(alpha: 0.88),
+                            fontSize: 12.5,
+                            fontWeight: item.highlight
+                                ? FontWeight.w900
+                                : FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
       ],
     );
   }

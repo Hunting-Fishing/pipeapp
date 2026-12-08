@@ -1,8 +1,35 @@
+import 'package:pipe_app/marketplace/pipebuyer_site_footer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pipe_app/marketplace/marketplace_mobile_home.dart';
 
 void main() {
+  testWidgets('mobile Home footer uses reachable partner and deals tiles',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 680));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final destinations = <String>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: PipeBuyerSiteFooter(
+            mobileGrid: true,
+            onOpenPartnerWithUs: () => destinations.add('partner'),
+            onOpenPartnerShowcase: () => destinations.add('deals'),
+          ),
+        ),
+      ),
+    ));
+    for (final label in ['Partner With Us', 'View Oilfield Deals']) {
+      final tile = find.widgetWithText(MobileHomeTile, label).first;
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+    }
+    expect(destinations, ['partner', 'deals']);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     for (final scale in [1.0, 2.0]) {
       testWidgets('mobile home fits and routes on $platform at $scale text',

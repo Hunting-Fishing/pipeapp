@@ -38,7 +38,7 @@ class MarketplaceMobileHome extends StatelessWidget {
         : 2;
   }
 
-  static Widget _grid(BuildContext context, List<Widget> tiles) =>
+  static Widget tileGrid(BuildContext context, List<Widget> tiles) =>
       AlignedGridView.count(
         crossAxisCount: columns(context),
         mainAxisSpacing: 10,
@@ -125,7 +125,7 @@ class MarketplaceMobileHome extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        _grid(context, [
+                        tileGrid(context, [
                           _primary('Browse Inventory',
                               Icons.inventory_2_outlined, onBrowse,
                               featured: true),
@@ -145,13 +145,13 @@ class MarketplaceMobileHome extends StatelessWidget {
           child: Column(
             children: [
               if (marketplaceEnabled) ...[
-                _grid(context, [
+                tileGrid(context, [
                   _category(1, 'excavator'),
                   _category(2, 'generator'),
                 ]),
                 const SizedBox(height: 10),
               ],
-              _grid(context, [
+              tileGrid(context, [
                 MobileHomeTile(
                   label: 'Directory',
                   leading: const Icon(Icons.groups_outlined, color: _orange),

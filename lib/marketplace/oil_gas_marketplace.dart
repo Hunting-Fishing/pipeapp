@@ -2489,6 +2489,7 @@ class _HomePage extends StatelessWidget {
               ),
               _FeaturedListings(
                 regulatedListingsEnabled: features.regulatedListings,
+                mobileGrid: nativeMobile,
                 onBrowse: onBrowse,
                 onList: onList,
                 saved: saved,
@@ -2504,13 +2505,15 @@ class _HomePage extends StatelessWidget {
             const _CompactHeading('Platform Workflows & Services'),
             _HomeQuickActions(
               features: features,
+              mobileGrid: nativeMobile,
               onBrowse: onBrowse,
               onList: onList,
               onAuctions: onAuctions,
               onDispatch: onDispatch,
             ),
             const Gap(20),
-            const PipeBuyerSiteFooter(
+            PipeBuyerSiteFooter(
+              mobileGrid: nativeMobile,
               currentSurface: PipeBuyerFooterSurface.home,
             ),
           ],
@@ -2634,12 +2637,14 @@ class _HomeMobileQuickHubStrip extends StatelessWidget {
 class _HomeQuickActions extends StatelessWidget {
   const _HomeQuickActions({
     required this.features,
+    this.mobileGrid = false,
     required this.onBrowse,
     required this.onList,
     required this.onAuctions,
     required this.onDispatch,
   });
 
+  final bool mobileGrid;
   final Phase1FeatureFlags features;
   final VoidCallback onBrowse;
   final VoidCallback onList;
@@ -2651,6 +2656,7 @@ class _HomeQuickActions extends StatelessWidget {
     final actions = <Widget>[
       if (features.marketplace)
         _QuickAction(
+          mobileGrid: mobileGrid,
           icon: LucideIcons.search,
           assetPath: IndustrialIconAssets.forLabel('Browse'),
           label: 'Browse marketplace',
@@ -2659,6 +2665,7 @@ class _HomeQuickActions extends StatelessWidget {
         ),
       if (features.marketplace)
         _QuickAction(
+          mobileGrid: mobileGrid,
           icon: LucideIcons.packagePlus,
           assetPath: IndustrialIconAssets.forLabel('Sell'),
           label: 'Create listing',
@@ -2667,6 +2674,7 @@ class _HomeQuickActions extends StatelessWidget {
         ),
       if (features.auctions)
         _QuickAction(
+          mobileGrid: mobileGrid,
           icon: LucideIcons.gavel,
           assetPath: IndustrialIconAssets.forLabel('Auctions'),
           label: 'Timed auctions',
@@ -2675,6 +2683,7 @@ class _HomeQuickActions extends StatelessWidget {
         ),
       if (features.dispatch)
         _QuickAction(
+          mobileGrid: mobileGrid,
           icon: LucideIcons.truck,
           assetPath: IndustrialIconAssets.forLabel('Dispatch'),
           label: 'Dispatch services',
@@ -2682,6 +2691,7 @@ class _HomeQuickActions extends StatelessWidget {
           onTap: onDispatch,
         ),
       _QuickAction(
+        mobileGrid: mobileGrid,
         icon: LucideIcons.building2,
         assetPath: IndustrialIconAssets.forLabel('Site & Property'),
         label: 'Search for services',
@@ -2689,6 +2699,7 @@ class _HomeQuickActions extends StatelessWidget {
         onTap: () => MarketplaceNavigation.openSearchServices(context),
       ),
       _QuickAction(
+        mobileGrid: mobileGrid,
         icon: LucideIcons.badgeCheck,
         assetPath: 'assets/images/membership_vip_subscription.svg',
         label: 'List services',
@@ -2696,6 +2707,7 @@ class _HomeQuickActions extends StatelessWidget {
         onTap: () => MarketplaceNavigation.openListServices(context),
       ),
       _QuickAction(
+        mobileGrid: mobileGrid,
         icon: LucideIcons.shield,
         assetPath:
             'assets/images/industrial_icons/25-reporting-and-administration/06-fraud-scam.svg',
@@ -2704,6 +2716,7 @@ class _HomeQuickActions extends StatelessWidget {
         onTap: () => MarketplaceNavigation.openInsuranceHub(context),
       ),
       _QuickAction(
+        mobileGrid: mobileGrid,
         icon: LucideIcons.shoppingBag,
         assetPath:
             'assets/images/industrial_icons/09-software-and-administration/04-maintenance-tools.svg',
@@ -2721,11 +2734,13 @@ class _HomeQuickActions extends StatelessWidget {
 
     return LayoutBuilder(builder: (context, constraints) {
       const spacing = 10.0;
-      final columns = constraints.maxWidth >= 920
-          ? 4
-          : constraints.maxWidth >= 340
-              ? 2
-              : 1;
+      final columns = mobileGrid
+          ? MarketplaceMobileHome.columns(context)
+          : constraints.maxWidth >= 920
+              ? 4
+              : constraints.maxWidth >= 340
+                  ? 2
+                  : 1;
       return AlignedGridView.count(
         crossAxisCount: columns,
         mainAxisSpacing: spacing,
@@ -2918,10 +2933,12 @@ class _QuickAction extends StatelessWidget {
     required this.icon,
     this.assetPath,
     required this.label,
+    this.mobileGrid = false,
     required this.color,
     required this.onTap,
   });
 
+  final bool mobileGrid;
   final IconData icon;
   final String? assetPath;
   final String label;
@@ -2930,6 +2947,18 @@ class _QuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (mobileGrid) {
+      return MobileHomeTile(
+        label: label,
+        leading: IndustrialAssetIcon(
+          label: label,
+          assetPath: assetPath,
+          size: 34,
+          fallback: Icon(icon, color: color),
+        ),
+        onTap: onTap,
+      );
+    }
     final (description, actionLabel) = switch (label) {
       'Browse marketplace' => (
           'Shop pipe, OCTG, machinery & site buildings',
@@ -3101,12 +3130,14 @@ class _CompactHeading extends StatelessWidget {
 class _FeaturedListings extends StatelessWidget {
   const _FeaturedListings({
     required this.regulatedListingsEnabled,
+    this.mobileGrid = false,
     required this.onBrowse,
     required this.onList,
     required this.saved,
     required this.onSaved,
   });
 
+  final bool mobileGrid;
   final bool regulatedListingsEnabled;
   final VoidCallback onBrowse;
   final VoidCallback onList;
@@ -3153,6 +3184,7 @@ class _FeaturedListings extends StatelessWidget {
               .toList(growable: false);
           if (live.isEmpty) {
             return _HomeFoundingInventoryShowcase(
+              mobileGrid: mobileGrid,
               onBrowse: onBrowse,
               onList: onList,
               hasLiveListings: false,
@@ -3160,7 +3192,9 @@ class _FeaturedListings extends StatelessWidget {
           }
           return LayoutBuilder(
             builder: (context, constraints) {
-              if (live.length == 1 && constraints.maxWidth >= 760) {
+              if (live.length == 1 &&
+                  constraints.maxWidth >= 760 &&
+                  !mobileGrid) {
                 final item = live.first;
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -3168,6 +3202,7 @@ class _FeaturedListings extends StatelessWidget {
                     Expanded(
                       flex: 5,
                       child: _ListingCard(
+                        mobileGrid: mobileGrid,
                         listing: item,
                         saved: saved.contains(item.id),
                         onSaved: () => onSaved(item),
@@ -3178,6 +3213,7 @@ class _FeaturedListings extends StatelessWidget {
                     Expanded(
                       flex: 7,
                       child: _HomeFoundingInventoryShowcase(
+                        mobileGrid: mobileGrid,
                         onBrowse: onBrowse,
                         onList: onList,
                         hasLiveListings: true,
@@ -3186,11 +3222,13 @@ class _FeaturedListings extends StatelessWidget {
                   ],
                 );
               }
-              final crossAxisCount = constraints.maxWidth >= 1040
-                  ? 4
-                  : constraints.maxWidth >= 760
-                      ? 3
-                      : (constraints.maxWidth >= 360 ? 2 : 1);
+              final crossAxisCount = mobileGrid
+                  ? MarketplaceMobileHome.columns(context)
+                  : constraints.maxWidth >= 1040
+                      ? 4
+                      : constraints.maxWidth >= 760
+                          ? 3
+                          : (constraints.maxWidth >= 360 ? 2 : 1);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -3204,6 +3242,7 @@ class _FeaturedListings extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final item = live[index];
                       return _ListingCard(
+                        mobileGrid: mobileGrid,
                         listing: item,
                         saved: saved.contains(item.id),
                         onSaved: () => onSaved(item),
@@ -3214,6 +3253,7 @@ class _FeaturedListings extends StatelessWidget {
                   if (live.length < 4) ...[
                     const SizedBox(height: 12),
                     _HomeFoundingInventoryShowcase(
+                      mobileGrid: mobileGrid,
                       onBrowse: onBrowse,
                       onList: onList,
                       hasLiveListings: true,
@@ -3261,14 +3301,39 @@ class _HomeFoundingInventoryShowcase extends StatelessWidget {
     required this.onBrowse,
     required this.onList,
     this.hasLiveListings = false,
+    this.mobileGrid = false,
   });
 
+  final bool mobileGrid;
   final VoidCallback onBrowse;
   final VoidCallback onList;
   final bool hasLiveListings;
 
   @override
   Widget build(BuildContext context) {
+    if (mobileGrid) {
+      return Padding(
+        padding: const EdgeInsets.all(10),
+        child: MarketplaceMobileHome.tileGrid(context, [
+          MobileHomeTile(
+              label: 'Publish inventory',
+              leading: const Icon(Icons.add_box_outlined),
+              onTap: onList),
+          MobileHomeTile(
+              label: 'Post Wanted / RFQ',
+              leading: const Icon(Icons.campaign_outlined),
+              onTap: () => MarketplaceNavigation.goToWanted(context)),
+          MobileHomeTile(
+              label: 'Search directory',
+              leading: const Icon(Icons.groups_outlined),
+              onTap: () => MarketplaceNavigation.openSearchServices(context)),
+          MobileHomeTile(
+              label: 'Browse marketplace',
+              leading: const Icon(Icons.search),
+              onTap: onBrowse),
+        ]),
+      );
+    }
     return Container(
       key: const Key('home_founding_inventory_card'),
       padding: const EdgeInsets.all(18),
@@ -4915,8 +4980,10 @@ class _ListingCard extends StatelessWidget {
     required this.saved,
     required this.onSaved,
     this.isGrid = false,
+    this.mobileGrid = false,
   });
 
+  final bool mobileGrid;
   final MarketplaceListing listing;
   final bool saved;
   final VoidCallback onSaved;
@@ -4997,7 +5064,7 @@ class _ListingCard extends StatelessWidget {
                     aspectRatio: isGrid ? 1.34 : 2.1,
                     child: listing.imageUrl == null
                         ? fallbackArtwork()
-                        : (cardPhotos.length > 1
+                        : (!mobileGrid && cardPhotos.length > 1
                             ? PipeBuyerPhotoPager(
                                 urls: cardPhotos,
                                 fallback: fallbackArtwork(),
@@ -5027,70 +5094,74 @@ class _ListingCard extends StatelessWidget {
                     ),
                   ),
                   // Top Left Badges
-                  Positioned(
-                    top: 10,
-                    left: 10,
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        if (_isDemoShowcaseListing(listing))
+                  if (!mobileGrid)
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (_isDemoShowcaseListing(listing))
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFD97706),
+                                    Color(0xFFB45309)
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFFFDE68A),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 11,
+                                    color: Colors.white,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'DEMO SHOWCASE',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFD97706), Color(0xFFB45309)],
-                              ),
+                              color: const Color(0xE60F172A),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: const Color(0xFFFDE68A),
+                            ),
+                            child: Text(
+                              listing.condition.toUpperCase(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.4,
                               ),
                             ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.auto_awesome_rounded,
-                                  size: 11,
-                                  color: Colors.white,
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'DEMO SHOWCASE',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.4,
-                                  ),
-                                ),
-                              ],
-                            ),
                           ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xE60F172A),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            listing.condition.toUpperCase(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                        ),
-                        if (presentation.badges.isNotEmpty)
-                          MarketplaceListingBadges(
-                              badges: presentation.badges, compact: true),
-                      ],
+                          if (presentation.badges.isNotEmpty)
+                            MarketplaceListingBadges(
+                                badges: presentation.badges, compact: true),
+                        ],
+                      ),
                     ),
-                  ),
                   // Top Right Save Heart Button
                   Positioned(
                     top: 8,
@@ -5130,56 +5201,73 @@ class _ListingCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            (listing.badge ?? listing.category).toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                    if (mobileGrid) ...[
+                      if (_isDemoShowcaseListing(listing))
+                        const Text('Demo showcase',
                             style: TextStyle(
-                              color: _orange,
-                              fontSize: 10,
-                              fontWeight: listing.badge != null
-                                  ? FontWeight.w900
-                                  : FontWeight.w800,
-                              letterSpacing: listing.badge != null ? 0.5 : 0.4,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xff9d4000))),
+                      Text(listing.condition,
+                          style: const TextStyle(fontSize: 11, color: _muted)),
+                      Text(listing.location,
+                          style: const TextStyle(fontSize: 11, color: _muted)),
+                      if (presentation.badges.isNotEmpty)
+                        MarketplaceListingBadges(
+                            badges: presentation.badges, compact: true),
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              (listing.badge ?? listing.category).toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: _orange,
+                                fontSize: 10,
+                                fontWeight: listing.badge != null
+                                    ? FontWeight.w900
+                                    : FontWeight.w800,
+                                letterSpacing:
+                                    listing.badge != null ? 0.5 : 0.4,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.location_on_outlined,
-                                size: 13,
-                                color: _muted,
-                              ),
-                              const SizedBox(width: 2),
-                              Flexible(
-                                child: Text(
-                                  listing.location,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: _muted,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.location_on_outlined,
+                                  size: 13,
+                                  color: _muted,
+                                ),
+                                const SizedBox(width: 2),
+                                Flexible(
+                                  child: Text(
+                                    listing.location,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: _muted,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
                     const SizedBox(height: 4),
                     Text(
                       _formatListingCardTitle(listing),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: mobileGrid ? null : 2,
+                      overflow: mobileGrid
+                          ? TextOverflow.visible
+                          : TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
@@ -5187,7 +5275,7 @@ class _ListingCard extends StatelessWidget {
                         color: Color(0xFF0F172A),
                       ),
                     ),
-                    if (listing.summaryFacts.isNotEmpty) ...[
+                    if (!mobileGrid && listing.summaryFacts.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       PipeBuyerSpecPillStrip(
                         specs: listing.summaryFacts.toList(growable: false),
@@ -5200,8 +5288,10 @@ class _ListingCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             listing.price,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: mobileGrid ? null : 2,
+                            overflow: mobileGrid
+                                ? TextOverflow.visible
+                                : TextOverflow.ellipsis,
                             style: PipeBuyerTypography.tabularPrice(),
                           ),
                         ),
