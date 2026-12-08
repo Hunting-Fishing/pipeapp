@@ -6818,6 +6818,7 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
   final _sellerScroll = ScrollController();
   final _sellerSearch = TextEditingController();
   int _sellerStage = -1;
+  bool _showSellerCategories = false;
 
   void _showSellerStage(int stage) {
     FocusScope.of(context).unfocus();
@@ -8521,7 +8522,17 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                                       prefixIcon: Icon(Icons.search)),
                                 ),
                                 const SizedBox(height: 10),
-                                if (_sellerSearch.text.trim().isEmpty)
+                                if (_sellerSearch.text.trim().isEmpty &&
+                                    category != null &&
+                                    !_showSellerCategories)
+                                  MobileHomeTile(
+                                    label: '${category.name} · Change',
+                                    leading: CatalogIcon(
+                                        label: category.name, size: 30),
+                                    onTap: () => setState(
+                                        () => _showSellerCategories = true),
+                                  )
+                                else if (_sellerSearch.text.trim().isEmpty)
                                   MarketplaceMobileHome.tileGrid(context, [
                                     for (final item in sortedCategories)
                                       MobileHomeTile(
@@ -8532,8 +8543,11 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                                               : CatalogIcon(
                                                   label: item.name, size: 30),
                                           onTap: () {
-                                            if (_category != item.name)
+                                            if (_category != item.name) {
                                               _selectSellerCategory(item.name);
+                                            }
+                                            setState(() =>
+                                                _showSellerCategories = false);
                                           }),
                                   ])
                                 else ...[
@@ -8561,6 +8575,17 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                                 ],
                                 const SizedBox(height: 10),
                               ],
+                              if (guidedSeller) ...[
+                                Offstage(
+                                    offstage: true,
+                                    child:
+                                        ExcludeFocus(child: categoryDropdown)),
+                                if (category != null)
+                                  KeyedSubtree(
+                                      key: ValueKey(category.name),
+                                      child: productTypeDropdown),
+                                const SizedBox(height: 10),
+                              ],
                               TextFormField(
                                 controller: _title,
                                 onChanged: (_) => setState(() {}),
@@ -8581,14 +8606,15 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                                         : null,
                               ),
                               const SizedBox(height: 10),
-                              MarketplaceListingResponsiveFields(
-                                breakpoint: 620,
-                                spacing: 10,
-                                children: [
-                                  categoryDropdown,
-                                  productTypeDropdown,
-                                ],
-                              ),
+                              if (!guidedSeller)
+                                MarketplaceListingResponsiveFields(
+                                  breakpoint: 620,
+                                  spacing: 10,
+                                  children: [
+                                    categoryDropdown,
+                                    productTypeDropdown,
+                                  ],
+                                ),
                               if (_productType == _otherCatalogValue) ...[
                                 const SizedBox(height: 10),
                                 TextFormField(
@@ -10481,6 +10507,7 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
         _auctionEndAt = null;
         _listingType = widget.initialAuction ? 'Auction' : 'For Sale';
         _sellerStage = -1;
+        _showSellerCategories = false;
         _sellerSearch.clear();
       });
       _pendingDraftId = null;
