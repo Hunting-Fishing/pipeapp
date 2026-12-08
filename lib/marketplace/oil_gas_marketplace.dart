@@ -3517,7 +3517,7 @@ class _BrowsePageState extends State<_BrowsePage> {
   String? _loadError;
   int _queryGeneration = 0;
   Timer? _searchDebounce;
-  int _gridColumns = 4;
+  int _gridColumns = 0;
   bool _specTableMode = false;
   late final TextEditingController _searchController;
 
@@ -3624,6 +3624,11 @@ class _BrowsePageState extends State<_BrowsePage> {
       }
     }
   }
+
+  bool _isNativeMobile(BuildContext context) =>
+      !kIsWeb &&
+      (Theme.of(context).platform == TargetPlatform.iOS ||
+          Theme.of(context).platform == TargetPlatform.android);
 
   @override
   Widget build(BuildContext context) {
@@ -3756,21 +3761,59 @@ class _BrowsePageState extends State<_BrowsePage> {
                     label: const Text('Color key'),
                   ),
                 ];
-                final filterControls = Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: phone
-                      ? [
-                          for (final action in actions.take(4))
-                            SizedBox(
-                              width: (width - (actionsPerRow - 1) * 8) /
-                                  actionsPerRow,
-                              child: action,
-                            ),
-                          actions.last,
-                        ]
-                      : actions,
-                );
+                final filterControls = _isNativeMobile(context)
+                    ? MarketplaceMobileHome.tileGrid(context, [
+                        MobileHomeTile(
+                            label: widget.category ?? 'All categories',
+                            leading: const Icon(Icons.grid_view_rounded),
+                            onTap: () => _showCategoryPicker(
+                                context,
+                                widget.category,
+                                widget.features.regulatedListings,
+                                widget.onCategory)),
+                        MobileHomeTile(
+                            label: 'Filters',
+                            leading: Badge(
+                                isLabelVisible: _filters.activeCount > 0,
+                                label: Text('${_filters.activeCount}'),
+                                child: const Icon(Icons.tune_rounded)),
+                            onTap: _showFilters),
+                        MobileHomeTile(
+                            key: const Key('browse_save_search_alert_btn'),
+                            label: 'Alerts',
+                            leading: const Icon(Icons.notifications_outlined),
+                            onTap: _openSavedSearchAlertsModal),
+                        MobileHomeTile(
+                            label: 'Map',
+                            leading: const Icon(Icons.map_outlined),
+                            onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) =>
+                                        const MarketplaceMapSheet()))),
+                        MobileHomeTile(
+                            label: 'Color key',
+                            leading: const Icon(Icons.info_outline),
+                            onTap: () => showMarketplaceListingLegend(context)),
+                        MobileHomeTile(
+                            label: 'List Now',
+                            leading: const Icon(Icons.add_box_outlined),
+                            onTap: widget.onList),
+                      ])
+                    : Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: phone
+                            ? [
+                                for (final action in actions.take(4))
+                                  SizedBox(
+                                    width: (width - (actionsPerRow - 1) * 8) /
+                                        actionsPerRow,
+                                    child: action,
+                                  ),
+                                actions.last,
+                              ]
+                            : actions,
+                      );
                 if (wideBar) {
                   return Row(
                     children: [
@@ -3843,6 +3886,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                     ),
                     if (!_specTableMode) ...[
                       MarketplaceGridDensityBar(
+                        mobileBrowse: _isNativeMobile(context),
                         selectedColumns: _gridColumns,
                         onChanged: (cols) =>
                             setState(() => _gridColumns = cols),
@@ -3959,6 +4003,74 @@ class _BrowsePageState extends State<_BrowsePage> {
           onLoadMore: _loadPage,
         ),
       );
+    }
+    if (_isNativeMobile(context)) {
+      return LayoutBuilder(builder: (context, constraints) {
+        final columns = MarketplaceGridDensityBar.mobileColumns(
+            constraints.maxWidth - 28,
+            MediaQuery.textScalerOf(context).scale(16),
+            _gridColumns);
+        final total =
+            MarketplaceGridDensityBar.paddedItemCount(results.length, columns);
+        Widget buildTile(int index) {
+          if (index >= results.length) {
+            return ExcludeSemantics(
+              child: Container(
+                key: ValueKey('browse-empty-slot-$index'),
+                height: 80,
+                decoration: BoxDecoration(
+                  border: Border.all(color: const Color(0xffdce3eb)),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            );
+          }
+          final item = results[index];
+          return _ListingCard(
+            listing: item,
+            saved: widget.saved.contains(item.id),
+            onSaved: () => widget.onSaved(item),
+            isGrid: true,
+            mobileGrid: true,
+            thumbnailOnly: columns == 4,
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: () => _loadPage(reset: true),
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+                sliver: SliverList.builder(
+                  itemCount: total ~/ columns,
+                  itemBuilder: (context, row) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var column = 0; column < columns; column++) ...[
+                          if (column > 0)
+                            SizedBox(width: columns == 4 ? 6 : 10),
+                          Expanded(child: buildTile(row * columns + column)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (_hasMore)
+                SliverToBoxAdapter(
+                    child: Center(
+                        child: OutlinedButton(
+                  onPressed: _loading ? null : _loadPage,
+                  child: Text(_loading ? 'Loading…' : 'Load more listings'),
+                ))),
+            ],
+          ),
+        );
+      });
     }
     final effectiveCols =
         MarketplaceGridDensityBar.resolveColumns(screenWidth, _gridColumns);
@@ -4981,9 +5093,11 @@ class _ListingCard extends StatelessWidget {
     required this.onSaved,
     this.isGrid = false,
     this.mobileGrid = false,
+    this.thumbnailOnly = false,
   });
 
   final bool mobileGrid;
+  final bool thumbnailOnly;
   final MarketplaceListing listing;
   final bool saved;
   final VoidCallback onSaved;
@@ -5005,6 +5119,64 @@ class _ListingCard extends StatelessWidget {
           fallbackIcon: listing.icon,
           borderRadius: 0,
         );
+    void openListing() {
+      if (listing.documentId == null) {
+        showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: _panel,
+            builder: (_) => _ListingDetails(listing));
+      } else {
+        context.push(MarketplaceDeepLinks.listing(listing.id));
+      }
+    }
+
+    if (thumbnailOnly) {
+      return Semantics(
+        button: true,
+        label: '${listing.title}, ${listing.price}',
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: openListing,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AspectRatio(
+                  aspectRatio: 1,
+                  child: listing.imageUrl == null
+                      ? fallbackArtwork()
+                      : PipeBuyerCachedImage(
+                          imageUrl: listing.imageUrl,
+                          fit: BoxFit.cover,
+                          fallback: fallbackArtwork()),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: Text(listing.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.w800)),
+                ),
+                Align(
+                  alignment: Alignment.center,
+                  child: IconButton(
+                    tooltip:
+                        saved ? 'Remove from saved listings' : 'Save listing',
+                    onPressed: onSaved,
+                    icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border,
+                        size: 18),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final cardPhotos = marketplaceListingImageUrls(listing.details)
         .take(6)
         .toList(growable: false);
@@ -5047,13 +5219,7 @@ class _ListingCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => listing.documentId == null
-              ? showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: _panel,
-                  builder: (_) => _ListingDetails(listing))
-              : context.push(MarketplaceDeepLinks.listing(listing.id)),
+          onTap: openListing,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
