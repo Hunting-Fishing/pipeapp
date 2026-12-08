@@ -366,9 +366,13 @@ class MarketplaceListingSectionCard extends StatelessWidget {
     required this.child,
     this.description,
     this.trailing,
+    this.visible = true,
+    this.showStep = true,
   });
 
   final int step;
+  final bool visible;
+  final bool showStep;
   final String title;
   final String? description;
   final IconData icon;
@@ -378,90 +382,103 @@ class MarketplaceListingSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      decoration: BoxDecoration(
-        color: isDark ? PipeBuyerColors.darkSurface : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? PipeBuyerColors.darkLine : const Color(0xFFDCE5EF),
-        ),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: const Color(0xFF0D1117).withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
+    return Offstage(
+        offstage: !visible,
+        child: ExcludeFocus(
+            excluding: !visible,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              decoration: BoxDecoration(
+                color: isDark ? PipeBuyerColors.darkSurface : Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isDark
+                      ? PipeBuyerColors.darkLine
+                      : const Color(0xFFDCE5EF),
                 ),
-              ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 26,
-                height: 26,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: PipeBuyerColors.ink,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '$step',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
+                boxShadow: isDark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color:
+                              const Color(0xFF0D1117).withValues(alpha: 0.03),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
               ),
-              const SizedBox(width: 8),
-              Icon(icon, size: 17, color: PipeBuyerColors.orange),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : PipeBuyerColors.ink,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    if (description != null &&
-                        description!.trim().isNotEmpty) ...[
-                      const SizedBox(height: 1),
-                      Text(
-                        description!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: isDark
-                              ? PipeBuyerColors.darkMuted
-                              : PipeBuyerColors.muted,
-                          fontSize: 11,
-                          height: 1.2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      if (showStep) ...[
+                        Container(
+                          width: 26,
+                          height: 26,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: PipeBuyerColors.ink,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '$step',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Icon(icon, size: 17, color: PipeBuyerColors.orange),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: TextStyle(
+                                color:
+                                    isDark ? Colors.white : PipeBuyerColors.ink,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            if (description != null &&
+                                description!.trim().isNotEmpty) ...[
+                              const SizedBox(height: 1),
+                              Text(
+                                description!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: isDark
+                                      ? PipeBuyerColors.darkMuted
+                                      : PipeBuyerColors.muted,
+                                  fontSize: 11,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
+                      if (trailing != null) ...[
+                        const SizedBox(width: 8),
+                        trailing!
+                      ],
                     ],
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 11),
+                  child,
+                ],
               ),
-              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-            ],
-          ),
-          const SizedBox(height: 11),
-          child,
-        ],
-      ),
-    );
+            )));
   }
 }
 

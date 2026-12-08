@@ -4,6 +4,37 @@ import 'package:pipe_app/marketplace/marketplace_grid_density.dart';
 
 void main() {
   group('MarketplaceGridDensityBar', () {
+    test('mobile modes retain their columns with sparse result pages', () {
+      expect(MarketplaceGridDensityBar.mobileColumns(362, 16, 0), 2);
+      expect(MarketplaceGridDensityBar.mobileColumns(362, 32, 0), 1);
+      expect(MarketplaceGridDensityBar.mobileColumns(292, 16, 2), 2);
+      expect(MarketplaceGridDensityBar.mobileColumns(292, 16, 4), 4);
+      expect(MarketplaceGridDensityBar.paddedItemCount(1, 2), 2);
+      expect(MarketplaceGridDensityBar.paddedItemCount(2, 4), 4);
+      expect(MarketplaceGridDensityBar.paddedItemCount(4, 4), 4);
+      expect(MarketplaceGridDensityBar.paddedItemCount(5, 4), 8);
+      expect(MarketplaceGridDensityBar.paddedItemCount(0, 4), 0);
+    });
+
+    testWidgets('4 across can be picked on a narrow phone', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 680));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      var selected = 0;
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: StatefulBuilder(
+        builder: (_, setState) => MarketplaceGridDensityBar(
+          mobileBrowse: true,
+          selectedColumns: selected,
+          onChanged: (value) => setState(() => selected = value),
+        ),
+      ))));
+      await tester.tap(find.text('4 across'));
+      await tester.pumpAndSettle();
+      expect(selected, 4);
+      expect(tester.takeException(), isNull);
+    });
+
     test('resolves compact, medium, expanded, and wide automatic layouts', () {
       expect(MarketplaceGridDensityBar.resolveColumns(1400, 0), 4);
       expect(MarketplaceGridDensityBar.resolveColumns(1200, 0), 4);

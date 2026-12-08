@@ -8,12 +8,14 @@ class MarketplaceGridDensityBar extends StatelessWidget {
     super.key,
     required this.selectedColumns,
     required this.onChanged,
+    this.mobileBrowse = false,
   });
 
   /// 0 = automatic responsive density.
   /// 1-4 = explicit user preference, clamped to a readable width.
   final int selectedColumns;
   final ValueChanged<int> onChanged;
+  final bool mobileBrowse;
 
   static const double compactBreakpoint =
       MarketplaceAdaptiveLayout.compactBreakpoint;
@@ -26,6 +28,29 @@ class MarketplaceGridDensityBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final compact = screenWidth < compactBreakpoint;
+    if (mobileBrowse) {
+      return Semantics(
+        container: true,
+        label: 'Listing layout',
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (columns, label) in [
+              (0, 'Auto'),
+              (1, 'List'),
+              (2, 'Grid'),
+              (4, '4 across')
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: selectedColumns == columns,
+                onSelected: (_) => onChanged(columns),
+              ),
+          ],
+        ),
+      );
+    }
     final options = compact
         ? const <({int columns, IconData icon, String label})>[
             (columns: 0, icon: Icons.auto_awesome_rounded, label: 'Auto'),
@@ -84,9 +109,8 @@ class MarketplaceGridDensityBar extends StatelessWidget {
   }) {
     final theme = Theme.of(context);
     final maxColumns = maxColumnsForWidth(MediaQuery.sizeOf(context).width);
-    final effectiveSelection = selectedColumns <= 0
-        ? 0
-        : selectedColumns.clamp(1, maxColumns).toInt();
+    final effectiveSelection =
+        selectedColumns <= 0 ? 0 : selectedColumns.clamp(1, maxColumns).toInt();
     final isSelected = effectiveSelection == columns;
     final semanticLabel = columns == 0
         ? 'Automatic responsive grid density'
@@ -153,6 +177,14 @@ class MarketplaceGridDensityBar extends StatelessWidget {
       ),
     );
   }
+
+  static int mobileColumns(double width, double scaledText, int preference) {
+    if (preference != 0) return preference.clamp(1, 4).toInt();
+    return width >= 320 && scaledText <= 23 ? 2 : 1;
+  }
+
+  static int paddedItemCount(int count, int columns) =>
+      ((count + columns - 1) ~/ columns) * columns;
 
   /// Maximum readable density for the available content width.
   static int maxColumnsForWidth(double availableWidth) =>
