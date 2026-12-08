@@ -16,10 +16,13 @@ import 'marketplace_auth_action_page.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_deep_links.dart';
 import 'marketplace_mfa.dart';
+import 'marketplace_mobile_welcome.dart';
 import 'regional_phone_field.dart';
 
 class MarketplaceAuthPage extends StatefulWidget {
-  const MarketplaceAuthPage({super.key});
+  const MarketplaceAuthPage({super.key, this.enforced = false});
+
+  final bool enforced;
 
   @override
   State<MarketplaceAuthPage> createState() => _MarketplaceAuthPageState();
@@ -32,6 +35,7 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _phone = TextEditingController();
+  bool _showForm = false;
   bool _signup = false;
   bool _busy = false;
   bool _hidePassword = true;
@@ -53,8 +57,52 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
     super.dispose();
   }
 
+  bool get _nativeMobile =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android);
+
+  void _selectForm({required bool signup}) {
+    if (_busy) return;
+    setState(() {
+      _showForm = true;
+      _signup = signup;
+      _hidePassword = true;
+      _statusMessage = null;
+    });
+  }
+
+  void _returnToWelcome() {
+    if (_busy) return;
+    FocusScope.of(context).unfocus();
+    _password.clear();
+    setState(() {
+      _showForm = false;
+      _statusMessage = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!_nativeMobile) return _accountForm(context);
+    return PopScope<Object?>(
+      canPop: !_showForm && !widget.enforced && !_busy,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _showForm) _returnToWelcome();
+      },
+      child: _showForm
+          ? _accountForm(context)
+          : MarketplaceMobileWelcome(
+              onSignUp: _busy ? null : () => _selectForm(signup: true),
+              onSignIn: _busy ? null : () => _selectForm(signup: false),
+              canDismiss: !widget.enforced && Navigator.canPop(context),
+              providers: _providerButtons(context, welcome: true),
+              status: _statusMessage,
+            ),
+    );
+  }
+
+  Widget _accountForm(BuildContext context) {
     final theme = Theme.of(context);
     final media = MediaQuery.of(context);
     final largeText = media.textScaler.scale(12) >= 18;
@@ -62,6 +110,7 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
+        leading: _nativeMobile ? BackButton(onPressed: _returnToWelcome) : null,
         title: const Text('Pipe Buyer'),
         actions: [
           if (compactChrome)
@@ -92,7 +141,8 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 1120 &&
+          final wide = !_nativeMobile &&
+              constraints.maxWidth >= 1120 &&
               constraints.maxHeight >= 640 &&
               !largeText;
           if (wide) {
@@ -317,7 +367,16 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (compact) ...[
-                      Center(child: _wordmark(darkText: true)),
+                      if (_nativeMobile)
+                        Image.asset(
+                          theme.brightness == Brightness.dark
+                              ? 'assets/images/pipe_buyer_logo_on_dark.png'
+                              : 'assets/images/pipe_buyer_logo_transparent.png',
+                          height: 72,
+                          semanticLabel: 'Pipe Buyer',
+                        )
+                      else
+                        Center(child: _wordmark(darkText: true)),
                       const SizedBox(height: 22),
                     ],
                     PipeBuyerPageHeader(
@@ -505,25 +564,7 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    if (_offersNativeAppleSignIn) ...[
-                      SignInWithAppleButton(
-                        key: const Key('marketplace-apple-sign-in'),
-                        onPressed: _busy ? null : _signInWithApple,
-                        text: 'Continue with Apple',
-                        height: 52,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                    OutlinedButton.icon(
-                      key: const Key('marketplace-google-sign-in'),
-                      onPressed: _busy ? null : _signInWithGoogle,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                      ),
-                      icon: const Icon(Icons.g_mobiledata, size: 30),
-                      label: const Text('Continue with Google'),
-                    ),
+                    _providerButtons(context),
                     const SizedBox(height: 10),
                     TextButton(
                       onPressed: _busy
@@ -606,6 +647,75 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
           ),
         ),
       ),
+    );
+  }
+
+  static const _providerText = TextStyle(
+    fontFamily: PipeBuyerTypography.uiFontFamily,
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+  );
+
+  Widget _providerButtons(BuildContext context, {bool welcome = false}) {
+    const appleKey = Key('marketplace-apple-sign-in');
+    const appleLabel = 'Continue with Apple';
+    final height = welcome ? 48.0 : 52.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_offersNativeAppleSignIn) ...[
+          LayoutBuilder(builder: (context, bounds) {
+            // The package ties its font size to a fixed button height. Use a
+            // wrapping label when that would clip on narrow or zoomed screens.
+            if (bounds.maxWidth < MediaQuery.textScalerOf(context).scale(265)) {
+              return FilledButton.icon(
+                key: appleKey,
+                onPressed: _busy ? null : _signInWithApple,
+                style: FilledButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.black,
+                  minimumSize: Size.fromHeight(height),
+                  textStyle: _providerText,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                icon: const Icon(Icons.apple, size: 25),
+                label: const Text(appleLabel, textAlign: TextAlign.center),
+              );
+            }
+            return SignInWithAppleButton(
+              key: appleKey,
+              onPressed: _busy ? null : _signInWithApple,
+              text: appleLabel,
+              height: height,
+              borderRadius: BorderRadius.circular(16),
+            );
+          }),
+          const SizedBox(height: 9),
+        ],
+        OutlinedButton.icon(
+          key: const Key('marketplace-google-sign-in'),
+          onPressed: _busy ? null : _signInWithGoogle,
+          style: OutlinedButton.styleFrom(
+            minimumSize: Size.fromHeight(height),
+            textStyle: _nativeMobile ? _providerText : null,
+            backgroundColor: welcome ? Colors.white : null,
+            foregroundColor: welcome ? const Color(0xFF071938) : null,
+            side: welcome ? const BorderSide(color: Color(0xFFC6CFDE)) : null,
+            shape: welcome
+                ? RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16))
+                : null,
+            elevation: welcome ? 2 : null,
+            shadowColor: const Color(0x55456189),
+          ),
+          icon: _nativeMobile
+              ? Image.asset('assets/images/google_sign_in.png',
+                  width: 23, height: 23, excludeFromSemantics: true)
+              : const Icon(Icons.g_mobiledata, size: 30),
+          label:
+              const Text('Continue with Google', textAlign: TextAlign.center),
+        ),
+      ],
     );
   }
 
