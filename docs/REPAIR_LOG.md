@@ -302,3 +302,12 @@ This was not a Marketplace application failure, Storage failure, Flutter failure
 - The existing release manifest and post-deploy Function parity checks remain mandatory.
 - Do not use ad-hoc `firebase deploy --force` commands as a substitute for the protected workflow.
 - Because Firebase `--force` can also approve removal of Functions absent from canonical source, GitHub source and Function parity remain the release source of truth.
+
+## 2026-12-09 — Native Pipe Buyer login opened the generic email form
+
+The signed-out route went straight to the shared form and drew a text wordmark.
+The new iOS and Android welcome screen uses the original logo and delegates each
+action to the existing account page. Back returns to the welcome screen without
+bypassing required authentication. See the [repair record, previews and release
+checks](repairs/2026-12-09-mobile-login.md). This is a separate candidate after
+PR #284. No prior build, signed artifact or release registry was changed.

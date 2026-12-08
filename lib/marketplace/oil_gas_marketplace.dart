@@ -2150,8 +2150,13 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
 
     _authRouteOpen = true;
     try {
-      final signedIn = await Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => const MarketplaceAuthPage()));
+      final signedIn = await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => enforced
+              ? const MarketplaceAuthPage(enforced: true)
+              : const MarketplaceAuthPage(),
+        ),
+      );
       if (!mounted) return;
       setState(() {});
       if (signedIn == true) {

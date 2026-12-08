@@ -19,7 +19,7 @@ class PublicReleaseConfiguration {
 
   /// Must stay identical to `version:` in `pubspec.yaml`.
   /// `test/release_version_contract_test.dart` fails the build if it drifts.
-  static const appVersion = '1.0.6+15';
+  static const appVersion = '1.0.7+16';
   static const releaseSha =
       String.fromEnvironment('PIPE_RELEASE_SHA', defaultValue: 'dev');
 

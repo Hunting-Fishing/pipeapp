@@ -34,6 +34,10 @@ void main() {
       ));
       await tester.pump();
 
+      await tester.ensureVisible(find.text('Sign In'));
+      await tester.tap(find.text('Sign In'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Welcome back'), findsOneWidget);
       expect(find.text('Sign in securely'), findsOneWidget);
       expect(find.byType(SingleChildScrollView), findsOneWidget);
@@ -60,6 +64,10 @@ void main() {
       home: const MarketplaceAuthPage(),
     ));
     await tester.pump();
+
+    await tester.ensureVisible(find.text('Sign In'));
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
 
     final fields = tester
         .widgetList<EditableText>(find.byType(EditableText))
@@ -103,6 +111,10 @@ void main() {
       ),
       home: const MarketplaceAuthPage(),
     ));
+
+    await tester.ensureVisible(find.text('Sign In'));
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
 
     final createAccount = find.text('New to Pipe Buyer? Create an account');
     await tester.ensureVisible(createAccount);
