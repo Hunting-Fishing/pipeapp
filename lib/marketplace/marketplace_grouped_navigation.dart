@@ -70,7 +70,7 @@ class MarketplaceGroupedNavigation extends StatelessWidget {
             _NavItem(
               icon: Icons.campaign_outlined,
               selectedIcon: Icons.campaign_rounded,
-              label: 'Wanted Ads & RFQs',
+              label: 'Ask for a Price',
               selected: selectedPageIndex == 2 && wantedSelected,
               onTap: onWanted,
             ),
