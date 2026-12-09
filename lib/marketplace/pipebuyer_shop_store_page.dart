@@ -5,6 +5,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_navigation.dart';
+import 'marketplace_action_menu.dart';
+import 'marketplace_adaptive_layout.dart';
+import 'marketplace_mobile_home.dart';
 import 'pipebuyer_shop_client.dart';
 import 'pipebuyer_shop_taxonomy.dart';
 import 'pipebuyer_shop_vendor_apply_page.dart';
@@ -321,10 +324,482 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
     return brands.take(12).toList(growable: false);
   }
 
+  Future<void> _openMobileCategories() async {
+    var query = '';
+    PipeBuyerShopCategory? selected;
+    final result = await showModalBottomSheet<(String, String)>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, update) => FractionallySizedBox(
+          heightFactor: 0.92,
+          child: Column(
+            children: [
+              ListTile(
+                leading: selected == null
+                    ? null
+                    : BackButton(
+                        onPressed: () => update(() => selected = null),
+                      ),
+                title: Text(selected?.shortLabel ?? 'All Categories'),
+                trailing: IconButton(
+                  tooltip: 'Close categories',
+                  onPressed: () => Navigator.pop(sheet),
+                  icon: const Icon(Icons.close),
+                ),
+              ),
+              if (selected == null)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: TextField(
+                    onChanged: (value) =>
+                        update(() => query = value.trim().toLowerCase()),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      hintText: 'Find a category',
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(12),
+                  children: selected == null
+                      ? [
+                          if (query.isEmpty)
+                            TextButton(
+                              onPressed: () => Navigator.pop(sheet, ('', '')),
+                              child: const Text('All Products'),
+                            ),
+                          _mobileCategoryGrid([
+                            for (final category
+                                in PipeBuyerShopTaxonomy.categories)
+                              if ('${category.label} ${category.shortLabel} ${category.subcategories.join(' ')}'
+                                  .toLowerCase()
+                                  .contains(query))
+                                _mobileCategoryTile(
+                                  category,
+                                  () => update(() => selected = category),
+                                ),
+                          ]),
+                        ]
+                      : [
+                          ListTile(
+                            title: Text('All ${selected!.shortLabel}'),
+                            onTap: () =>
+                                Navigator.pop(sheet, (selected!.code, '')),
+                          ),
+                          for (final sub
+                              in PipeBuyerShopTaxonomy.subcategoriesForCategory(
+                                selected!.code,
+                              ))
+                            ListTile(
+                              title: Text(sub),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () =>
+                                  Navigator.pop(sheet, (selected!.code, sub)),
+                            ),
+                        ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted && result != null) {
+      _selectMobileCategory(result.$1, result.$2);
+    }
+  }
+
+  void _selectMobileCategory(String code, [String subcategory = '']) {
+    setState(() {
+      _selectedCategoryCode = code;
+      _selectedSubcategory = subcategory;
+      _visibleLimit = 60;
+    });
+  }
+
+  Widget _mobileCategoryTile(
+    PipeBuyerShopCategory category,
+    VoidCallback onTap,
+  ) {
+    return MarketplaceActionTile(
+      primary: false,
+      leading: ExcludeSemantics(
+        child: category.iconAsset.endsWith('.svg')
+            ? SvgPicture.asset(category.iconAsset, fit: BoxFit.contain)
+            : Icon(
+                category.icon,
+                size: 35,
+                color: MarketplaceActionTile.orange,
+              ),
+      ),
+      action: MarketplaceMenuAction(
+        label: category.shortLabel,
+        icon: category.icon,
+        selected: _selectedCategoryCode == category.code,
+        onTap: onTap,
+      ),
+    );
+  }
+
+  Widget _mobileCategoryGrid(List<Widget> tiles) {
+    if (tiles.isEmpty) return const Center(child: Text('No categories found'));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: MarketplaceActionTile.navy,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: MarketplaceMobileHome.tileGrid(context, tiles),
+      ),
+    );
+  }
+
+  Future<void> _openMobileFilters() async {
+    var region = _regionCode;
+    var category = _selectedCategoryCode;
+    var subcategory = _selectedSubcategory;
+    var brand = _selectedBrand;
+    var source = _selectedSource?.code ?? '';
+    var sort = _sortBy;
+    var savedOnly = _savedOnly;
+    final brands = {
+      for (final product in _products)
+        if (product.status == 'active' && product.brand.trim().isNotEmpty)
+          product.brand,
+      if (brand.isNotEmpty) brand,
+    }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+    final apply = await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, update) {
+          Widget field(
+            String label,
+            String value,
+            Map<String, String> options,
+            ValueChanged<String> changed,
+          ) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: InputDecorator(
+              decoration: InputDecoration(labelText: label),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  isExpanded: true,
+                  value: options.containsKey(value)
+                      ? value
+                      : options.keys.first,
+                  items: [
+                    for (final option in options.entries)
+                      DropdownMenuItem(
+                        value: option.key,
+                        child: Text(
+                          option.value,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (next) {
+                    if (next != null) update(() => changed(next));
+                  },
+                ),
+              ),
+            ),
+          );
+          return FractionallySizedBox(
+            heightFactor: 0.90,
+            child: Column(
+              children: [
+                ListTile(
+                  title: const Text('Filters'),
+                  trailing: IconButton(
+                    tooltip: 'Close filters',
+                    onPressed: () => Navigator.pop(sheet),
+                    icon: const Icon(Icons.close),
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    children: [
+                      const Text('Sort by'),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final (key, label) in const [
+                            ('featured', 'Top Picks'),
+                            ('popular', 'Popular'),
+                            ('price_asc', 'Price: Low to High'),
+                            ('price_desc', 'Price: High to Low'),
+                          ])
+                            ChoiceChip(
+                              label: Text(label),
+                              selected: sort == key,
+                              onSelected: (_) => update(() => sort = key),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      field(
+                        'Category',
+                        category,
+                        {
+                          '': 'All Categories',
+                          for (final c in PipeBuyerShopTaxonomy.categories)
+                            c.code: c.shortLabel,
+                        },
+                        (next) {
+                          category = next;
+                          subcategory = '';
+                        },
+                      ),
+                      if (category.isNotEmpty)
+                        field('Subcategory', subcategory, {
+                          '': 'All Subcategories',
+                          for (final sub
+                              in PipeBuyerShopTaxonomy.subcategoriesForCategory(
+                                category,
+                              ))
+                            sub: sub,
+                        }, (next) => subcategory = next),
+                      field('Brand', brand, {
+                        '': 'All Brands',
+                        for (final name in brands) name: name,
+                      }, (next) => brand = next),
+                      field('Store source', source, {
+                        '': 'All Stores',
+                        for (final type in PipeBuyerShopSourceType.values)
+                          type.code: type.label,
+                      }, (next) => source = next),
+                      field('Ship to', region, {
+                        for (final country
+                            in PipeBuyerShopTaxonomy.countryOptions)
+                          country.code: country.shortLabel,
+                      }, (next) => region = next),
+                      SwitchListTile(
+                        title: const Text('Saved only'),
+                        value: savedOnly,
+                        onChanged: (next) => update(() => savedOnly = next),
+                      ),
+                    ],
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        OutlinedButton(
+                          onPressed: () => update(() {
+                            category = '';
+                            subcategory = '';
+                            brand = '';
+                            source = '';
+                            sort = 'featured';
+                            savedOnly = false;
+                            region = _regionCode;
+                          }),
+                          child: const Text('Reset'),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () => Navigator.pop(sheet, true),
+                            child: const Text('Show results'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (!mounted || apply != true) return;
+    final regionChanged = _regionCode != region;
+    setState(() {
+      _selectedCategoryCode = category;
+      _selectedSubcategory = subcategory;
+      _selectedBrand = brand;
+      _selectedSource = source.isEmpty
+          ? null
+          : PipeBuyerShopSourceType.fromCode(source);
+      _sortBy = sort;
+      _savedOnly = savedOnly;
+      _visibleLimit = 60;
+    });
+    if (regionChanged) await _setRegion(region);
+  }
+
+  Widget _buildMobileStore(List<PipeBuyerShopProduct> results) {
+    final category = PipeBuyerShopTaxonomy.categoryByCode(
+      _selectedCategoryCode,
+    );
+    return Scaffold(
+      backgroundColor: _kStoreCanvas,
+      appBar: AppBar(
+        title: const Text('Shop Tools'),
+        leading: BackButton(
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              MarketplaceNavigation.goToAccount(context);
+            }
+          },
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: 4,
+        onDestinationSelected: (index) {
+          MarketplaceNavigation.goToDestination(
+            context,
+            const [0, 1, 2, 4, 5][index],
+          );
+        },
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.search), label: 'Browse'),
+          NavigationDestination(
+            icon: Icon(Icons.add_box_outlined),
+            label: 'Sell',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.forum_outlined),
+            label: 'Messages',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            label: 'Account',
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 18),
+          children: [
+            TextField(
+              controller: _searchController,
+              onChanged: (_) => setState(() => _visibleLimit = 60),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: 'Search tools',
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () => setState(() {
+                          _searchController.clear();
+                          _visibleLimit = 60;
+                        }),
+                        icon: const Icon(Icons.close),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            MarketplaceMobileHome.tileGrid(context, [
+              OutlinedButton.icon(
+                onPressed: _openMobileCategories,
+                icon: const Icon(Icons.grid_view_rounded),
+                label: const Text('All Categories'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _openMobileFilters,
+                icon: const Icon(Icons.tune),
+                label: const Text('Filters'),
+              ),
+            ]),
+            if (category != null ||
+                _selectedBrand.isNotEmpty ||
+                _selectedSource != null ||
+                _savedOnly)
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (category != null)
+                    InputChip(
+                      label: Text(
+                        _selectedSubcategory.isEmpty
+                            ? category.shortLabel
+                            : _selectedSubcategory,
+                      ),
+                      onDeleted: () => _selectMobileCategory(''),
+                    ),
+                  if (_selectedBrand.isNotEmpty)
+                    InputChip(
+                      label: Text(_selectedBrand),
+                      onDeleted: () => setState(() => _selectedBrand = ''),
+                    ),
+                  if (_selectedSource != null)
+                    InputChip(
+                      label: Text(_selectedSource!.label),
+                      onDeleted: () => setState(() => _selectedSource = null),
+                    ),
+                  if (_savedOnly)
+                    InputChip(
+                      label: const Text('Saved only'),
+                      onDeleted: () => setState(() => _savedOnly = false),
+                    ),
+                ],
+              ),
+            if (category == null && _searchController.text.trim().isEmpty) ...[
+              const SizedBox(height: 8),
+              _mobileCategoryGrid([
+                for (final c in PipeBuyerShopTaxonomy.categories.take(4))
+                  _mobileCategoryTile(c, () => _selectMobileCategory(c.code)),
+              ]),
+              TextButton.icon(
+                onPressed: _openMobileCategories,
+                icon: const Icon(Icons.arrow_forward),
+                label: Text(
+                  'View all ${PipeBuyerShopTaxonomy.categories.length} categories',
+                ),
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(
+                '${results.length} products · Ships to ${PipeBuyerShopTaxonomy.countryOptionByCode(_regionCode)?.shortLabel ?? _regionCode}',
+              ),
+            ),
+            if (results.isEmpty)
+              _buildEmptyResultsCard(context)
+            else
+              _buildProductGrid(
+                context,
+                results.take(_visibleLimit).toList(),
+                mobile: true,
+              ),
+            if (results.length > _visibleLimit)
+              TextButton(
+                onPressed: () => setState(() => _visibleLimit += 60),
+                child: const Text('See more products'),
+              ),
+            _buildSuggestProductBanner(context),
+            _buildStoreFooter(context),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredProducts;
-    final hasActiveFilters = _searchController.text.trim().isNotEmpty ||
+    final hasActiveFilters =
+        _searchController.text.trim().isNotEmpty ||
         _selectedCategoryCode.isNotEmpty ||
         _selectedSubcategory.isNotEmpty ||
         _selectedBrand.isNotEmpty ||
@@ -383,6 +858,12 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
           ),
         ),
       );
+    }
+
+    if (MarketplaceAdaptiveLayout.usesPhoneLayout(
+      MediaQuery.sizeOf(context).width,
+    )) {
+      return _buildMobileStore(filtered);
     }
 
     return Scaffold(
@@ -1559,14 +2040,17 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
 
   Widget _buildProductGrid(
     BuildContext context,
-    List<PipeBuyerShopProduct> items,
-  ) {
+    List<PipeBuyerShopProduct> items, {
+    bool mobile = false,
+  }) {
     final textScale = MediaQuery.textScalerOf(context).scale(10) / 10.0;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final int columns;
-        if (width >= 1160) {
+        if (mobile) {
+          columns = MarketplaceMobileHome.columns(context);
+        } else if (width >= 1160) {
           columns = 5;
         } else if (width >= 880) {
           columns = 4;
@@ -1583,21 +2067,25 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
         return Wrap(
           spacing: gap,
           runSpacing: gap,
-          children: items.map((product) {
-            final isSaved = _savedIds.contains(product.id);
-            return SizedBox(
-              width: cardWidth,
-              child: _ShopProductCard(
-                product: product,
-                regionCode: _regionCode,
-                saved: isSaved,
-                onToggleSave: () => _toggleSave(product),
-                onOpenDetails: () => _showProductDetailsSheet(context, product),
-                onBuy: () =>
-                    _buyOrOpenPartner(product, placement: 'store_grid'),
-              ),
-            );
-          }).toList(growable: false),
+          children: items
+              .map((product) {
+                final isSaved = _savedIds.contains(product.id);
+                return SizedBox(
+                  width: cardWidth,
+                  child: _ShopProductCard(
+                    product: product,
+                    mobile: mobile,
+                    regionCode: _regionCode,
+                    saved: isSaved,
+                    onToggleSave: () => _toggleSave(product),
+                    onOpenDetails: () =>
+                        _showProductDetailsSheet(context, product),
+                    onBuy: () =>
+                        _buyOrOpenPartner(product, placement: 'store_grid'),
+                  ),
+                );
+              })
+              .toList(growable: false),
         );
       },
     );
@@ -2381,6 +2869,7 @@ class _ShopeeCategoryTile extends StatelessWidget {
 class _ShopProductCard extends StatelessWidget {
   const _ShopProductCard({
     required this.product,
+    this.mobile = false,
     required this.regionCode,
     required this.saved,
     required this.onToggleSave,
@@ -2389,6 +2878,7 @@ class _ShopProductCard extends StatelessWidget {
   });
 
   final PipeBuyerShopProduct product;
+  final bool mobile;
   final String regionCode;
   final bool saved;
   final VoidCallback onToggleSave;
@@ -2415,9 +2905,9 @@ class _ShopProductCard extends StatelessWidget {
 
     final ctaText =
         product.sourceType == PipeBuyerShopSourceType.amazonAffiliate &&
-                regionCode == 'CA'
-            ? 'Amazon.ca'
-            : product.effectiveCtaLabel;
+            regionCode == 'CA'
+        ? 'Amazon.ca'
+        : product.effectiveCtaLabel;
 
     return Material(
       color: Colors.white,
@@ -2435,7 +2925,7 @@ class _ShopProductCard extends StatelessWidget {
             children: [
               // Clean white Shopee/Amazon square-feel product image showcase
               SizedBox(
-                height: 176,
+                height: mobile ? 126 : 176,
                 child: Stack(
                   children: [
                     Positioned.fill(
@@ -2495,8 +2985,9 @@ class _ShopProductCard extends StatelessWidget {
                                 ? Icons.favorite_rounded
                                 : Icons.favorite_border_rounded,
                             size: 18,
-                            color:
-                                saved ? _kShopeeOrange : PipeBuyerColors.muted,
+                            color: saved
+                                ? _kShopeeOrange
+                                : PipeBuyerColors.muted,
                           ),
                         ),
                       ),
@@ -2557,13 +3048,15 @@ class _ShopProductCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: product.sourceType ==
+                            color:
+                                product.sourceType ==
                                     PipeBuyerShopSourceType.amazonAffiliate
                                 ? const Color(0xFFFFFBEB)
                                 : const Color(0xFFECFDF5),
                             borderRadius: BorderRadius.circular(5),
                             border: Border.all(
-                              color: product.sourceType ==
+                              color:
+                                  product.sourceType ==
                                       PipeBuyerShopSourceType.amazonAffiliate
                                   ? const Color(0xFFFDE68A)
                                   : const Color(0xFFA7F3D0),
@@ -2578,7 +3071,8 @@ class _ShopProductCard extends StatelessWidget {
                                     ? Icons.shopping_bag_outlined
                                     : Icons.verified_outlined,
                                 size: 11,
-                                color: product.sourceType ==
+                                color:
+                                    product.sourceType ==
                                         PipeBuyerShopSourceType.amazonAffiliate
                                     ? const Color(0xFFB45309)
                                     : const Color(0xFF047857),
@@ -2592,7 +3086,8 @@ class _ShopProductCard extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
-                                  color: product.sourceType ==
+                                  color:
+                                      product.sourceType ==
                                           PipeBuyerShopSourceType
                                               .amazonAffiliate
                                       ? const Color(0xFFB45309)
@@ -2605,30 +3100,44 @@ class _ShopProductCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 36,
-                      child: FilledButton(
-                        onPressed: onBuy,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _kShopeeOrange,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
+                    if (mobile)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: IconButton.filled(
+                          tooltip: 'Buy at $ctaText',
+                          onPressed: onBuy,
+                          style: IconButton.styleFrom(
+                            backgroundColor: MarketplaceActionTile.orange,
+                            foregroundColor: Colors.white,
                           ),
+                          icon: const Icon(Icons.shopping_bag_outlined),
                         ),
-                        child: Text(
-                          ctaText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
+                      )
+                    else
+                      SizedBox(
+                        width: double.infinity,
+                        height: 36,
+                        child: FilledButton(
+                          onPressed: onBuy,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _kShopeeOrange,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                          ),
+                          child: Text(
+                            ctaText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
