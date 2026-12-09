@@ -324,6 +324,18 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
     return brands.take(12).toList(growable: false);
   }
 
+  static const _mobileShopCategories = [
+    ...PipeBuyerShopTaxonomy.categories,
+    ...PipeBuyerShopTaxonomy.vendorApplicationExtraCategories,
+  ];
+
+  PipeBuyerShopCategory? _mobileShopCategory(String code) {
+    for (final category in _mobileShopCategories) {
+      if (category.code == code) return category;
+    }
+    return null;
+  }
+
   Future<void> _openMobileCategories() async {
     var query = '';
     PipeBuyerShopCategory? selected;
@@ -374,7 +386,7 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
                             ),
                           _mobileCategoryGrid([
                             for (final category
-                                in PipeBuyerShopTaxonomy.categories)
+                                in _mobileShopCategories)
                               if ('${category.label} ${category.shortLabel} ${category.subcategories.join(' ')}'
                                   .toLowerCase()
                                   .contains(query))
@@ -391,9 +403,7 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
                                 Navigator.pop(sheet, (selected!.code, '')),
                           ),
                           for (final sub
-                              in PipeBuyerShopTaxonomy.subcategoriesForCategory(
-                                selected!.code,
-                              ))
+                              in selected!.subcategories)
                             ListTile(
                               title: Text(sub),
                               trailing: const Icon(Icons.chevron_right),
@@ -552,7 +562,7 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
                         category,
                         {
                           '': 'All Categories',
-                          for (final c in PipeBuyerShopTaxonomy.categories)
+                          for (final c in _mobileShopCategories)
                             c.code: c.shortLabel,
                         },
                         (next) {
@@ -564,9 +574,7 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
                         field('Subcategory', subcategory, {
                           '': 'All Subcategories',
                           for (final sub
-                              in PipeBuyerShopTaxonomy.subcategoriesForCategory(
-                                category,
-                              ))
+                              in (_mobileShopCategory(category)?.subcategories ?? const <String>[]))
                             sub: sub,
                         }, (next) => subcategory = next),
                       field('Brand', brand, {
@@ -643,9 +651,7 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
   }
 
   Widget _buildMobileStore(List<PipeBuyerShopProduct> results) {
-    final category = PipeBuyerShopTaxonomy.categoryByCode(
-      _selectedCategoryCode,
-    );
+    final category = _mobileShopCategory(_selectedCategoryCode);
     return Scaffold(
       backgroundColor: _kStoreCanvas,
       appBar: AppBar(
@@ -757,14 +763,14 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
             if (category == null && _searchController.text.trim().isEmpty) ...[
               const SizedBox(height: 8),
               _mobileCategoryGrid([
-                for (final c in PipeBuyerShopTaxonomy.categories.take(4))
+                for (final c in _mobileShopCategories.take(4))
                   _mobileCategoryTile(c, () => _selectMobileCategory(c.code)),
               ]),
               TextButton.icon(
                 onPressed: _openMobileCategories,
                 icon: const Icon(Icons.arrow_forward),
                 label: Text(
-                  'View all ${PipeBuyerShopTaxonomy.categories.length} categories',
+                  'View all ${_mobileShopCategories.length} categories',
                 ),
               ),
             ],
