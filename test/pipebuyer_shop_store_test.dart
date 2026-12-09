@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pipe_app/core/design/pipe_buyer_theme.dart';
 import 'package:pipe_app/marketplace/marketplace_deep_links.dart';
@@ -10,13 +11,22 @@ import 'package:pipe_app/marketplace/pipebuyer_shop_admin_page.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_client.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_contextual_widgets.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_csv_helper.dart';
+import 'package:pipe_app/marketplace/pipebuyer_shop_directory.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_store_page.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_taxonomy.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_vendor_apply_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeAdminShopClient extends PipeBuyerShopClient {
-  _FakeAdminShopClient({super.urlLauncher, this.remotePreviewResponder});
+  _FakeAdminShopClient({
+    super.urlLauncher,
+    this.remotePreviewResponder,
+    this.country = 'US',
+  });
+  String country;
+  @override
+  Future<String> resolveShopCountry({bool requestPermission = false}) async =>
+      country;
 
   final Future<PipeBuyerParsedAffiliateSubmission?> Function(String rawInput)?
       remotePreviewResponder;
@@ -332,6 +342,22 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
+  testWidgets('every shop department has bundled mobile artwork', (_) async {
+    for (final category in shopDepartments) {
+      final data = await rootBundle.load(
+        'assets/images/shop_departments/${category.code}.webp',
+      );
+      expect(data.lengthInBytes, greaterThan(0), reason: category.label);
+    }
+  });
+
+  test('newest uses the original listing date and leaves legacy dates unknown', () {
+    final product = <String, dynamic>{'updatedAt': '2026-12-09T00:00:00Z'};
+    expect(PipeBuyerShopProduct.fromJson(product).listedAt, isNull);
+    product['createdAt'] = '2026-01-10T00:00:00Z';
+    expect(PipeBuyerShopProduct.fromJson(product).listedAt, DateTime.utc(2026, 1, 10));
+  });
+
   test(
     'Amazon ASIN extraction and US/CA Associate tag monetization work cleanly',
     () {
@@ -529,7 +555,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    await tester.tap(find.text('All Categories'));
+    await tester.tap(find.text('View all 11'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'Find a category'),
@@ -542,7 +568,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(InputChip), findsWidgets);
 
-    await tester.tap(find.text('Filters'));
+    await tester.tap(find.byTooltip('Filters'));
     await tester.pumpAndSettle();
     expect(find.text('Show results'), findsOneWidget);
     await tester.tap(find.text('Reset'));
@@ -553,13 +579,82 @@ void main() {
   });
 
   testWidgets(
-    'PipeBuyerShopStorePage filters items, toggles CA region, and opens tagged Amazon link',
+    'phone brand search, price order and reset stay in the GPS country',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final client = _FakeAdminShopClient(country: 'PH');
+      for (final (name, brand, price) in [
+        ('Ear muffs', '3M Peltor', '₱900'),
+        ('Fall harness', '3M DBI-SALA', '₱1,450'),
+        ('Work visor', 'Ansell', '₱250'),
+      ]) {
+        await client.upsertProduct({
+          'id': name,
+          'title': name,
+          'brand': brand,
+          'priceDisplay': price,
+          'categoryCode': 'ppe_fr_safety',
+          'sourceType': 'shopee_affiliate',
+          'destinationUrl': 'https://shopee.ph/product/123',
+          'eligibleCountries': ['PH'],
+        });
+      }
+      await tester.pumpWidget(
+        MaterialApp(home: PipeBuyerShopStorePage(client: client)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Brand'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Search brands or product lines'),
+        '3M',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('3M Peltor'));
+      await tester.tap(find.text('3M DBI-SALA'));
+      await tester.tap(find.text('Apply brands'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 local products'), findsOneWidget);
+      await tester.tap(find.byTooltip('Filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Highest price'));
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Fall harness'));
+      final expensive = tester.getTopLeft(find.text('Fall harness'));
+      final cheaper = tester.getTopLeft(find.text('Ear muffs'));
+      expect(
+        expensive.dy == cheaper.dy
+            ? expensive.dx < cheaper.dx
+            : expensive.dy < cheaper.dy,
+        isTrue,
+      );
+      await tester.tap(find.byTooltip('Filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset'));
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('3 local products'),
+        -160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('3 local products'), findsOneWidget);
+      expect(find.text('Use my location'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'PipeBuyerShopStorePage filters items in the GPS-detected CA region, and opens tagged Amazon link',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1280, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final launchedUris = <Uri>[];
       final client = _FakeAdminShopClient(
+        country: 'CA',
         urlLauncher: (uri) async {
           launchedUris.add(uri);
           return true;
@@ -578,9 +673,8 @@ void main() {
       expect(find.textContaining('As an Amazon Associate'), findsOneWidget);
       expect(find.text('Milwaukee Tool Selection'), findsOneWidget);
 
-      // Switch to Canada storefront and click first Buy button
-      await tester.tap(find.text('Canada (.ca)'));
-      await tester.pumpAndSettle();
+      expect(find.text('Shopping in Canada'), findsOneWidget);
+      expect(find.byKey(const Key('shop_country_picker_button')), findsNothing);
 
       final buyButton = find.text('Amazon.ca').first;
       await tester.scrollUntilVisible(
@@ -595,6 +689,50 @@ void main() {
       expect(launchedUris, hasLength(1));
       expect(launchedUris.first.host, 'www.amazon.ca');
       expect(launchedUris.first.queryParameters['tag'], 'pipebuyer0c-20');
+    },
+  );
+
+  testWidgets(
+    'mobile seller application validates business details before catalog',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390,844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PipeBuyerShopVendorApplyPage(client: _FakeAdminShopClient()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsOneWidget);
+      Future<void> next() async {
+        final button = find.text('Continue');
+        await tester.dragUntilVisible(button.hitTestable(),find.byType(ListView).first,const Offset(0,-280));
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.text('Step 1 of 3 · Partnership'), findsOneWidget);
+      await next();
+      expect(find.text('Step 2 of 3 · Business details'), findsOneWidget);
+      await next();
+      expect(find.text('Enter your company or brand name.'), findsOneWidget);
+      for (final (label, value) in [
+        ('Company, Distributor, or Brand Name *', 'Local Tools'),
+        ('Primary Contact Name *', 'Alex Lee'),
+        ('Business Email *', 'alex@example.com'),
+        ('Direct Phone *', '5551234567'),
+      ]) {
+        final field = find.widgetWithText(TextFormField, label);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, value);
+      }
+      await next();
+      expect(find.text('Step 3 of 3 · Catalog'), findsOneWidget);
+      expect(find.text('Submit Store Partner Application'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 
@@ -660,9 +798,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: PipeBuyerTheme.light(),
-          home: const Scaffold(
+          home: Scaffold(
             body: SingleChildScrollView(
               child: PipeBuyerContextualShopCard(
+                client: _FakeAdminShopClient(),
                 marketplaceCategory: 'Transport & Hauling',
               ),
             ),
@@ -1114,7 +1253,7 @@ void main() {
   );
 
   testWidgets(
-    'PipeBuyerShopStorePage smart country geo-filtering hides PH-only Lazada/Shopee links for US shoppers and shows them for PH or ALL',
+    'PipeBuyerShopStorePage uses only the GPS country and excludes ambiguous global offers',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1280, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -1155,34 +1294,88 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Default US shopper sees the Worldwide AliExpress item, NOT the PH-only Lazada item
       expect(
         find.text('Heavy Duty Pipe Alignment Clamp (AliExpress Global)'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.text('INGCO Inverter Stick Welder 200A (Lazada PH)'),
         findsNothing,
       );
-      expect(
-        find.textContaining('1 regional item hidden for US'),
-        findsOneWidget,
+      // Simulate re-entry after crossing a border.
+      fakeClient.country = 'PH';
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(home: PipeBuyerShopStorePage(client: fakeClient)),
       );
-
-      // Switch shopper delivery country to Philippines via country picker
-      await tester.tap(find.byKey(const Key('shop_country_picker_button')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Philippines').last);
-      await tester.pumpAndSettle();
-
       expect(
         find.text('INGCO Inverter Stick Welder 200A (Lazada PH)'),
         findsOneWidget,
       );
       expect(
         find.text('Heavy Duty Pipe Alignment Clamp (AliExpress Global)'),
-        findsOneWidget,
+        findsNothing,
       );
+      fakeClient.country = '';
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(home: PipeBuyerShopStorePage(client: fakeClient)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Use my location'), findsOneWidget);
+      expect(
+        find.text('INGCO Inverter Stick Welder 200A (Lazada PH)'),
+        findsNothing,
+      );
+      expect(find.text('Show All Regions'), findsNothing);
+    },
+  );
+
+  test(
+    'buy checks the current GPS country and the actual destination',
+    () async {
+      final launched = <Uri>[];
+      final client = _FakeAdminShopClient(
+        country: 'PH',
+        urlLauncher: (u) async {
+          launched.add(u);
+          return true;
+        },
+      );
+      final local = PipeBuyerShopProduct.fromJson({
+        'id': 'local',
+        'destinationUrl': 'https://shopee.ph/tool',
+        'eligibleCountries': ['PH'],
+      });
+      const settings = PipeBuyerShopSettings();
+      expect(
+        await client.openLocalProductLink(
+          product: local,
+          settings: settings,
+          regionCode: 'PH',
+          placement: 'store_detail',
+        ),
+        isTrue,
+      );
+      client.country = 'US';
+      expect(
+        await client.openLocalProductLink(
+          product: local,
+          settings: settings,
+          regionCode: 'PH',
+          placement: 'store_detail',
+        ),
+        isFalse,
+      );
+      expect(launched, hasLength(1));
+      final mismatch = PipeBuyerShopProduct.fromJson({
+        'destinationUrl': 'https://www.amazon.com/dp/B0000224JH',
+        'eligibleCountries': ['PH'],
+      });
+      expect(mismatch.hasLocalOffer('PH', settings), isFalse);
+      expect(mismatch.hasLocalOffer('ALL', settings), isFalse);
+      expect(mismatch.hasLocalOffer('', settings), isFalse);
     },
   );
 

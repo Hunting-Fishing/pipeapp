@@ -27,13 +27,13 @@ class PipeBuyerHomeShopShowcase extends StatefulWidget {
       _PipeBuyerHomeShopShowcaseState();
 }
 
-class _PipeBuyerHomeShopShowcaseState extends State<PipeBuyerHomeShopShowcase> {
+class _PipeBuyerHomeShopShowcaseState extends State<PipeBuyerHomeShopShowcase>
+    with WidgetsBindingObserver {
   late final PipeBuyerShopClient _client;
   PipeBuyerShopSettings _settings = const PipeBuyerShopSettings();
-  List<PipeBuyerShopProduct> _products =
-      PipeBuyerShopClient.mergeWithStarterCatalog(
-          const <PipeBuyerShopProduct>[]);
-  String _regionCode = 'US';
+  List<PipeBuyerShopProduct> _products = const <PipeBuyerShopProduct>[];
+  String _regionCode = '';
+  int _generation = 0;
 
   List<Widget> _categoryChips(BuildContext context) => [
         for (final cat in PipeBuyerShopTaxonomy.categories)
@@ -52,18 +52,41 @@ class _PipeBuyerHomeShopShowcaseState extends State<PipeBuyerHomeShopShowcase> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _client = widget.client ?? PipeBuyerShopClient();
     _load();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      ++_generation;
+      setState(() {
+        _products = [];
+        _regionCode = '';
+      });
+    } else if (state == AppLifecycleState.resumed) {
+      _load();
+    }
+  }
+
   Future<void> _load() async {
-    final region = await _client.loadPreferredRegion();
+    final generation = ++_generation;
+    final region = await _client.resolveShopCountry();
     final snap = await _client.loadStoreCatalog();
-    if (!mounted) return;
+    if (!mounted || generation != _generation) return;
     setState(() {
       _regionCode = region;
       _settings = snap.settings;
-      _products = snap.products;
+      _products = snap.products
+          .where((p) => p.hasLocalOffer(region, snap.settings))
+          .toList();
     });
   }
 
@@ -88,7 +111,13 @@ class _PipeBuyerHomeShopShowcaseState extends State<PipeBuyerHomeShopShowcase> {
         .where((p) => p.status == 'active')
         .take(4)
         .toList(growable: false);
-    if (featured.isEmpty) return const SizedBox.shrink();
+    if (featured.isEmpty)
+      return ListTile(
+        leading: const Icon(Icons.handyman_outlined),
+        title: const Text('Shop Tools'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => MarketplaceNavigation.openShopStore(context),
+      );
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -210,21 +239,23 @@ class _PipeBuyerHomeShopShowcaseState extends State<PipeBuyerHomeShopShowcase> {
               return Wrap(
                 spacing: gap,
                 runSpacing: gap,
-                children: featured.map((item) {
-                  return SizedBox(
-                    width: itemWidth,
-                    child: _CompactStorefrontTile(
-                      mobileGrid: widget.wrapCategories,
-                      product: item,
-                      onTap: () => _client.openProductAffiliateLink(
-                        product: item,
-                        settings: _settings,
-                        regionCode: _regionCode,
-                        placement: 'home_showcase',
-                      ),
-                    ),
-                  );
-                }).toList(growable: false),
+                children: featured
+                    .map((item) {
+                      return SizedBox(
+                        width: itemWidth,
+                        child: _CompactStorefrontTile(
+                          mobileGrid: widget.wrapCategories,
+                          product: item,
+                          onTap: () => _client.openLocalProductLink(
+                            product: item,
+                            settings: _settings,
+                            regionCode: _regionCode,
+                            placement: 'home_showcase',
+                          ),
+                        ),
+                      );
+                    })
+                    .toList(growable: false),
               );
             },
           ),
@@ -250,29 +281,52 @@ class PipeBuyerContextualShopCard extends StatefulWidget {
 }
 
 class _PipeBuyerContextualShopCardState
-    extends State<PipeBuyerContextualShopCard> {
+    extends State<PipeBuyerContextualShopCard>
+    with WidgetsBindingObserver {
   late final PipeBuyerShopClient _client;
   PipeBuyerShopSettings _settings = const PipeBuyerShopSettings();
-  List<PipeBuyerShopProduct> _catalog =
-      PipeBuyerShopClient.mergeWithStarterCatalog(
-          const <PipeBuyerShopProduct>[]);
-  String _regionCode = 'US';
+  List<PipeBuyerShopProduct> _catalog = const <PipeBuyerShopProduct>[];
+  String _regionCode = '';
+  int _generation = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _client = widget.client ?? PipeBuyerShopClient();
     _load();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      ++_generation;
+      setState(() {
+        _catalog = [];
+        _regionCode = '';
+      });
+    } else if (state == AppLifecycleState.resumed) {
+      _load();
+    }
+  }
+
   Future<void> _load() async {
-    final region = await _client.loadPreferredRegion();
+    final generation = ++_generation;
+    final region = await _client.resolveShopCountry();
     final snap = await _client.loadStoreCatalog();
-    if (!mounted) return;
+    if (!mounted || generation != _generation) return;
     setState(() {
       _regionCode = region;
       _settings = snap.settings;
-      _catalog = snap.products;
+      _catalog = snap.products
+          .where((p) => p.hasLocalOffer(region, snap.settings))
+          .toList();
     });
   }
 
@@ -342,7 +396,7 @@ class _PipeBuyerContextualShopCardState
               padding: const EdgeInsets.only(bottom: 8),
               child: InkWell(
                 borderRadius: BorderRadius.circular(9),
-                onTap: () => _client.openProductAffiliateLink(
+                onTap: () => _client.openLocalProductLink(
                   product: item,
                   settings: _settings,
                   regionCode: _regionCode,
