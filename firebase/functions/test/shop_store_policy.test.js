@@ -339,6 +339,8 @@ test("createShopStoreCommands projects products, updates associate tags, and app
     },
   });
   assert.equal(created.productId, "milwaukee-m18-impact");
+  const firstListed = "2026-01-10T00:00:00.000Z";
+  store.get(`shop_products/${created.productId}`).createdAt = firstListed;
 
   // 2. Admin updates US Associate Tag -> public projection updates immediately
   await commands.updateShopStoreSettings({
@@ -351,6 +353,8 @@ test("createShopStoreCommands projects products, updates associate tags, and app
 
   const catalog = await commands.listShopStoreCatalog({data: {}});
   assert.equal(catalog.products.length, 1);
+  assert.equal(catalog.products[0].createdAt, firstListed);
+  assert.notEqual(catalog.products[0].updatedAt, firstListed);
   assert.match(catalog.products[0].destinationUrl, /tag=pipebuyer-live-20/);
   assert.match(catalog.products[0].destinationUrlCa, /tag=pipebuyer-ca-20/);
 

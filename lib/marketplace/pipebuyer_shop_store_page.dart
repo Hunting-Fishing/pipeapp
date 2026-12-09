@@ -304,6 +304,8 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
         .toList(growable: false);
   }
 
+  bool get _hasListingDates => _products.any((p) => p.listedAt != null);
+
   List<PipeBuyerShopProduct> get _filteredProducts {
     final matched = _productsMatchingNonCountryFilters.toList();
 
@@ -540,11 +542,12 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
                             ('price_asc', 'Lowest price'),
                             ('price_desc', 'Highest price'),
                           ])
-                            ChoiceChip(
-                              label: Text(label),
-                              selected: key == sort,
-                              onSelected: (_) => update(() => sort = key),
-                            ),
+                            if (key != 'newest' || _hasListingDates)
+                              ChoiceChip(
+                                label: Text(label),
+                                selected: key == sort,
+                                onSelected: (_) => update(() => sort = key),
+                              ),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -1773,9 +1776,9 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
   }) {
     final brands = _availableBrands;
 
-    const sortTabs = <(String, String)>[
+    final sortTabs = <(String, String)>[
       ('featured', 'Top Picks'),
-      ('newest', 'Newest'),
+      if (_hasListingDates) ('newest', 'Newest'),
       ('popular', 'Popular'),
       ('price_asc', 'Price: Low to High'),
       ('price_desc', 'Price: High to Low'),

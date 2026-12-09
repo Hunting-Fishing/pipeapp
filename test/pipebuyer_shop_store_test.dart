@@ -351,6 +351,13 @@ void main() {
     }
   });
 
+  test('newest uses the original listing date and leaves legacy dates unknown', () {
+    final product = <String, dynamic>{'updatedAt': '2026-12-09T00:00:00Z'};
+    expect(PipeBuyerShopProduct.fromJson(product).listedAt, isNull);
+    product['createdAt'] = '2026-01-10T00:00:00Z';
+    expect(PipeBuyerShopProduct.fromJson(product).listedAt, DateTime.utc(2026, 1, 10));
+  });
+
   test(
     'Amazon ASIN extraction and US/CA Associate tag monetization work cleanly',
     () {

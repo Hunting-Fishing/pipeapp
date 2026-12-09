@@ -518,9 +518,7 @@ class PipeBuyerShopProduct {
       marketplaceCategories: mktCats.isNotEmpty
           ? mktCats
           : (cat?.marketplaceCategories ?? const <String>[]),
-      listedAt: DateTime.tryParse(
-        (json['createdAt'] ?? json['updatedAt'] ?? '').toString(),
-      ),
+      listedAt: DateTime.tryParse((json['createdAt'] ?? '').toString()),
       clickCount: (json['clickCount'] as num?)?.toInt() ?? 0,
       isStarterSeed: json['isStarterSeed'] == true,
     );

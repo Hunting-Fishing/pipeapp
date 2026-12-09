@@ -486,6 +486,7 @@ class PipeBuyerShopClient {
       settings: settings,
       regionCode: regionCode,
       placement: placement,
+      webWindowName: '_self',
     );
   }
 
@@ -612,6 +613,7 @@ class PipeBuyerShopClient {
     required PipeBuyerShopSettings settings,
     String regionCode = 'US',
     String placement = 'store_grid',
+    String? webWindowName,
   }) async {
     final targetUrl = PipeBuyerShopUrlBuilder.buildMonetizedUrl(
       product,
@@ -623,8 +625,11 @@ class PipeBuyerShopClient {
     if (uri == null) return false;
 
     final launcher = _urlLauncher ??
-        ((Uri target) =>
-            launchUrl(target, mode: LaunchMode.externalApplication));
+        ((Uri target) => launchUrl(
+              target,
+              mode: LaunchMode.externalApplication,
+              webOnlyWindowName: webWindowName,
+            ));
     final opened = await launcher(uri);
 
     if (_firebaseReady || _functions != null) {
