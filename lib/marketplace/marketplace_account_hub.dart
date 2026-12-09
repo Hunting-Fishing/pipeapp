@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -876,6 +877,7 @@ class _Overview extends StatelessWidget {
                       icon: Icons.badge_outlined,
                       title: 'Edit profile, tags and service areas',
                       mobileTitle: 'Edit Profile',
+                      illustration: '08-safety-and-security/02-worker-id-card',
                       onTap: () =>
                           onOpen(MarketplaceAccountHub.profileTabIndex),
                     ),
@@ -899,6 +901,7 @@ class _Overview extends StatelessWidget {
                       icon: Icons.forum_outlined,
                       title: 'Marketplace messages',
                       mobileTitle: 'Messages',
+                      illustration: '09-software-and-administration/02-messages-chat',
                       onTap: () =>
                           onOpen(MarketplaceAccountHub.messagesTabIndex),
                     ),
@@ -906,6 +909,7 @@ class _Overview extends StatelessWidget {
                       icon: Icons.notifications_outlined,
                       title: 'Notifications and activity',
                       mobileTitle: 'Notifications',
+                      illustration: '24-marketplace-workflows/24-notification-centre',
                       onTap: () =>
                           onOpen(MarketplaceAccountHub.notificationsTabIndex),
                     ),
@@ -913,12 +917,14 @@ class _Overview extends StatelessWidget {
                       icon: Icons.settings_outlined,
                       title: 'Account settings',
                       mobileTitle: 'Settings',
+                      illustration: '09-software-and-administration/04-maintenance-tools',
                       onTap: () =>
                           onOpen(MarketplaceAccountHub.settingsTabIndex),
                     ),
                     _AccountShortcut(
                       icon: Icons.privacy_tip_outlined,
                       title: 'Privacy Policy',
+                      illustration: '08-safety-and-security/01-safety-shield',
                       onTap: () => launchUrl(
                         Uri.parse('https://www.pipebuyer.com/privacy'),
                         mode: LaunchMode.externalApplication,
@@ -927,6 +933,7 @@ class _Overview extends StatelessWidget {
                     _AccountShortcut(
                       icon: Icons.description_outlined,
                       title: 'Terms of Service',
+                      illustration: '08-safety-and-security/04-warning-document',
                       onTap: () => launchUrl(
                         Uri.parse('https://www.pipebuyer.com/terms'),
                         mode: LaunchMode.externalApplication,
@@ -1252,6 +1259,7 @@ class _AccountShortcut extends StatelessWidget {
     required this.onTap,
     this.mobileTitle,
     this.asset,
+    this.illustration,
   });
 
   final IconData icon;
@@ -1259,15 +1267,25 @@ class _AccountShortcut extends StatelessWidget {
   final VoidCallback onTap;
   final String? mobileTitle;
   final String? asset;
+  final String? illustration;
 
   @override
   Widget build(BuildContext context) {
     if (MarketplaceAdaptiveLayout.usesPhoneLayout(
       MediaQuery.sizeOf(context).width,
     )) {
+      final artwork = illustration;
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: MarketplaceActionTile(
+          leading: artwork == null
+              ? null
+              : ExcludeSemantics(
+                  child: SvgPicture.asset(
+                    'assets/images/industrial_icons/$artwork.svg',
+                    fit: BoxFit.contain,
+                  ),
+                ),
           action: MarketplaceMenuAction(
             label: mobileTitle ?? title,
             icon: icon,
