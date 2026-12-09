@@ -518,6 +518,40 @@ void main() {
     },
   );
 
+  testWidgets('phone storefront keeps navigation and searches all categories',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      theme: PipeBuyerTheme.light(),
+      home: PipeBuyerShopStorePage(client: _FakeAdminShopClient()),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.text('All Categories'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Find a category'),
+      'Diagnostics',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Diagnostics & Service Truck'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All Diagnostics & Service Truck'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InputChip), findsWidgets);
+
+    await tester.tap(find.text('Filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Show results'), findsOneWidget);
+    await tester.tap(find.text('Reset'));
+    await tester.tap(find.text('Show results'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InputChip), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'PipeBuyerShopStorePage filters items, toggles CA region, and opens tagged Amazon link',
     (tester) async {
