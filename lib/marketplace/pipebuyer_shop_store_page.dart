@@ -796,7 +796,14 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _buildStore(
+      context,
+      compact: MarketplaceAdaptiveLayout.usesPhoneLayout(constraints.maxWidth),
+    ),
+  );
+
+  Widget _buildStore(BuildContext context, {required bool compact}) {
     final filtered = _filteredProducts;
     final hasActiveFilters =
         _searchController.text.trim().isNotEmpty ||
@@ -860,9 +867,7 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage> {
       );
     }
 
-    if (MarketplaceAdaptiveLayout.usesPhoneLayout(
-      MediaQuery.sizeOf(context).width,
-    )) {
+    if (compact) {
       return _buildMobileStore(filtered);
     }
 
