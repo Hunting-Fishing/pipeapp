@@ -7,6 +7,7 @@ import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_navigation.dart';
 import 'pipebuyer_shop_client.dart';
+import 'pipebuyer_shop_directory.dart';
 import 'pipebuyer_shop_taxonomy.dart';
 import 'pipebuyer_site_footer.dart';
 
@@ -33,6 +34,15 @@ class _PipeBuyerShopVendorApplyPageState
     extends State<PipeBuyerShopVendorApplyPage> {
   late final PipeBuyerShopClient _client;
   final _formKey = GlobalKey<FormState>();
+  final _businessKey = GlobalKey<FormState>();
+  final _pageScroll = ScrollController();
+  int _step = 0;
+
+  void _showStep(int step) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _step = step);
+    if (_pageScroll.hasClients) _pageScroll.jumpTo(0);
+  }
 
   final _companyController = TextEditingController();
   final _contactController = TextEditingController();
@@ -114,6 +124,7 @@ class _PipeBuyerShopVendorApplyPageState
 
   @override
   void dispose() {
+    _pageScroll.dispose();
     _companyController.dispose();
     _contactController.dispose();
     _contactTitleController.dispose();
@@ -179,6 +190,11 @@ class _PipeBuyerShopVendorApplyPageState
             'Partner applications are temporarily paused while we onboard current catalogs.',
         tone: PipeStatusTone.warning,
       );
+      return;
+    }
+    final validBusiness = _businessKey.currentState?.validate() ?? true;
+    if (!validBusiness) {
+      if (MediaQuery.sizeOf(context).width < 600) _showStep(1);
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -250,6 +266,7 @@ class _PipeBuyerShopVendorApplyPageState
   void _resetForAnotherRequest() {
     setState(() {
       _submittedApplicationId = null;
+      _step = 0;
       _submittedNotificationSummary = null;
       _companyController.clear();
       _sampleCatalogUrlController.clear();
@@ -260,16 +277,22 @@ class _PipeBuyerShopVendorApplyPageState
 
   @override
   Widget build(BuildContext context) {
+    final mobile = MediaQuery.sizeOf(context).width < 600;
     return Scaffold(
       backgroundColor: PipeBuyerColors.canvas,
       appBar: AppBar(
-        backgroundColor: PipeBuyerColors.ink,
-        foregroundColor: Colors.white,
-        title: const Text('Vendor, Distributor & Brand Portal'),
-        bottom: const PipeBuyerGlobalHubBar(
-          currentHub: PipeBuyerGlobalHub.shopVendorApply,
+        backgroundColor: mobile ? Colors.white : PipeBuyerColors.ink,
+        foregroundColor: mobile ? PipeBuyerColors.ink : Colors.white,
+        title: Text(
+          mobile ? 'Sell in Shop Tools' : 'Vendor, Distributor & Brand Portal',
         ),
+        bottom: mobile
+            ? null
+            : const PipeBuyerGlobalHubBar(
+                currentHub: PipeBuyerGlobalHub.shopVendorApply,
+              ),
       ),
+      bottomNavigationBar: mobile ? const ShopNavigationBar() : null,
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -277,13 +300,45 @@ class _PipeBuyerShopVendorApplyPageState
           child: _submittedApplicationId != null
               ? _buildConfirmation(context)
               : ListView(
+                  controller: _pageScroll,
                   padding: const EdgeInsets.fromLTRB(16, 18, 16, 40),
                   children: [
-                    const PipeBuyerOnboardingTrackBar(
-                      currentTrack: PipeBuyerOnboardingTrack.storeVendorCatalog,
-                    ),
-                    const SizedBox(height: 14),
-                    _buildHeroBanner(context),
+                    if (!mobile) ...[
+                      const PipeBuyerOnboardingTrackBar(
+                        currentTrack:
+                            PipeBuyerOnboardingTrack.storeVendorCatalog,
+                      ),
+                      const SizedBox(height: 14),
+                      _buildHeroBanner(context),
+                    ] else
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: PipeBuyerColors.ink,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.storefront,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Apply to list your catalog',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
                     if (!_vendorApplicationsOpen) ...[
                       const SizedBox(height: 14),
                       _buildApplicationsPausedBanner(),
@@ -298,43 +353,85 @@ class _PipeBuyerShopVendorApplyPageState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _buildTrackSelector(context),
-                          const SizedBox(height: 16),
-                          _buildBusinessDetailsCard(context),
-                          const SizedBox(height: 16),
-                          _buildCategoriesAndCatalogCard(context),
-                          const SizedBox(height: 20),
-                          FilledButton.icon(
-                            onPressed: (!_vendorApplicationsOpen || _submitting)
-                                ? null
-                                : _submit,
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 15,
+                          if (mobile) ...[
+                            Text(
+                              'Step ${_step + 1} of 3 · ${['Partnership', 'Business details', 'Catalog'][_step]}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                            icon: _submitting
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Icon(Icons.send_rounded),
-                            label: Text(
-                              _submitting
-                                  ? 'Submitting Partner Application...'
-                                  : 'Submit Store Partner Application',
+                            const SizedBox(height: 8),
+                            LinearProgressIndicator(value: (_step + 1) / 3),
+                            const SizedBox(height: 12),
+                          ],
+                          if (!mobile || _step == 0)
+                            _buildTrackSelector(context),
+                          if (!mobile) const SizedBox(height: 16),
+                          Visibility(
+                            visible: !mobile || _step == 1,
+                            maintainState: true,
+                            child: Form(
+                              key: _businessKey,
+                              child: _buildBusinessDetailsCard(context),
                             ),
                           ),
+                          if (!mobile || _step == 2) ...[
+                            const SizedBox(height: 16),
+                            _buildCategoriesAndCatalogCard(context),
+                          ],
+                          const SizedBox(height: 20),
+                          if (mobile && _step > 0)
+                            OutlinedButton.icon(
+                              onPressed: _submitting
+                                  ? null
+                                  : () => _showStep(_step - 1),
+                              icon: const Icon(Icons.chevron_left),
+                              label: const Text('Back'),
+                            ),
+                          if (mobile && _step < 2)
+                            FilledButton.icon(
+                              onPressed: () {
+                                if (_step == 1 &&
+                                    !_businessKey.currentState!.validate())
+                                  return;
+                                _showStep(_step + 1);
+                              },
+                              icon: const Icon(Icons.arrow_forward),
+                              label: const Text('Continue'),
+                            )
+                          else
+                            FilledButton.icon(
+                              onPressed:
+                                  (!_vendorApplicationsOpen || _submitting)
+                                  ? null
+                                  : _submit,
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 15,
+                                ),
+                              ),
+                              icon: _submitting
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.send_rounded),
+                              label: Text(
+                                _submitting
+                                    ? 'Submitting Partner Application...'
+                                    : 'Submit Store Partner Application',
+                              ),
+                            ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const PipeBuyerSiteFooter(),
+                    if (!mobile) const PipeBuyerSiteFooter(),
                   ],
                 ),
         ),

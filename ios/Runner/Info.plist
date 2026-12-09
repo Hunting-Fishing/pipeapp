@@ -6,7 +6,7 @@
 		<key>FirebaseCrashlyticsCollectionEnabled</key>
 		<false/>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>Pipe Buyer uses your location only when you choose to position a yard, site, storage, service-area, or interest pin.</string>
+		<string>Pipe Buyer uses your location while you use the app to show Shop Tools offers in your country and to place a yard, site, storage, service-area, or interest pin.</string>
 		<key>NSCameraUsageDescription</key>
 		<string>Pipe Buyer uses the camera only when you choose to take a listing, message, report, or profile photo.</string>
 		<key>NSPhotoLibraryUsageDescription</key>

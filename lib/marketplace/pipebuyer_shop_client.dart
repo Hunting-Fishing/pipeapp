@@ -1,5 +1,8 @@
 import 'dart:async';
-import 'dart:ui' as ui;
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+
+import 'open_address_autocomplete.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -134,7 +137,6 @@ class PipeBuyerShopClient {
         _urlLauncher = urlLauncher;
 
   static const String _savedPrefsKey = 'pipebuyer_saved_shop_ids_v1';
-  static const String _regionPrefsKey = 'pipebuyer_shop_region_v1';
 
   FirebaseFunctions? _functions;
   FirebaseAuth? _auth;
@@ -428,46 +430,63 @@ class PipeBuyerShopClient {
     }
   }
 
-  static String inferDefaultShopperCountry() {
-    try {
-      final rawCountry = ui.PlatformDispatcher.instance.locale.countryCode
-              ?.trim()
-              .toUpperCase() ??
-          '';
-      if (rawCountry.isNotEmpty) {
-        final match = PipeBuyerShopTaxonomy.countryOptionByCode(rawCountry);
-        if (match != null && match.code != 'ALL') {
-          return match.code;
-        }
-      }
-    } catch (_) {}
-    return 'US';
+  /// Only request a foreground fix. A missing permission, fix, or country
+  /// leaves the store closed to offers until the shopper retries.
+  Future<String> resolveShopCountry({bool requestPermission = false}) async {
+    if (requestPermission) return _readShopCountry(requestPermission: true);
+    // Home and listing recommendations may mount during the same frame.
+    // Share an in-flight lookup without retaining a previous country's fix.
+    return _passiveLookup ??= _readShopCountry(requestPermission: false)
+        .whenComplete(() {
+          _passiveLookup = null;
+        });
   }
 
-  Future<String> loadPreferredRegion() async {
+  static Future<String>? _passiveLookup;
+
+  static Future<String> _readShopCountry({
+    required bool requestPermission,
+  }) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_regionPrefsKey)?.trim().toUpperCase();
-      if (saved != null && saved.isNotEmpty) {
-        if (saved == 'ALL' ||
-            PipeBuyerShopTaxonomy.countryOptionByCode(saved) != null) {
-          return saved;
-        }
+      if (!await Geolocator.isLocationServiceEnabled()) return '';
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied && requestPermission) {
+        permission = await Geolocator.requestPermission();
       }
-    } catch (_) {}
-    return inferDefaultShopperCountry();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always)
+        return '';
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      final address = await reverseOpenAddress(
+        LatLng(position.latitude, position.longitude),
+      );
+      final code = address?.countryCode.trim().toUpperCase() ?? '';
+      return RegExp(r'^[A-Z]{2}$').hasMatch(code) && code != 'EU' ? code : '';
+    } catch (_) {
+      return '';
+    }
   }
 
-  Future<void> savePreferredRegion(String regionCode) async {
-    final upper = regionCode.trim().toUpperCase();
-    final normalized = (upper == 'ALL' ||
-            PipeBuyerShopTaxonomy.countryOptionByCode(upper) != null)
-        ? upper
-        : 'US';
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_regionPrefsKey, normalized);
-    } catch (_) {}
+  Future<bool> openLocalProductLink({
+    required PipeBuyerShopProduct product,
+    required PipeBuyerShopSettings settings,
+    required String regionCode,
+    required String placement,
+  }) async {
+    if (!product.hasLocalOffer(regionCode, settings) ||
+        await resolveShopCountry() != regionCode)
+      return false;
+    return openProductAffiliateLink(
+      product: product,
+      settings: settings,
+      regionCode: regionCode,
+      placement: placement,
+    );
   }
 
   Future<PipeBuyerParsedAffiliateSubmission?> fetchRemoteAffiliatePreview(
