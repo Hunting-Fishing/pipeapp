@@ -73,13 +73,17 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Account sections'));
     await tester.pumpAndSettle();
     final selected = find.widgetWithText(MarketplaceActionTile, 'Settings');
-    await tester.ensureVisible(selected);
+    final sectionList = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(selected, 100, scrollable: sectionList);
     expect(
       tester.widget<MarketplaceActionTile>(selected).action.selected,
       isTrue,
     );
     final profile = find.widgetWithText(MarketplaceActionTile, 'Profile');
-    await tester.ensureVisible(profile);
+    await tester.scrollUntilVisible(profile, -100, scrollable: sectionList);
     await tester.tap(profile);
     await tester.pumpAndSettle();
     expect(find.text('Profile content'), findsOneWidget);
