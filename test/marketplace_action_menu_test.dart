@@ -8,9 +8,6 @@ void main() {
   testWidgets('shows primary actions in order and reads the visible choices', (
     tester,
   ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-
     const channel = MethodChannel('pipebuyer/menu_speech');
     final calls = <MethodCall>[];
     final messenger =
@@ -69,5 +66,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(scaffold.currentState!.isDrawerOpen, isFalse);
     expect(calls.last.method, 'stop');
-  });
+  }, variant: TargetPlatformVariant({TargetPlatform.iOS}));
 }
