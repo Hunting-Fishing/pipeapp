@@ -13,10 +13,12 @@ void main() {
     expect(source, contains('android-release-compile:'));
     expect(source, contains('flutter build appbundle'));
     expect(source, contains('ios-release-compile:'));
-    expect(source, contains('runs-on: macos-26'));
+    expect(source, contains('runs-on: xcode-27'));
     expect(source, contains('flutter build ios'));
     expect(source, contains('--no-codesign'));
-    expect(source, contains('sdk_major" -lt 26'));
+    expect(source, contains('BYPASS_PERMISSION_LOCATION_ALWAYS=1'));
+    expect(source, contains('bash tool/verify_ios_foreground_location.sh'));
+    expect(source, contains('sdk_major" -lt 27'));
   });
 
   test('every main pull request runs the release preflight', () {
