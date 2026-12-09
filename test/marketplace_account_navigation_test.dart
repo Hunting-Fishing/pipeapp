@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pipe_app/marketplace/marketplace_account_hub.dart';
+import 'package:pipe_app/marketplace/marketplace_action_menu.dart';
 
 void main() {
   testWidgets('phone account navigation exposes Settings and all sections', (
@@ -15,8 +16,9 @@ void main() {
       Tab(icon: Icon(Icons.dashboard_outlined), text: 'Overview'),
       Tab(icon: Icon(Icons.badge_outlined), text: 'Profile'),
       Tab(
-          icon: Icon(Icons.verified_user_outlined),
-          text: 'Verification & Security'),
+        icon: Icon(Icons.verified_user_outlined),
+        text: 'Verification & Security',
+      ),
       Tab(icon: Icon(Icons.inventory_2_outlined), text: 'Listings'),
       Tab(icon: Icon(Icons.forum_outlined), text: 'Messages'),
       Tab(icon: Icon(Icons.notifications_outlined), text: 'Notifications'),
@@ -32,9 +34,8 @@ void main() {
             builder: (context) {
               final controller = DefaultTabController.of(context);
               return MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                  textScaler: const TextScaler.linear(1.4),
-                ),
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(1.4)),
                 child: Scaffold(
                   body: Column(
                     children: [
@@ -71,10 +72,13 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilledButton, 'Account sections'));
     await tester.pumpAndSettle();
-    final selected = find.widgetWithText(ListTile, 'Settings');
+    final selected = find.widgetWithText(MarketplaceActionTile, 'Settings');
     await tester.ensureVisible(selected);
-    expect(tester.widget<ListTile>(selected).selected, isTrue);
-    final profile = find.widgetWithText(ListTile, 'Profile');
+    expect(
+      tester.widget<MarketplaceActionTile>(selected).action.selected,
+      isTrue,
+    );
+    final profile = find.widgetWithText(MarketplaceActionTile, 'Profile');
     await tester.ensureVisible(profile);
     await tester.tap(profile);
     await tester.pumpAndSettle();
