@@ -39,8 +39,6 @@ class MarketplaceActionMenu extends StatefulWidget {
 }
 
 class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
-  static const _navy = Color(0xFF0A2136);
-  static const _orange = Color(0xFFB94800);
   static const _speech = MethodChannel('pipebuyer/menu_speech');
 
   bool get _supportsSpeech =>
@@ -72,70 +70,6 @@ class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
     super.dispose();
   }
 
-  Widget _tile(MarketplaceMenuAction action, {required bool primary}) {
-    final icon = Icon(action.icon, size: 38, color: _orange);
-    final asset = action.asset;
-    final artwork = ExcludeSemantics(
-      child: asset == null
-          ? icon
-          : Image.asset(
-              'assets/images/$asset',
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => icon,
-            ),
-    );
-    final label = Text(
-      action.label,
-      textAlign: primary ? TextAlign.start : TextAlign.center,
-      style: TextStyle(
-        fontSize: primary ? 20 : 14,
-        fontWeight: FontWeight.w800,
-        color: _navy,
-      ),
-    );
-    final border = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: action.selected
-          ? const BorderSide(color: _orange, width: 2)
-          : BorderSide.none,
-    );
-
-    return Semantics(
-      button: true,
-      selected: action.selected,
-      child: Material(
-        color: action.selected ? const Color(0xFFFFF0E4) : Colors.white,
-        shape: border,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: action.onTap,
-          child: Container(
-            constraints: BoxConstraints(minHeight: primary ? 70 : 112),
-            padding: const EdgeInsets.all(8),
-            child: primary
-                ? Row(
-                    children: [
-                      SizedBox(width: 76, height: 52, child: artwork),
-                      const SizedBox(width: 10),
-                      Expanded(child: label),
-                      const Icon(Icons.arrow_forward, color: _orange),
-                    ],
-                  )
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SizedBox(width: 56, height: 44, child: artwork),
-                      const SizedBox(height: 5),
-                      label,
-                      if (action.trailing != null) action.trailing!,
-                    ],
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => Drawer(
     width: MediaQuery.sizeOf(context).width.clamp(0.0, 440.0).toDouble(),
@@ -158,7 +92,10 @@ class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
                 if (_supportsSpeech)
                   TextButton.icon(
                     onPressed: _readMenu,
-                    icon: const Icon(Icons.volume_up, color: _orange),
+                    icon: const Icon(
+                      Icons.volume_up,
+                      color: MarketplaceActionTile.orange,
+                    ),
                     label: const Text('Read menu'),
                   ),
                 IconButton(
@@ -180,7 +117,7 @@ class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
                   excludeFromSemantics: true,
                 ),
                 ColoredBox(
-                  color: _navy,
+                  color: MarketplaceActionTile.navy,
                   child: Padding(
                     padding: const EdgeInsets.all(10),
                     child: Column(
@@ -189,7 +126,7 @@ class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
                         for (final action in widget.primaryActions)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),
-                            child: _tile(action, primary: true),
+                            child: MarketplaceActionTile(action: action),
                           ),
                         LayoutBuilder(
                           builder: (context, constraints) {
@@ -211,7 +148,10 @@ class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
                                 for (final action in widget.gridActions)
                                   SizedBox(
                                     width: tileWidth,
-                                    child: _tile(action, primary: false),
+                                    child: MarketplaceActionTile(
+                                      action: action,
+                                      primary: false,
+                                    ),
                                   ),
                               ],
                             );
@@ -231,4 +171,98 @@ class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
       ),
     ),
   );
+}
+
+/// Picture-led navigation shared by the mobile action menu and Account.
+class MarketplaceActionTile extends StatelessWidget {
+  const MarketplaceActionTile({
+    super.key,
+    required this.action,
+    this.primary = true,
+    this.leading,
+  });
+
+  static const navy = Color(0xFF0A2136);
+  static const orange = Color(0xFFB94800);
+
+  final MarketplaceMenuAction action;
+  final bool primary;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = Icon(
+      action.icon,
+      size: 38,
+      color: MarketplaceActionTile.orange,
+    );
+    final asset = action.asset;
+    final artwork = IconTheme.merge(
+      data: const IconThemeData(color: orange),
+      child:
+          leading ??
+          ExcludeSemantics(
+            child: asset == null
+                ? icon
+                : Image.asset(
+                    'assets/images/$asset',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => icon,
+                  ),
+          ),
+    );
+    final label = Text(
+      action.label,
+      textAlign: primary ? TextAlign.start : TextAlign.center,
+      style: TextStyle(
+        fontSize: primary ? 20 : 14,
+        fontWeight: FontWeight.w800,
+        color: MarketplaceActionTile.navy,
+      ),
+    );
+    final border = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: action.selected
+          ? const BorderSide(color: MarketplaceActionTile.orange, width: 2)
+          : BorderSide.none,
+    );
+
+    return Semantics(
+      button: true,
+      selected: action.selected,
+      child: Material(
+        color: action.selected ? const Color(0xFFFFF0E4) : Colors.white,
+        shape: border,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: action.onTap,
+          child: Container(
+            constraints: BoxConstraints(minHeight: primary ? 70 : 112),
+            padding: const EdgeInsets.all(8),
+            child: primary
+                ? Row(
+                    children: [
+                      SizedBox(width: 76, height: 52, child: artwork),
+                      const SizedBox(width: 10),
+                      Expanded(child: label),
+                      const Icon(
+                        Icons.arrow_forward,
+                        color: MarketplaceActionTile.orange,
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(width: 56, height: 44, child: artwork),
+                      const SizedBox(height: 5),
+                      label,
+                      if (action.trailing != null) action.trailing!,
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
 }
