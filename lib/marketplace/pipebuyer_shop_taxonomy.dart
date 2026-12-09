@@ -359,7 +359,7 @@ class PipeBuyerShopProduct {
   }
 
   PipeBuyerShopCategory get category =>
-      PipeBuyerShopTaxonomy.categoryByCode(categoryCode) ??
+      PipeBuyerShopTaxonomy.categoryByCode(categoryCode, includeVendorCategories: true) ??
       PipeBuyerShopTaxonomy.categories.first;
 
   String get effectiveIconAsset => fallbackIconAsset.trim().isNotEmpty
@@ -391,7 +391,10 @@ class PipeBuyerShopProduct {
 
     final catCode =
         json['categoryCode']?.toString().trim() ?? 'pipe_welding_fab';
-    final cat = PipeBuyerShopTaxonomy.categoryByCode(catCode);
+    final cat = PipeBuyerShopTaxonomy.categoryByCode(
+      catCode,
+      includeVendorCategories: true,
+    );
     final mktCats = strList(json['marketplaceCategories']);
     final rawCountries = strList(json['eligibleCountries']);
 
@@ -2547,10 +2550,16 @@ abstract final class PipeBuyerShopTaxonomy {
     return categories.expand((c) => c.subcategories).toList(growable: false);
   }
 
-  static PipeBuyerShopCategory? categoryByCode(String? code) {
+  static PipeBuyerShopCategory? categoryByCode(
+    String? code, {
+    bool includeVendorCategories = false,
+  }) {
     if (code == null || code.trim().isEmpty) return null;
     final clean = code.trim();
-    for (final cat in categories) {
+    final available = includeVendorCategories
+        ? allVendorApplicationCategories
+        : categories;
+    for (final cat in available) {
       if (cat.code == clean) return cat;
     }
     return null;
