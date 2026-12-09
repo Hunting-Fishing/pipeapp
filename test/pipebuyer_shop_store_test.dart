@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pipe_app/core/design/pipe_buyer_theme.dart';
 import 'package:pipe_app/marketplace/marketplace_deep_links.dart';
@@ -10,6 +11,7 @@ import 'package:pipe_app/marketplace/pipebuyer_shop_admin_page.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_client.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_contextual_widgets.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_csv_helper.dart';
+import 'package:pipe_app/marketplace/pipebuyer_shop_directory.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_store_page.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_taxonomy.dart';
 import 'package:pipe_app/marketplace/pipebuyer_shop_vendor_apply_page.dart';
@@ -338,6 +340,15 @@ class _FakeAdminShopClient extends PipeBuyerShopClient {
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
+  testWidgets('every shop department has bundled mobile artwork', (_) async {
+    for (final category in shopDepartments) {
+      final data = await rootBundle.load(
+        'assets/images/shop_departments/${category.code}.webp',
+      );
+      expect(data.lengthInBytes, greaterThan(0), reason: category.label);
+    }
   });
 
   test(

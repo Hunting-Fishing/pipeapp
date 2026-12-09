@@ -282,6 +282,8 @@ class _PipeBuyerShopVendorApplyPageState
       backgroundColor: PipeBuyerColors.canvas,
       appBar: AppBar(
         backgroundColor: mobile ? Colors.white : PipeBuyerColors.ink,
+        titleTextStyle: mobile ? Theme.of(context).textTheme.titleLarge?.copyWith(color: PipeBuyerColors.ink,fontWeight: FontWeight.w800) : null,
+        iconTheme: mobile ? const IconThemeData(color: PipeBuyerColors.ink) : null,
         foregroundColor: mobile ? PipeBuyerColors.ink : Colors.white,
         title: Text(
           mobile ? 'Sell in Shop Tools' : 'Vendor, Distributor & Brand Portal',

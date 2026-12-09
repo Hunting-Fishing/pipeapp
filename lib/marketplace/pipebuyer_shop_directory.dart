@@ -34,6 +34,19 @@ Widget shopArtwork(String asset, IconData icon, double size) {
   return Icon(icon, size: size, color: MarketplaceActionTile.orange);
 }
 
+Widget shopDepartmentPicture(
+  PipeBuyerShopCategory category, {
+  required double width,
+  required double height,
+}) =>
+    Image.asset(
+      'assets/images/shop_departments/${category.code}.webp',
+      width: width,
+      height: height,
+      fit: BoxFit.contain,
+      excludeFromSemantics: true,
+    );
+
 Widget shopCountryStrip(String label) => Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
       decoration: BoxDecoration(
@@ -146,7 +159,11 @@ Future<(String, String)?> chooseShopDepartment(
                             children: [
                               for (final c in group.value)
                                 ListTile(
-                                  leading: shopArtwork(c.iconAsset, c.icon, 32),
+                                  leading: shopDepartmentPicture(
+                                    c,
+                                    width: 52,
+                                    height: 40,
+                                  ),
                                   title: Text(c.shortLabel),
                                   trailing: const Icon(Icons.chevron_right),
                                   onTap: () {

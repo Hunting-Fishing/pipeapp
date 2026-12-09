@@ -141,6 +141,7 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
   String get _countryLabel {
     if (_regionCode.isEmpty)
       return _loadingLive ? 'Finding your country…' : 'Location needed';
+    if (_regionCode == 'PH') return 'Shopping in the Philippines';
     return 'Shopping in ${PipeBuyerShopTaxonomy.countryOptionByCode(_regionCode)?.shortLabel ?? _regionCode}';
   }
 
@@ -411,16 +412,23 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ExcludeSemantics(
-                child: shopArtwork(category.iconAsset, category.icon, 34),
-              ),
+              shopDepartmentPicture(category, width: 80, height: 56),
               const SizedBox(height: 5),
-              Text(
-                category.shortLabel,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: MarketplaceActionTile.navy,
-                  fontWeight: FontWeight.bold,
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: MediaQuery.textScalerOf(context).scale(14) * 2.5,
+                ),
+                child: Center(
+                  child: Text(
+                    category.shortLabel,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.25,
+                      color: MarketplaceActionTile.navy,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -443,15 +451,26 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
                 MediaQuery.textScalerOf(context).scale(14) > 19
             ? 2
             : 3;
-        return Wrap(
-          spacing: 6,
-          runSpacing: 6,
+        return Column(
           children: [
-            for (final tile in tiles)
-              SizedBox(
-                width: (box.maxWidth - (cols - 1) * 6) / cols,
-                child: tile,
+            for (var start = 0; start < tiles.length; start += cols) ...[
+              if (start > 0) const SizedBox(height: 6),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var col = 0; col < cols; col++) ...[
+                      if (col > 0) const SizedBox(width: 6),
+                      Expanded(
+                        child: start + col < tiles.length
+                            ? tiles[start + col]
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
               ),
+            ],
           ],
         );
       },
@@ -676,6 +695,9 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
       backgroundColor: _kStoreCanvas,
       appBar: AppBar(
         title: const Text('Shop Tools'),
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(color: MarketplaceActionTile.navy,fontWeight: FontWeight.w800),
+        iconTheme: const IconThemeData(color: MarketplaceActionTile.navy),
+        actionsIconTheme: const IconThemeData(color: MarketplaceActionTile.navy),
         backgroundColor: Colors.white,
         foregroundColor: MarketplaceActionTile.navy,
         actions: [

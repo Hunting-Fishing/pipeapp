@@ -179,6 +179,7 @@ flutter:
   assets:
     - assets/fonts/
     - assets/images/
+    - assets/images/shop_departments/
     - assets/images/industrial_icons/01-modular-buildings/
     - assets/images/industrial_icons/02-pipes-and-valves/
     - assets/images/industrial_icons/03-fuel-and-fluid-equipment/
