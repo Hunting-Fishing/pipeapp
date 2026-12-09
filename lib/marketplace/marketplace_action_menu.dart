@@ -197,17 +197,20 @@ class MarketplaceActionTile extends StatelessWidget {
       color: MarketplaceActionTile.orange,
     );
     final asset = action.asset;
-    final artwork =
-        leading ??
-        ExcludeSemantics(
-          child: asset == null
-              ? icon
-              : Image.asset(
-                  'assets/images/$asset',
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => icon,
-                ),
-        );
+    final artwork = IconTheme.merge(
+      data: const IconThemeData(color: orange),
+      child:
+          leading ??
+          ExcludeSemantics(
+            child: asset == null
+                ? icon
+                : Image.asset(
+                    'assets/images/$asset',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => icon,
+                  ),
+          ),
+    );
     final label = Text(
       action.label,
       textAlign: primary ? TextAlign.start : TextAlign.center,
