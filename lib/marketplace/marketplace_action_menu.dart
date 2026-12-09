@@ -180,6 +180,7 @@ class MarketplaceActionTile extends StatelessWidget {
     required this.action,
     this.primary = true,
     this.leading,
+    this.compact = false,
   });
 
   static const navy = Color(0xFF0A2136);
@@ -188,12 +189,13 @@ class MarketplaceActionTile extends StatelessWidget {
   final MarketplaceMenuAction action;
   final bool primary;
   final Widget? leading;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final icon = Icon(
       action.icon,
-      size: 38,
+      size: compact ? 23 : 38,
       color: MarketplaceActionTile.orange,
     );
     final asset = action.asset;
@@ -215,7 +217,7 @@ class MarketplaceActionTile extends StatelessWidget {
       action.label,
       textAlign: primary ? TextAlign.start : TextAlign.center,
       style: TextStyle(
-        fontSize: primary ? 20 : 14,
+        fontSize: primary && !compact ? 20 : 14,
         fontWeight: FontWeight.w800,
         color: MarketplaceActionTile.navy,
       ),
@@ -237,16 +239,23 @@ class MarketplaceActionTile extends StatelessWidget {
         child: InkWell(
           onTap: action.onTap,
           child: Container(
-            constraints: BoxConstraints(minHeight: primary ? 70 : 112),
+            constraints: BoxConstraints(
+              minHeight: compact ? 48 : (primary ? 70 : 112),
+            ),
             padding: const EdgeInsets.all(8),
             child: primary
                 ? Row(
                     children: [
-                      SizedBox(width: 76, height: 52, child: artwork),
+                      SizedBox(
+                        width: compact ? 28 : 76,
+                        height: compact ? 28 : 52,
+                        child: artwork,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(child: label),
-                      const Icon(
+                      Icon(
                         Icons.arrow_forward,
+                        size: compact ? 16 : 24,
                         color: MarketplaceActionTile.orange,
                       ),
                     ],
