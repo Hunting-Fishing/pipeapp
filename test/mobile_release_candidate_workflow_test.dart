@@ -3,8 +3,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final workflow =
-      File('.github/workflows/mobile-release-candidate.yml').readAsStringSync();
+  final workflow = File('.github/workflows/mobile-release-candidate.yml')
+      .readAsStringSync();
+
+  test('iOS candidates use SDK 27 and verify foreground location', () {
+    expect(workflow, contains('runs-on: xcode-27'));
+    expect(workflow, contains('sdk_major" -lt 27'));
+    expect(workflow, contains('BYPASS_PERMISSION_LOCATION_ALWAYS=1'));
+    expect(workflow, contains('bash tool/verify_ios_foreground_location.sh'));
+  });
 
   test('mobile candidates require an explicit protected main commit', () {
     expect(workflow, contains('workflow_dispatch:'));
@@ -91,10 +98,7 @@ void main() {
       lessThan(androidBuildStep.indexOf('keytool -exportcert')),
     );
     expect(workflow, contains('jarsigner -verify -strict -verbose -certs'));
-    expect(
-      workflow,
-      contains('-keystore "\$RUNNER_TEMP/upload-keystore.jks"'),
-    );
+    expect(workflow, contains('-keystore "\$RUNNER_TEMP/upload-keystore.jks"'));
     expect(workflow, contains("grep -Fq 'jar verified.'"));
     expect(workflow, contains('keytool -exportcert'));
     expect(workflow, contains('keytool -printcert -jarfile'));
@@ -139,17 +143,19 @@ void main() {
     // FLUTTER_XCODE_* env-var exports must not be used — they spread provisioning
     // profile assignment to every SPM dependency target which cannot accept one.
     expect(workflow, isNot(contains('export FLUTTER_XCODE_CODE_SIGN_STYLE')));
-    expect(workflow,
-        isNot(contains('export FLUTTER_XCODE_PROVISIONING_PROFILE_SPECIFIER')));
     expect(
-        workflow, isNot(contains('export FLUTTER_XCODE_CODE_SIGN_IDENTITY')));
+      workflow,
+      isNot(contains('export FLUTTER_XCODE_PROVISIONING_PROFILE_SPECIFIER')),
+    );
+    expect(
+      workflow,
+      isNot(contains('export FLUTTER_XCODE_CODE_SIGN_IDENTITY')),
+    );
     expect(workflow, contains('codesign --verify --deep --strict'));
     expect(workflow, contains("candidateId: 'ios-ipa'"));
     expect(
       workflow,
-      contains(
-        'Print :Entitlements:com.apple.developer.applesignin:0',
-      ),
+      contains('Print :Entitlements:com.apple.developer.applesignin:0'),
     );
     expect(
       workflow,
@@ -163,9 +169,7 @@ void main() {
     );
     expect(
       workflow,
-      contains(
-        'Print :Entitlements:com.apple.developer.associated-domains',
-      ),
+      contains('Print :Entitlements:com.apple.developer.associated-domains'),
     );
     expect(
       workflow,
@@ -173,14 +177,8 @@ void main() {
         'Provisioning profile must authorize Associated Domains with * or both Pipe Buyer domains.',
       ),
     );
-    expect(
-      workflow,
-      contains(r"applinks:pipebuyer\.com[[:space:]]*$"),
-    );
-    expect(
-      workflow,
-      contains(r"applinks:www\.pipebuyer\.com[[:space:]]*$"),
-    );
+    expect(workflow, contains(r"applinks:pipebuyer\.com[[:space:]]*$"));
+    expect(workflow, contains(r"applinks:www\.pipebuyer\.com[[:space:]]*$"));
     expect(
       workflow.indexOf('profile_associated_domains='),
       lessThan(workflow.indexOf('flutter build ipa')),
@@ -210,8 +208,10 @@ void main() {
     );
     expect(exportedDomains, isNot(contains(r'^[[:space:]]*\*[[:space:]]*$')));
     expect(exportedDomains, contains(r"applinks:pipebuyer\.com[[:space:]]*$"));
-    expect(exportedDomains,
-        contains(r"applinks:www\.pipebuyer\.com[[:space:]]*$"));
+    expect(
+      exportedDomains,
+      contains(r"applinks:www\.pipebuyer\.com[[:space:]]*$"),
+    );
     for (final entitlement in <String>[
       'Exported IPA is missing the production Push Notifications entitlement.',
       'Exported IPA is missing the Sign in with Apple entitlement.',
@@ -228,9 +228,9 @@ void main() {
 
   test('candidate evidence is SHA-bound, retained, and not store-approved', () {
     expect(
-        workflow,
-        contains(
-            r'PIPE_RELEASE_SHA: ${{ needs.preflight.outputs.release_sha }}'));
+      workflow,
+      contains(r'PIPE_RELEASE_SHA: ${{ needs.preflight.outputs.release_sha }}'),
+    );
     expect(workflow, contains('--dart-define=PIPE_APP_CHECK_REQUIRED=true'));
     expect(workflow, contains('signatureVerified: true'));
     expect(workflow, contains('storeValidated: false'));
@@ -272,10 +272,7 @@ void main() {
       workflow.indexOf('- name: Record Apple build-only boundary'),
       workflow.indexOf('- name: Remove Apple signing material'),
     );
-    expect(
-      buildOnlyBoundaryStep,
-      contains(r'if: ${{ !inputs.upload_ios }}'),
-    );
+    expect(buildOnlyBoundaryStep, contains(r'if: ${{ !inputs.upload_ios }}'));
     expect(
       buildOnlyBoundaryStep,
       contains(

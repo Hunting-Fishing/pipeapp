@@ -414,7 +414,7 @@ jobs:
     name: Build signed Apple IPA
     if: ${{ !inputs.android_only }}
     needs: preflight
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     environment:
       name: ${{ format('mobile-release-{0}', inputs.target_environment) }}
@@ -458,8 +458,8 @@ jobs:
           xcodebuild -version
           sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
           sdk_major="${sdk_version%%.*}"
-          if [[ ! "$sdk_major" =~ ^[0-9]+$ || "$sdk_major" -lt 26 ]]; then
-            echo "The Apple runner must provide the iOS 26 SDK or later; found $sdk_version." >&2
+          if [[ ! "$sdk_major" =~ ^[0-9]+$ || "$sdk_major" -lt 27 ]]; then
+            echo "The Apple runner must provide the iOS 27 SDK or later; found $sdk_version." >&2
             exit 1
           fi
           echo "Using iOS SDK $sdk_version."
@@ -634,7 +634,7 @@ jobs:
           # that cannot accept a provisioning profile. Xcode will error:
           #   "[package] does not support provisioning profiles ... has been manually specified."
           # The export-options-plist passed to flutter build ipa handles signing for the Runner target.
-          flutter build ipa \
+          BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter build ipa \
             --release \
             --build-name "$BUILD_NAME" \
             --build-number "$BUILD_NUMBER" \
@@ -672,6 +672,7 @@ jobs:
           }
           app_path="$(find "$unpacked/Payload" -maxdepth 1 -type d -name '*.app' | head -n 1)"
           bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app_path/Info.plist")"
+          bash tool/verify_ios_foreground_location.sh "$app_path"
           bundle_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app_path/Info.plist")"
           bundle_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app_path/Info.plist")"
           [[ "$bundle_id" == "Pipe.Buyerapp" ]] || {

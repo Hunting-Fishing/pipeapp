@@ -152,7 +152,7 @@ jobs:
 
   ios-release-compile:
     name: Compile unsigned Apple release application
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
 
     steps:
@@ -173,8 +173,8 @@ jobs:
           xcodebuild -version
           sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
           sdk_major="${sdk_version%%.*}"
-          if [[ ! "$sdk_major" =~ ^[0-9]+$ || "$sdk_major" -lt 26 ]]; then
-            echo "The Apple preflight requires the iOS 26 SDK or later; found $sdk_version." >&2
+          if [[ ! "$sdk_major" =~ ^[0-9]+$ || "$sdk_major" -lt 27 ]]; then
+            echo "The Apple preflight requires the iOS 27 SDK or later; found $sdk_version." >&2
             exit 1
           fi
 
@@ -191,7 +191,7 @@ jobs:
           RELEASE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          flutter build ios \
+          BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter build ios \
             --release \
             --no-codesign \
             --build-name 0.0.0 \
@@ -202,6 +202,7 @@ jobs:
             --dart-define=PIPE_PUBLIC_SUPPORT_EMAIL=support@pipebuyer.com
           app=build/ios/iphoneos/Runner.app
           test -d "$app"
+          bash tool/verify_ios_foreground_location.sh "$app"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = 'Pipe.Buyerapp'
           plutil -lint ios/Runner/Info.plist ios/Runner/PrivacyInfo.xcprivacy
 
