@@ -561,10 +561,10 @@ jobs:
             -ExpectedTextPattern 'Help and support'
           .\tool\web_visual_smoke.ps1 `
             -Url "$($url.TrimEnd('/'))/account-deletion" `
-            -ScreenshotPath 'build/acceptance/account-deletion-mobile-390x844.png' `
+            -ScreenshotPath 'build/acceptance/account-deletion-mobile-390x1500.png' `
             -ViewportWidth 390 `
-            -ViewportHeight 844 `
-            -ExpectedTextPattern 'Delete your account'
+            -ViewportHeight 1500 `
+            -ExpectedTextPattern 'Request deletion without the app.*Request account deletion:'
           @(
             '## Web visual acceptance',
             '',
@@ -577,7 +577,7 @@ jobs:
             '- Public pages: `/about`, `/privacy`, `/terms`, `/support`, and `/account-deletion` returned HTTP 200',
             '- Mobile viewport: `390x844`',
             '- Desktop viewport: `1440x1000`',
-            '- Support and account-deletion routes: rendered at `390x844` with route-specific text and retained screenshots',
+            '- Support and account-deletion routes: verified support text and the web account-deletion action, with retained screenshots',
             '- Result: rendered with no browser exceptions'
           ) | Add-Content -Path $env:GITHUB_STEP_SUMMARY
 

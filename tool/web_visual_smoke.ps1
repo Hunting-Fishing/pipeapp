@@ -350,6 +350,7 @@ try {
   # Flutter's router intentionally retains its branded splash for three
   # seconds. Enable its accessibility tree and capture the usable page after
   # that transition, not the splash.
+  Start-Sleep -Seconds $StabilizationSeconds
   Invoke-CdpCommand -Socket $socket -Method 'Runtime.evaluate' `
     -Parameters @{
       expression = @'
@@ -366,13 +367,20 @@ try {
     }
   }
   if (!placeholder) return false;
-  placeholder.click();
+  const rect = placeholder.getBoundingClientRect();
+  // Flutter's mobile semantics enabler recognizes a screen-reader tap at
+  // the placeholder's center. HTMLElement.click() supplies zero coordinates.
+  placeholder.dispatchEvent(new MouseEvent('click', {
+    bubbles: true,
+    clientX: rect.left + rect.width / 2,
+    clientY: rect.top + rect.height / 2,
+  }));
   return true;
 })()
 '@
       returnByValue = $true
     } | Out-Null
-  Start-Sleep -Seconds $StabilizationSeconds
+  Start-Sleep -Milliseconds 500
   $finalEvaluation = Invoke-CdpCommand -Socket $socket -Method 'Runtime.evaluate' `
     -Parameters @{
       expression = $pageStateExpression
