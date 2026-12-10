@@ -28,6 +28,7 @@ import 'marketplace_media_repository.dart';
 import 'marketplace_search.dart';
 import 'marketplace_money.dart';
 import 'marketplace_navigation.dart';
+import 'marketplace_demo_conversation.dart';
 import 'marketplace_reporting.dart';
 import 'marketplace_messages_page.dart';
 import 'marketplace_account_hub.dart';
@@ -5926,6 +5927,11 @@ class _ListingDetailsState extends State<_ListingDetails> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
+                        OutlinedButton.icon(
+                          onPressed: _practiceListingReport,
+                          icon: const Icon(Icons.flag_outlined, size: 16),
+                          label: const Text('Practice reporting'),
+                        ),
                         FilledButton.icon(
                           onPressed: () {
                             Navigator.of(context).maybePop();
@@ -6541,11 +6547,7 @@ class _ListingDetailsState extends State<_ListingDetails> {
 
   Future<void> _messageSeller() async {
     if (_isDemoShowcaseListing(listing)) {
-      await _showDemoShowcasePreviewDialog(
-        title: 'Demo Showcase Messaging Preview',
-        message:
-            'This is Pipe Buyer’s official Demo Showcase listing. On live seller listings, clicking "Message seller" opens a direct, authenticated thread with the seller to request MTRs, inspection tallies, or pickup release coordinates.',
-      );
+      await showMarketplaceDemoConversation(context);
       return;
     }
     if (FirebaseAuth.instance.currentUser == null) {
@@ -6826,6 +6828,16 @@ class _ListingDetailsState extends State<_ListingDetails> {
       quantity.dispose();
       note.dispose();
     }
+  }
+
+  Future<void> _practiceListingReport() async {
+    final completed = await showMarketplaceReportDialog(
+      context,
+      reportedUid: '',
+      targetType: 'listing',
+      practice: true,
+    );
+    if (mounted && completed) _notice('Practice report complete.');
   }
 
   Future<void> _reportListing() async {
