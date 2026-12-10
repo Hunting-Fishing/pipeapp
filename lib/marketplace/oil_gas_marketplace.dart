@@ -32,6 +32,7 @@ import 'marketplace_reporting.dart';
 import 'marketplace_messages_page.dart';
 import 'marketplace_account_hub.dart';
 import 'marketplace_account_menu.dart';
+import 'marketplace_action_menu.dart';
 import 'pipebuyer_version_status_line.dart';
 import 'marketplace_grouped_navigation.dart';
 import 'marketplace_home_welcome.dart';
@@ -1369,6 +1370,7 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
               ),
       ),
       child: MarketplaceAdaptiveShell(
+        browseHasListAction: _isNativeMobile(context),
         scaffoldKey: _scaffoldKey,
         selectedPageIndex: _tab,
         compactSelectedPageIndex: switch (_tab) {
@@ -1725,215 +1727,200 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
               icon: const Icon(Icons.search_rounded),
             ),
         ],
-        drawer: Drawer(
-          backgroundColor: Colors.white,
-          child: SafeArea(
-            child: Column(children: [
-              ListTile(
-                contentPadding: const EdgeInsets.fromLTRB(20, 10, 16, 14),
-                leading: Image.asset(
-                  'assets/images/pipe_buyer_logo_transparent.png',
-                  width: 58,
-                  height: 42,
-                  fit: BoxFit.contain,
-                ),
-                title: const Text(
-                  'PIPE BUYER',
-                  style: TextStyle(fontWeight: FontWeight.w900),
-                ),
-                subtitle: const Text('Oilfield marketplace'),
+        drawer: MarketplaceActionMenu(
+          primaryActions: [
+            if (_features.marketplace) ...[
+              MarketplaceMenuAction(
+                asset: 'mobile_home_pipes.webp',
+                icon: Icons.storefront_outlined,
+                label: 'Browse',
+                selected: _tab == 1,
+                onTap: () => _selectTab(1),
               ),
-              const Divider(height: 1),
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    _DrawerDestination(
-                      icon: Icons.home_outlined,
-                      label: 'Home',
-                      selected: _tab == 0,
-                      onTap: () => _selectTab(0),
-                    ),
-                    if (_features.marketplace) ...[
-                      _DrawerDestination(
-                        icon: Icons.storefront_outlined,
-                        label: 'Browse Marketplace',
-                        selected: _tab == 1,
-                        onTap: () => _selectTab(1),
-                      ),
-                      _DrawerDestination(
-                        icon: Icons.add_box_outlined,
-                        label: 'Create Listing',
-                        selected: _tab == 2 && !_createWantedRequested,
-                        onTap: () {
-                          _closeDrawerIfOpen();
-                          _openCreate();
-                        },
-                      ),
-                      _DrawerDestination(
-                        icon: Icons.request_quote_outlined,
-                        label: 'Wanted ads & RFQs',
-                        selected: _tab == 2 && _createWantedRequested,
-                        onTap: () {
-                          _closeDrawerIfOpen();
-                          _openCreate(wanted: true);
-                        },
-                      ),
-                      _DrawerDestination(
-                        icon: Icons.bookmark_border,
-                        label: 'Saved Listings',
-                        selected: _tab == 3,
-                        onTap: () => _selectTab(3),
-                      ),
-                    ],
-                    _DrawerDestination(
-                      icon: Icons.manage_search_rounded,
-                      label: 'Search for Services',
-                      selected: false,
-                      onTap: () {
-                        _closeDrawerIfOpen();
-                        MarketplaceNavigation.openSearchServices(context);
-                      },
-                    ),
-                    _DrawerDestination(
-                      icon: Icons.workspace_premium_outlined,
-                      label: 'List Services',
-                      selected: false,
-                      onTap: () {
-                        _closeDrawerIfOpen();
-                        MarketplaceNavigation.openListServices(context);
-                      },
-                    ),
-                    _DrawerDestination(
-                      icon: Icons.shield_outlined,
-                      label: 'Commercial Insurance',
-                      selected: false,
-                      onTap: () {
-                        _closeDrawerIfOpen();
-                        MarketplaceNavigation.openInsuranceHub(context);
-                      },
-                    ),
-                    _DrawerDestination(
-                      icon: Icons.shopping_bag_outlined,
-                      label: 'Shop Tools & Gear',
-                      selected: false,
-                      onTap: () {
-                        _closeDrawerIfOpen();
-                        MarketplaceNavigation.openShopStore(context);
-                      },
-                    ),
-                    _DrawerDestination(
-                      icon: Icons.store_mall_directory_outlined,
-                      label: 'Vendor & Brand Portal',
-                      selected: false,
-                      onTap: () {
-                        _closeDrawerIfOpen();
-                        MarketplaceNavigation.openShopVendorApply(context);
-                      },
-                    ),
-                    _DrawerDestination(
-                      icon: Icons.handshake_outlined,
-                      label: 'Partner With Us',
-                      selected: false,
-                      onTap: () {
-                        _closeDrawerIfOpen();
-                        MarketplaceNavigation.openPartnerWithUs(context);
-                      },
-                    ),
-                    if (_features.auctions)
-                      _DrawerDestination(
-                        icon: Icons.gavel_outlined,
-                        label: 'Auctions',
-                        selected: _tab == 6,
-                        onTap: () => _selectTab(6),
-                      ),
-                    if (_features.dispatch)
-                      _DrawerDestination(
-                        icon: Icons.local_shipping_outlined,
-                        label: 'Dispatch',
-                        selected: _tab == 7,
-                        onTap: () => _selectTab(7),
-                      ),
-                    _DrawerDestination(
-                      icon: Icons.forum_outlined,
-                      label: 'Messages',
-                      selected: _tab == 4,
-                      trailing: _unreadBadge(),
-                      onTap: () => _selectTab(4),
-                    ),
-                  ],
-                ),
+              MarketplaceMenuAction(
+                asset: 'mobile_home_excavator.webp',
+                icon: Icons.add_box_outlined,
+                label: 'Sell',
+                selected: _tab == 2 && !_createWantedRequested,
+                onTap: () {
+                  _closeDrawerIfOpen();
+                  _openCreate();
+                },
               ),
-              const Divider(height: 1),
+            ],
+            MarketplaceMenuAction(
+              asset: 'mobile_home_truck.webp',
+              icon: Icons.workspace_premium_outlined,
+              label: 'List a Service',
+              selected: false,
+              onTap: () {
+                _closeDrawerIfOpen();
+                MarketplaceNavigation.openListServices(context);
+              },
+            ),
+          ],
+          gridActions: [
+            MarketplaceMenuAction(
+              icon: Icons.home_outlined,
+              label: 'Home',
+              selected: _tab == 0,
+              onTap: () => _selectTab(0),
+            ),
+            if (_features.marketplace)
+              MarketplaceMenuAction(
+                icon: Icons.bookmark_border,
+                label: 'Saved',
+                selected: _tab == 3,
+                onTap: () => _selectTab(3),
+              ),
+            MarketplaceMenuAction(
+              asset: 'pipe_buyer_action_service_search.webp',
+              icon: Icons.manage_search_rounded,
+              label: 'Find Services',
+              selected: false,
+              onTap: () {
+                _closeDrawerIfOpen();
+                MarketplaceNavigation.openSearchServices(context);
+              },
+            ),
+            if (_features.marketplace)
+              MarketplaceMenuAction(
+                asset: 'pipe_buyer_action_wanted.webp',
+                icon: Icons.request_quote_outlined,
+                label: 'Ask for a Price',
+                selected: _tab == 2 && _createWantedRequested,
+                onTap: () {
+                  _closeDrawerIfOpen();
+                  _openCreate(wanted: true);
+                },
+              ),
+            MarketplaceMenuAction(
+              asset: 'pipe_buyer_action_insurance.webp',
+              icon: Icons.shield_outlined,
+              label: 'Insurance',
+              selected: false,
+              onTap: () {
+                _closeDrawerIfOpen();
+                MarketplaceNavigation.openInsuranceHub(context);
+              },
+            ),
+            MarketplaceMenuAction(
+              icon: Icons.person_outline,
+              label: 'My Account',
+              selected: _tab == 5,
+              trailing: const _ProfileCompletionBadge(),
+              onTap: () => _selectTab(5),
+            ),
+          ],
+          moreActions: [
+            _DrawerDestination(
+              icon: Icons.shopping_bag_outlined,
+              label: 'Shop Tools & Gear',
+              selected: false,
+              onTap: () {
+                _closeDrawerIfOpen();
+                MarketplaceNavigation.openShopStore(context);
+              },
+            ),
+            _DrawerDestination(
+              icon: Icons.store_mall_directory_outlined,
+              label: 'Vendor & Brand Portal',
+              selected: false,
+              onTap: () {
+                _closeDrawerIfOpen();
+                MarketplaceNavigation.openShopVendorApply(context);
+              },
+            ),
+            _DrawerDestination(
+              icon: Icons.handshake_outlined,
+              label: 'Partner With Us',
+              selected: false,
+              onTap: () {
+                _closeDrawerIfOpen();
+                MarketplaceNavigation.openPartnerWithUs(context);
+              },
+            ),
+            if (_features.auctions)
               _DrawerDestination(
-                icon: Icons.person_outline,
-                label: 'Account & Seller Profile',
-                selected: _tab == 5,
-                trailing: const _ProfileCompletionBadge(),
-                onTap: () => _selectTab(5),
+                icon: Icons.gavel_outlined,
+                label: 'Auctions',
+                selected: _tab == 6,
+                onTap: () => _selectTab(6),
               ),
-              if (FirebaseAuth.instance.currentUser != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-                  child: MarketplaceAccountMenuButton(
-                    extended: true,
-                    onAccount: () => _selectTab(5),
-                    onTrust: () {
-                      _closeDrawerIfOpen();
-                      MarketplaceNavigation.openVerificationAndSecurity(
-                        context,
-                      );
-                    },
-                    onMemberships: () {
-                      _closeDrawerIfOpen();
-                      showDialog<void>(
-                        context: context,
+            if (_features.dispatch)
+              _DrawerDestination(
+                icon: Icons.local_shipping_outlined,
+                label: 'Dispatch',
+                selected: _tab == 7,
+                onTap: () => _selectTab(7),
+              ),
+            _DrawerDestination(
+              icon: Icons.forum_outlined,
+              label: 'Messages',
+              selected: _tab == 4,
+              trailing: _unreadBadge(),
+              onTap: () => _selectTab(4),
+            ),
+          ],
+          footer: [
+            if (FirebaseAuth.instance.currentUser != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+                child: MarketplaceAccountMenuButton(
+                  extended: true,
+                  onAccount: () => _selectTab(5),
+                  onTrust: () {
+                    _closeDrawerIfOpen();
+                    MarketplaceNavigation.openVerificationAndSecurity(context);
+                  },
+                  onMemberships: () {
+                    _closeDrawerIfOpen();
+                    showDialog<void>(
+                      context: context,
+                      builder: (_) =>
+                          const MarketplaceSubscriptionPlansDialog(),
+                    );
+                  },
+                  onSupport: () {
+                    _closeDrawerIfOpen();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const MarketplaceSupportPage(),
+                      ),
+                    );
+                  },
+                  onAdminSettings: () {
+                    _closeDrawerIfOpen();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
                         builder: (_) =>
-                            const MarketplaceSubscriptionPlansDialog(),
-                      );
-                    },
-                    onSupport: () {
-                      _closeDrawerIfOpen();
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const MarketplaceSupportPage(),
-                        ),
-                      );
-                    },
-                    onAdminSettings: () {
-                      _closeDrawerIfOpen();
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const MarketplaceAdminDashboard(
-                            initialTabIndex: 7,
-                          ),
-                        ),
-                      );
-                    },
-                    onScopedStaffAdmin: () {
-                      _closeDrawerIfOpen();
-                      MarketplaceNavigation.openScopedStaffAdmin(context);
-                    },
-                    onAffiliateLinks: () {
-                      _closeDrawerIfOpen();
-                      MarketplaceNavigation.openShopAdmin(
-                        context,
-                        initialTabIndex: 1,
-                      );
-                    },
-                    onSignOut: _signOut,
-                  ),
-                )
-              else
-                _DrawerDestination(
-                  icon: Icons.login,
-                  label: 'Sign in / Create account',
-                  selected: false,
-                  onTap: _openAuth,
+                            const MarketplaceAdminDashboard(initialTabIndex: 7),
+                      ),
+                    );
+                  },
+                  onScopedStaffAdmin: () {
+                    _closeDrawerIfOpen();
+                    MarketplaceNavigation.openScopedStaffAdmin(context);
+                  },
+                  onAffiliateLinks: () {
+                    _closeDrawerIfOpen();
+                    MarketplaceNavigation.openShopAdmin(
+                      context,
+                      initialTabIndex: 1,
+                    );
+                  },
+                  onSignOut: _signOut,
                 ),
-              const PipeBuyerVersionStatusLine(),
-            ]),
-          ),
+              )
+            else
+              _DrawerDestination(
+                icon: Icons.login,
+                label: 'Sign in / Create account',
+                selected: false,
+                onTap: _openAuth,
+              ),
+            const PipeBuyerVersionStatusLine(),
+          ],
         ),
         body: IndexedStack(index: _tab, children: pages),
       ),
@@ -3508,6 +3495,11 @@ class _BrowsePage extends StatefulWidget {
   State<_BrowsePage> createState() => _BrowsePageState();
 }
 
+bool _isNativeMobile(BuildContext context) =>
+      !kIsWeb &&
+      (Theme.of(context).platform == TargetPlatform.iOS ||
+          Theme.of(context).platform == TargetPlatform.android);
+
 class _BrowsePageState extends State<_BrowsePage> {
   final List<QueryDocumentSnapshot<Map<String, dynamic>>> _documents = [];
   QueryDocumentSnapshot<Map<String, dynamic>>? _cursor;
@@ -3624,11 +3616,6 @@ class _BrowsePageState extends State<_BrowsePage> {
       }
     }
   }
-
-  bool _isNativeMobile(BuildContext context) =>
-      !kIsWeb &&
-      (Theme.of(context).platform == TargetPlatform.iOS ||
-          Theme.of(context).platform == TargetPlatform.android);
 
   @override
   Widget build(BuildContext context) {
@@ -3762,43 +3749,87 @@ class _BrowsePageState extends State<_BrowsePage> {
                   ),
                 ];
                 final filterControls = _isNativeMobile(context)
-                    ? MarketplaceMobileHome.tileGrid(context, [
-                        MobileHomeTile(
-                            label: widget.category ?? 'All categories',
-                            leading: const Icon(Icons.grid_view_rounded),
-                            onTap: () => _showCategoryPicker(
-                                context,
-                                widget.category,
-                                widget.features.regulatedListings,
-                                widget.onCategory)),
-                        MobileHomeTile(
-                            label: 'Filters',
-                            leading: Badge(
+                    ? DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: MarketplaceActionTile.navy,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: MarketplaceMobileHome.tileGrid(context, [
+                            MarketplaceActionTile(
+                              compact: true,
+                              action: MarketplaceMenuAction(
+                                label: widget.category ?? 'All categories',
+                                icon: Icons.grid_view_rounded,
+                                selected: widget.category != null,
+                                onTap: () => _showCategoryPicker(
+                                  context,
+                                  widget.category,
+                                  widget.features.regulatedListings,
+                                  widget.onCategory,
+                                ),
+                              ),
+                            ),
+                            MarketplaceActionTile(
+                              compact: true,
+                              leading: Badge(
                                 isLabelVisible: _filters.activeCount > 0,
                                 label: Text('${_filters.activeCount}'),
-                                child: const Icon(Icons.tune_rounded)),
-                            onTap: _showFilters),
-                        MobileHomeTile(
-                            key: const Key('browse_save_search_alert_btn'),
-                            label: 'Alerts',
-                            leading: const Icon(Icons.notifications_outlined),
-                            onTap: _openSavedSearchAlertsModal),
-                        MobileHomeTile(
-                            label: 'Map',
-                            leading: const Icon(Icons.map_outlined),
-                            onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                    builder: (_) =>
-                                        const MarketplaceMapSheet()))),
-                        MobileHomeTile(
-                            label: 'Color key',
-                            leading: const Icon(Icons.info_outline),
-                            onTap: () => showMarketplaceListingLegend(context)),
-                        MobileHomeTile(
-                            label: 'List Now',
-                            leading: const Icon(Icons.add_box_outlined),
-                            onTap: widget.onList),
-                      ])
+                                child: const Icon(Icons.tune_rounded, size: 23),
+                              ),
+                              action: MarketplaceMenuAction(
+                                label: 'Filters',
+                                icon: Icons.tune_rounded,
+                                selected: _filters.activeCount > 0,
+                                onTap: _showFilters,
+                              ),
+                            ),
+                            MarketplaceActionTile(
+                              key: const Key('browse_save_search_alert_btn'),
+                              compact: true,
+                              action: MarketplaceMenuAction(
+                                label: 'Alerts',
+                                icon: Icons.notifications_outlined,
+                                selected: false,
+                                onTap: _openSavedSearchAlertsModal,
+                              ),
+                            ),
+                            MarketplaceActionTile(
+                              compact: true,
+                              action: MarketplaceMenuAction(
+                                label: 'Map',
+                                icon: Icons.map_outlined,
+                                selected: false,
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const MarketplaceMapSheet(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            MarketplaceActionTile(
+                              compact: true,
+                              action: MarketplaceMenuAction(
+                                label: 'Color key',
+                                icon: Icons.info_outline,
+                                selected: false,
+                                onTap: () =>
+                                    showMarketplaceListingLegend(context),
+                              ),
+                            ),
+                            MarketplaceActionTile(
+                              compact: true,
+                              action: MarketplaceMenuAction(
+                                label: 'List Now',
+                                icon: Icons.add_box_outlined,
+                                selected: false,
+                                onTap: widget.onList,
+                              ),
+                            ),
+                          ]),
+                        ),
+                      )
                     : Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -3806,7 +3837,8 @@ class _BrowsePageState extends State<_BrowsePage> {
                             ? [
                                 for (final action in actions.take(4))
                                   SizedBox(
-                                    width: (width - (actionsPerRow - 1) * 8) /
+                                    width:
+                                        (width - (actionsPerRow - 1) * 8) /
                                         actionsPerRow,
                                     child: action,
                                   ),
@@ -3995,6 +4027,8 @@ class _BrowsePageState extends State<_BrowsePage> {
       return RefreshIndicator(
         onRefresh: () => _loadPage(reset: true),
         child: _MarketplaceSpecTableView(
+          stacked: _isNativeMobile(context) ||
+              MarketplaceAdaptiveLayout.usesPhoneLayout(screenWidth),
           results: results,
           saved: widget.saved,
           onSaved: widget.onSaved,
@@ -4684,6 +4718,7 @@ class _BrowsePageState extends State<_BrowsePage> {
 class _MarketplaceSpecTableView extends StatelessWidget {
   const _MarketplaceSpecTableView({
     required this.results,
+    required this.stacked,
     required this.saved,
     required this.onSaved,
     required this.hasMore,
@@ -4692,6 +4727,7 @@ class _MarketplaceSpecTableView extends StatelessWidget {
   });
 
   final List<MarketplaceListing> results;
+  final bool stacked;
   final Set<String> saved;
   final ValueChanged<MarketplaceListing> onSaved;
   final bool hasMore;
@@ -4711,12 +4747,105 @@ class _MarketplaceSpecTableView extends StatelessWidget {
     }
   }
 
+  String _specs(MarketplaceListing item) => <String>[
+        item.condition,
+        if (item.quantity != null) '${item.quantity} pcs/units',
+        ...item.summaryFacts.take(3),
+      ].where((fact) => fact.trim().isNotEmpty).join(' • ');
+
+  Widget _mobileSpecCard(BuildContext context, MarketplaceListing item) {
+    final isSaved = saved.contains(item.id);
+    final details = [
+      item.sellerName,
+      item.category,
+      item.productType,
+      _specs(item),
+      item.location,
+    ].where((value) => value.trim().isNotEmpty);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(color: MarketplaceActionTile.navy),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_isDemoShowcaseListing(item))
+                  const Text(
+                    'Demo showcase',
+                    style: TextStyle(
+                      color: MarketplaceActionTile.orange,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                Text(
+                  _formatListingCardTitle(item),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                for (final detail in details)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(detail),
+                  ),
+                Text(item.price, style: const TextStyle(fontWeight: FontWeight.w800)),
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => _openListing(context, item),
+                      icon: const Icon(Icons.arrow_forward),
+                      label: const Text('View / Offer'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: MarketplaceActionTile.orange,
+                        minimumSize: const Size(0, 48),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: isSaved ? 'Remove saved' : 'Save',
+                      onPressed: () => onSaved(item),
+                      icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border),
+                      color: MarketplaceActionTile.orange,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
       children: [
+        if (stacked)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: MarketplaceActionTile.navy,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final item in results) _mobileSpecCard(context, item),
+                ],
+              ),
+            ),
+          )
+        else
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -4800,11 +4929,7 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                 ],
                 rows: results.map((item) {
                   final isSaved = saved.contains(item.id);
-                  final specs = <String>[
-                    item.condition,
-                    if (item.quantity != null) '${item.quantity} pcs/units',
-                    ...item.summaryFacts.take(3),
-                  ].where((s) => s.trim().isNotEmpty).join(' • ');
+                  final specs = _specs(item);
                   return DataRow(
                     cells: [
                       DataCell(

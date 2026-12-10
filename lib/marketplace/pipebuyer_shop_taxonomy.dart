@@ -264,6 +264,7 @@ class PipeBuyerShopProduct {
     this.tags = const <String>[],
     this.eligibleCountries = const <String>[],
     this.marketplaceCategories = const <String>[],
+    this.listedAt,
     this.clickCount = 0,
     this.isStarterSeed = false,
   });
@@ -291,6 +292,7 @@ class PipeBuyerShopProduct {
   final List<String> tags;
   final List<String> eligibleCountries;
   final List<String> marketplaceCategories;
+  final DateTime? listedAt;
   final int clickCount;
   final bool isStarterSeed;
 
@@ -312,6 +314,94 @@ class PipeBuyerShopProduct {
         effectiveEligibleCountries,
         countryCode,
       );
+
+  /// Shipping to a shopper and having a storefront in their country are
+  /// separate. Verify the actual retailer URL after regional link rewriting.
+  bool hasLocalOffer(String country, PipeBuyerShopSettings settings) {
+    if (status != 'active' ||
+        !settings.storeEnabled ||
+        !RegExp(r'^[A-Z]{2}$').hasMatch(country) ||
+        country == 'EU')
+      return false;
+    final url = PipeBuyerShopUrlBuilder.buildMonetizedUrl(
+      this,
+      settings,
+      regionCode: country,
+    );
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return false;
+    final host = uri.host.toLowerCase();
+    final suffix = host.split('.').last;
+    final inferred = PipeBuyerShopUrlBuilder.inferEligibleCountries(host);
+    String market = '';
+    if (host == 'amazon.com' ||
+        host.endsWith('.amazon.com') ||
+        host == 'ebay.com' ||
+        host.endsWith('.ebay.com') ||
+        host == 'vevor.com' ||
+        host.endsWith('.vevor.com')) {
+      market = 'US';
+    } else if (PipeBuyerShopUrlBuilder.detectPlatform(
+      host,
+      uri.path,
+    ).isShortLink) {
+      // A country-specific redirector (e.g. s.lazada.com.ph) identifies
+      // its market. Generic short links do not.
+      if (inferred.length == 1 && inferred.first == suffix.toUpperCase())
+        market = inferred.first;
+    } else if (suffix == 'uk') {
+      market = 'GB';
+    } else if (RegExp(r'^[a-z]{2}$').hasMatch(suffix) &&
+        !const {
+          'to',
+          'io',
+          'co',
+          'me',
+          'tv',
+          'ly',
+          'cc',
+          'ee',
+          'eu',
+        }.contains(suffix)) {
+      market = suffix.toUpperCase();
+    } else if (inferred.length == 1 && inferred.first != 'GLOBAL') {
+      market = inferred.first;
+    }
+    if (market != country) return false;
+    final declared = effectiveEligibleCountries;
+    return declared.contains('GLOBAL') ||
+        declared.contains(country) ||
+        (declared.contains('EU') &&
+            const {
+              'AT',
+              'BE',
+              'BG',
+              'HR',
+              'CY',
+              'CZ',
+              'DE',
+              'DK',
+              'EE',
+              'ES',
+              'FI',
+              'FR',
+              'GR',
+              'HU',
+              'IE',
+              'IT',
+              'LT',
+              'LU',
+              'LV',
+              'MT',
+              'NL',
+              'PL',
+              'PT',
+              'RO',
+              'SE',
+              'SI',
+              'SK',
+            }.contains(country));
+  }
 
   String get shippingSummaryLabel {
     final countries = effectiveEligibleCountries;
@@ -359,7 +449,7 @@ class PipeBuyerShopProduct {
   }
 
   PipeBuyerShopCategory get category =>
-      PipeBuyerShopTaxonomy.categoryByCode(categoryCode) ??
+      PipeBuyerShopTaxonomy.categoryByCode(categoryCode, includeVendorCategories: true) ??
       PipeBuyerShopTaxonomy.categories.first;
 
   String get effectiveIconAsset => fallbackIconAsset.trim().isNotEmpty
@@ -391,7 +481,10 @@ class PipeBuyerShopProduct {
 
     final catCode =
         json['categoryCode']?.toString().trim() ?? 'pipe_welding_fab';
-    final cat = PipeBuyerShopTaxonomy.categoryByCode(catCode);
+    final cat = PipeBuyerShopTaxonomy.categoryByCode(
+      catCode,
+      includeVendorCategories: true,
+    );
     final mktCats = strList(json['marketplaceCategories']);
     final rawCountries = strList(json['eligibleCountries']);
 
@@ -425,6 +518,7 @@ class PipeBuyerShopProduct {
       marketplaceCategories: mktCats.isNotEmpty
           ? mktCats
           : (cat?.marketplaceCategories ?? const <String>[]),
+      listedAt: DateTime.tryParse((json['createdAt'] ?? '').toString()),
       clickCount: (json['clickCount'] as num?)?.toInt() ?? 0,
       isStarterSeed: json['isStarterSeed'] == true,
     );
@@ -2547,10 +2641,16 @@ abstract final class PipeBuyerShopTaxonomy {
     return categories.expand((c) => c.subcategories).toList(growable: false);
   }
 
-  static PipeBuyerShopCategory? categoryByCode(String? code) {
+  static PipeBuyerShopCategory? categoryByCode(
+    String? code, {
+    bool includeVendorCategories = false,
+  }) {
     if (code == null || code.trim().isEmpty) return null;
     final clean = code.trim();
-    for (final cat in categories) {
+    final available = includeVendorCategories
+        ? allVendorApplicationCategories
+        : categories;
+    for (final cat in available) {
       if (cat.code == clean) return cat;
     }
     return null;

@@ -716,18 +716,24 @@ function createShopStoreCommands(admin, {
       {...DEFAULT_STORE_SETTINGS};
 
     const suppressedSet = new Set(settings.hiddenStarterIds || []);
+    const createdAtById = new Map();
     for (const doc of allProductsSnap.docs) {
       const pData = doc.data() || {};
+      createdAtById.set(doc.id, pData.createdAt || doc.createTime);
       if (pData.status && pData.status !== "active") {
         suppressedSet.add(doc.id);
       }
     }
 
     let products = productsSnap.docs
-        .map((doc) => ({
-          id: doc.id,
-          ...jsonSafe(doc.data()),
-        }))
+        .map((doc) => {
+          const product = jsonSafe(doc.data());
+          return {
+            id: doc.id,
+            ...product,
+            createdAt: jsonSafe(createdAtById.get(doc.id)) ?? product.createdAt ?? null,
+          };
+        })
         .filter((item) => !suppressedSet.has(item.id));
 
     if (countryFilter && countryFilter !== "ALL") {

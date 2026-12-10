@@ -5422,7 +5422,22 @@ class _PipeBuyerAffiliateLinkEditorDialogState
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         isExpanded: true,
-                        initialValue: _categoryCode,
+                        initialValue: PipeBuyerShopTaxonomy.categoryByCode(
+                                  _categoryCode,
+                                ) != null
+                            ? _categoryCode
+                            : null,
+                        hint: Text(
+                          PipeBuyerShopTaxonomy.vendorCategoryLabel(
+                            _categoryCode,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        validator: (_) => PipeBuyerShopTaxonomy.categoryByCode(
+                                  _categoryCode,
+                                ) == null
+                            ? 'Choose a supported store category to save.'
+                            : null,
                         decoration: const InputDecoration(
                           labelText: 'Store Category',
                         ),

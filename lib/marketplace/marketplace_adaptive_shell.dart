@@ -35,6 +35,7 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
     required this.compactDestinations,
     required this.railDestinations,
     this.drawer,
+    this.browseHasListAction = false,
     this.actions = const <Widget>[],
     this.phoneActions,
     this.compactSelectedPageIndex,
@@ -56,6 +57,7 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
   final List<MarketplaceShellDestination> compactDestinations;
   final List<MarketplaceShellDestination> railDestinations;
   final Widget? drawer;
+  final bool browseHasListAction;
   final List<Widget> actions;
   final List<Widget>? phoneActions;
   final int? compactSelectedPageIndex;
@@ -194,7 +196,7 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
                       backgroundColor: effectiveBackground,
                       child: _MarketplacePrimaryActionLayer(
                         availableWidth: pageWidth,
-                        showListNow: selectedPageIndex == 1,
+                        showListNow: selectedPageIndex == 1 && !browseHasListAction,
                         onListNow: () => onDestinationSelected(2),
                         child: body,
                       ),
@@ -221,7 +223,7 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
               backgroundColor: effectiveBackground,
               child: _MarketplacePrimaryActionLayer(
                 availableWidth: availableWidth,
-                showListNow: selectedPageIndex == 1,
+                showListNow: selectedPageIndex == 1 && !browseHasListAction,
                 onListNow: () => onDestinationSelected(2),
                 child: body,
               ),

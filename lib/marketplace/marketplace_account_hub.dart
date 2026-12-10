@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -12,6 +13,7 @@ import '../core/data/bounded_firestore_query.dart';
 import '../core/design/pipe_buyer_modern_cards.dart';
 
 import 'marketplace_adaptive_layout.dart';
+import 'marketplace_action_menu.dart';
 import 'marketplace_messages_page.dart';
 import 'marketplace_auth_action_page.dart';
 import 'marketplace_auth_page.dart';
@@ -352,6 +354,7 @@ class MarketplaceAccountSectionBar extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
+      backgroundColor: MarketplaceActionTile.navy,
       builder: (sheetContext) => SafeArea(
         top: false,
         child: ListView(
@@ -362,22 +365,24 @@ class MarketplaceAccountSectionBar extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: Text(
                 'Account sections',
-                style: Theme.of(sheetContext).textTheme.titleLarge,
+                style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             for (final (index, section) in sections.indexed)
-              ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: MarketplaceActionTile(
+                  leading: section.icon,
+                  action: MarketplaceMenuAction(
+                    label: section.text!,
+                    icon: Icons.grid_view_rounded,
+                    selected: index == controller.index,
+                    onTap: () => Navigator.of(sheetContext).pop(index),
+                  ),
                 ),
-                minTileHeight: 52,
-                leading: section.icon,
-                title: Text(section.text!),
-                trailing: index == controller.index
-                    ? const Icon(Icons.check_rounded)
-                    : const Icon(Icons.chevron_right_rounded),
-                selected: index == controller.index,
-                onTap: () => Navigator.of(sheetContext).pop(index),
               ),
           ],
         ),
@@ -412,7 +417,8 @@ class MarketplaceAccountSectionBar extends StatelessWidget {
                   label: Text(
                     'Account sections',
                     textAlign: TextAlign.center,
-                    semanticsLabel: 'Account sections. Current section: '
+                    semanticsLabel:
+                        'Account sections. Current section: '
                         '${sections[controller.index].text ?? ''}',
                   ),
                 ),
@@ -479,6 +485,9 @@ class _Overview extends StatelessWidget {
         final userScore = ((data['userScore'] as num?)?.toInt() ?? 70).clamp(
           0,
           100,
+        );
+        final compact = MarketplaceAdaptiveLayout.usesPhoneLayout(
+          MediaQuery.sizeOf(context).width,
         );
         return ListView(
           padding: const EdgeInsets.all(18),
@@ -746,11 +755,54 @@ class _Overview extends StatelessWidget {
               ),
               const SizedBox(height: 14),
             ],
-            Text(
-              'Hello, ${user.displayName ?? user.email ?? 'seller'}',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
-            ),
-            Text('${data['accountType'] ?? 'personal'} account'),
+            if (compact) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Image.asset(
+                      'assets/images/marketplace_home_hero_mobile.webp',
+                      height: 86,
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                    ),
+                    ColoredBox(
+                      color: MarketplaceActionTile.navy,
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Hello, ${user.displayName ?? user.email ?? 'seller'}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            Text(
+                              '${data['accountType'] ?? 'personal'} account',
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              Text(
+                'Hello, ${user.displayName ?? user.email ?? 'seller'}',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              Text('${data['accountType'] ?? 'personal'} account'),
+            ],
             const SizedBox(height: 18),
             Card(
               child: Padding(
@@ -759,16 +811,22 @@ class _Overview extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Text(
-                          'Profile completion',
-                          style: TextStyle(fontWeight: FontWeight.w800),
+                        const Expanded(
+                          child: Text(
+                            'Profile completion',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 8),
                         Text('$completion%'),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    LinearProgressIndicator(value: completion / 100),
+                    LinearProgressIndicator(
+                      value: completion / 100,
+                      color: compact ? MarketplaceActionTile.orange : null,
+                      semanticsLabel: 'Profile completion',
+                    ),
                   ],
                 ),
               ),
@@ -785,10 +843,11 @@ class _Overview extends StatelessWidget {
                   userScore >= 80
                       ? 'Strong marketplace standing'
                       : userScore > 50
-                          ? 'Standard marketplace standing'
-                          : 'Auction buying is restricted',
+                      ? 'Standard marketplace standing'
+                      : 'Auction buying is restricted',
                 ),
-                trailing: data['accountVerified'] == true &&
+                trailing:
+                    data['accountVerified'] == true &&
                         (data['accountVerificationReviewVersion'] as num? ??
                                 0) >=
                             1
@@ -797,55 +856,91 @@ class _Overview extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            _AccountShortcut(
-              icon: Icons.shopping_bag_outlined,
-              title: 'Shop tools, welding & oilfield gear',
-              onTap: () => MarketplaceNavigation.openShopStore(context),
-            ),
-            _AccountShortcut(
-              icon: Icons.badge_outlined,
-              title: 'Edit profile, tags and service areas',
-              onTap: () => onOpen(MarketplaceAccountHub.profileTabIndex),
-            ),
-            _AccountShortcut(
-              icon: Icons.verified_user_outlined,
-              title: 'Verification & account security',
-              onTap: () => onOpen(MarketplaceAccountHub.verificationTabIndex),
-            ),
-            _AccountShortcut(
-              icon: Icons.inventory_2_outlined,
-              title: 'Manage my listings',
-              onTap: () => onOpen(MarketplaceAccountHub.listingsTabIndex),
-            ),
-            _AccountShortcut(
-              icon: Icons.forum_outlined,
-              title: 'Marketplace messages',
-              onTap: () => onOpen(MarketplaceAccountHub.messagesTabIndex),
-            ),
-            _AccountShortcut(
-              icon: Icons.notifications_outlined,
-              title: 'Notifications and activity',
-              onTap: () => onOpen(MarketplaceAccountHub.notificationsTabIndex),
-            ),
-            _AccountShortcut(
-              icon: Icons.settings_outlined,
-              title: 'Account settings',
-              onTap: () => onOpen(MarketplaceAccountHub.settingsTabIndex),
-            ),
-            _AccountShortcut(
-              icon: Icons.privacy_tip_outlined,
-              title: 'Privacy Policy',
-              onTap: () => launchUrl(
-                Uri.parse('https://www.pipebuyer.com/privacy'),
-                mode: LaunchMode.externalApplication,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: compact ? MarketplaceActionTile.navy : null,
+                borderRadius: BorderRadius.circular(18),
               ),
-            ),
-            _AccountShortcut(
-              icon: Icons.description_outlined,
-              title: 'Terms of Service',
-              onTap: () => launchUrl(
-                Uri.parse('https://www.pipebuyer.com/terms'),
-                mode: LaunchMode.externalApplication,
+              child: Padding(
+                padding: compact ? const EdgeInsets.all(9) : EdgeInsets.zero,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _AccountShortcut(
+                      icon: Icons.shopping_bag_outlined,
+                      title: 'Shop tools, welding & oilfield gear',
+                      mobileTitle: 'Shop Tools',
+                      asset: 'pipe_buyer_action_shop.webp',
+                      onTap: () => MarketplaceNavigation.openShopStore(context),
+                    ),
+                    _AccountShortcut(
+                      icon: Icons.badge_outlined,
+                      title: 'Edit profile, tags and service areas',
+                      mobileTitle: 'Edit Profile',
+                      illustration: '08-safety-and-security/02-worker-id-card',
+                      onTap: () =>
+                          onOpen(MarketplaceAccountHub.profileTabIndex),
+                    ),
+                    _AccountShortcut(
+                      icon: Icons.verified_user_outlined,
+                      title: 'Verification & account security',
+                      mobileTitle: 'Account Security',
+                      asset: 'pipe_buyer_action_insurance.webp',
+                      onTap: () =>
+                          onOpen(MarketplaceAccountHub.verificationTabIndex),
+                    ),
+                    _AccountShortcut(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'Manage my listings',
+                      mobileTitle: 'My Listings',
+                      asset: 'pipe_buyer_action_browse.webp',
+                      onTap: () =>
+                          onOpen(MarketplaceAccountHub.listingsTabIndex),
+                    ),
+                    _AccountShortcut(
+                      icon: Icons.forum_outlined,
+                      title: 'Marketplace messages',
+                      mobileTitle: 'Messages',
+                      illustration: '09-software-and-administration/02-messages-chat',
+                      onTap: () =>
+                          onOpen(MarketplaceAccountHub.messagesTabIndex),
+                    ),
+                    _AccountShortcut(
+                      icon: Icons.notifications_outlined,
+                      title: 'Notifications and activity',
+                      mobileTitle: 'Notifications',
+                      illustration: '24-marketplace-workflows/24-notification-centre',
+                      onTap: () =>
+                          onOpen(MarketplaceAccountHub.notificationsTabIndex),
+                    ),
+                    _AccountShortcut(
+                      icon: Icons.settings_outlined,
+                      title: 'Account settings',
+                      mobileTitle: 'Settings',
+                      illustration: '09-software-and-administration/04-maintenance-tools',
+                      onTap: () =>
+                          onOpen(MarketplaceAccountHub.settingsTabIndex),
+                    ),
+                    _AccountShortcut(
+                      icon: Icons.privacy_tip_outlined,
+                      title: 'Privacy Policy',
+                      illustration: '08-safety-and-security/01-safety-shield',
+                      onTap: () => launchUrl(
+                        Uri.parse('https://www.pipebuyer.com/privacy'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                    ),
+                    _AccountShortcut(
+                      icon: Icons.description_outlined,
+                      title: 'Terms of Service',
+                      illustration: '08-safety-and-security/04-warning-document',
+                      onTap: () => launchUrl(
+                        Uri.parse('https://www.pipebuyer.com/terms'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -1162,20 +1257,54 @@ class _AccountShortcut extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.onTap,
+    this.mobileTitle,
+    this.asset,
+    this.illustration,
   });
+
   final IconData icon;
   final String title;
   final VoidCallback onTap;
+  final String? mobileTitle;
+  final String? asset;
+  final String? illustration;
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: ListTile(
-          leading: Icon(icon),
-          title: Text(title),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: onTap,
+  Widget build(BuildContext context) {
+    if (MarketplaceAdaptiveLayout.usesPhoneLayout(
+      MediaQuery.sizeOf(context).width,
+    )) {
+      final artwork = illustration;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: MarketplaceActionTile(
+          leading: artwork == null
+              ? null
+              : ExcludeSemantics(
+                  child: SvgPicture.asset(
+                    'assets/images/industrial_icons/$artwork.svg',
+                    fit: BoxFit.contain,
+                  ),
+                ),
+          action: MarketplaceMenuAction(
+            label: mobileTitle ?? title,
+            icon: icon,
+            asset: asset,
+            selected: false,
+            onTap: onTap,
+          ),
         ),
       );
+    }
+    return Card(
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
+    );
+  }
 }
 
 class _MyListings extends StatefulWidget {
