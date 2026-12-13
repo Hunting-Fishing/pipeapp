@@ -76,6 +76,7 @@ Future<bool> showMarketplaceReportDialog(
   String? listingId,
   String? conversationId,
   String? offerId,
+  bool practice = false,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -86,6 +87,7 @@ Future<bool> showMarketplaceReportDialog(
       listingId: listingId,
       conversationId: conversationId,
       offerId: offerId,
+      practice: practice,
     ),
   );
   return result ?? false;
@@ -98,12 +100,14 @@ class _ReportDialog extends StatefulWidget {
     this.listingId,
     this.conversationId,
     this.offerId,
+    required this.practice,
   });
   final String reportedUid;
   final String targetType;
   final String? listingId;
   final String? conversationId;
   final String? offerId;
+  final bool practice;
 
   @override
   State<_ReportDialog> createState() => _ReportDialogState();
@@ -149,12 +153,16 @@ class _ReportDialogState extends State<_ReportDialog> {
           context: context,
           builder: (confirmationContext) => AlertDialog(
             icon: const Icon(Icons.privacy_tip_outlined, size: 36),
-            title: const Text('Submit this report?'),
+            title: Text(widget.practice
+                ? 'Submit this practice report?'
+                : 'Submit this report?'),
             content: Text(
-              'Reason: ${_reason!.label}\n\n'
-              'Your explanation${_attachments.isEmpty ? '' : ' and ${_attachments.length} attachment${_attachments.length == 1 ? '' : 's'}'} '
-              'will be sent privately to the Trust & Safety administrator. '
-              'The reported account will not be penalized unless an administrator confirms a violation.',
+              widget.practice
+                  ? 'This sample report stays in this practice session.'
+                  : 'Reason: ${_reason!.label}\n\n'
+                      'Your explanation${_attachments.isEmpty ? '' : ' and ${_attachments.length} attachment${_attachments.length == 1 ? '' : 's'}'} '
+                      'will be sent privately to the Trust & Safety administrator. '
+                      'The reported account will not be penalized unless an administrator confirms a violation.',
             ),
             actions: [
               TextButton(
@@ -164,13 +172,19 @@ class _ReportDialogState extends State<_ReportDialog> {
               FilledButton.icon(
                 onPressed: () => Navigator.pop(confirmationContext, true),
                 icon: const Icon(Icons.flag_outlined),
-                label: const Text('Yes, submit report'),
+                label: Text(widget.practice
+                    ? 'Yes, submit practice report'
+                    : 'Yes, submit report'),
               ),
             ],
           ),
         ) ??
         false;
     if (!confirmed || !mounted) return;
+    if (widget.practice) {
+      Navigator.pop(context, true);
+      return;
+    }
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
     setState(() {
@@ -258,15 +272,19 @@ class _ReportDialogState extends State<_ReportDialog> {
                         fallback: const CircleAvatar(
                             child: Icon(Icons.flag_outlined)))),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                      Text('Report a safety concern',
-                          style: TextStyle(
-                              fontSize: 21, fontWeight: FontWeight.w900)),
                       Text(
-                          'Your report is private and reviewed by a trained administrator.')
+                          widget.practice
+                              ? 'Practice a report'
+                              : 'Report a safety concern',
+                          style: const TextStyle(
+                              fontSize: 21, fontWeight: FontWeight.w900)),
+                      Text(widget.practice
+                          ? 'Use sample details. This report stays in the demo.'
+                          : 'Your report is private and reviewed by a trained administrator.')
                     ])),
                 IconButton(
                     tooltip: 'Close report form',
@@ -319,23 +337,25 @@ class _ReportDialogState extends State<_ReportDialog> {
                   border: OutlineInputBorder(),
                 ),
               ),
-              OutlinedButton.icon(
-                onPressed: _submitting || _attachments.length >= 5
-                    ? null
-                    : _pickEvidence,
-                icon: const IndustrialAssetIcon(
-                    label: 'Evidence attachment',
-                    assetPath: IndustrialIconAssets.evidenceAttachment,
-                    size: 24,
-                    borderRadius: 5,
-                    fallback: Icon(Icons.attach_file)),
-                label: Text(_attachments.isEmpty
-                    ? 'Attach screenshots or photos (optional)'
-                    : '${_attachments.length} attachment${_attachments.length == 1 ? '' : 's'} selected'),
-              ),
-              const Text(
-                  'Up to 5 images, 10 MB each. Do not include sensitive personal information.',
-                  style: TextStyle(fontSize: 12, color: Colors.black54)),
+              if (!widget.practice) ...[
+                OutlinedButton.icon(
+                  onPressed: _submitting || _attachments.length >= 5
+                      ? null
+                      : _pickEvidence,
+                  icon: const IndustrialAssetIcon(
+                      label: 'Evidence attachment',
+                      assetPath: IndustrialIconAssets.evidenceAttachment,
+                      size: 24,
+                      borderRadius: 5,
+                      fallback: Icon(Icons.attach_file)),
+                  label: Text(_attachments.isEmpty
+                      ? 'Attach screenshots or photos (optional)'
+                      : '${_attachments.length} attachment${_attachments.length == 1 ? '' : 's'} selected'),
+                ),
+                const Text(
+                    'Up to 5 images, 10 MB each. Do not include sensitive personal information.',
+                    style: TextStyle(fontSize: 12, color: Colors.black54)),
+              ],
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -348,10 +368,13 @@ class _ReportDialogState extends State<_ReportDialog> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Row(children: [
-                const Expanded(
+                Expanded(
                     child: Text(
-                        'Reports do not automatically penalize an account.',
-                        style: TextStyle(fontSize: 12, color: Colors.black54))),
+                        widget.practice
+                            ? 'Practice session'
+                            : 'Reports do not automatically penalize an account.',
+                        style: const TextStyle(
+                            fontSize: 12, color: Colors.black54))),
                 TextButton(
                     onPressed:
                         _submitting ? null : () => Navigator.pop(context),
@@ -364,7 +387,9 @@ class _ReportDialogState extends State<_ReportDialog> {
                           dimension: 16,
                           child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.send_outlined),
-                  label: const Text('Submit report'),
+                  label: Text(widget.practice
+                      ? 'Submit practice report'
+                      : 'Submit report'),
                 )
               ]),
             )
@@ -1319,8 +1344,8 @@ class _ModerationCaseQueue extends StatelessWidget {
                                           : PipeBuyerCachedImage(
                                               imageUrl: photoUrl,
                                               fit: BoxFit.cover,
-                                              fallback: const Icon(Icons
-                                                  .broken_image_outlined),
+                                              fallback: const Icon(
+                                                  Icons.broken_image_outlined),
                                             ),
                                     ),
                                     Padding(
