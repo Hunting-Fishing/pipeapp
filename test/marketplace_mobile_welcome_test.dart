@@ -123,6 +123,24 @@ void main() {
         expect(find.text('Open'), findsOneWidget);
       });
 
+      mobileTest('exposes Terms and Privacy links on Welcome and Sign Up',
+          (tester) async {
+        await _open(tester);
+        expect(find.byKey(const Key('welcome-terms-link')), findsOneWidget);
+        expect(find.byKey(const Key('welcome-privacy-link')), findsOneWidget);
+        expect(
+          find.text('Browse Services Directory first →'),
+          findsOneWidget,
+        );
+
+        await _tap(tester, 'Sign Up');
+        expect(find.text('Mobile number (optional)'), findsOneWidget);
+        expect(find.text('At least 6 characters'), findsOneWidget);
+        expect(find.byKey(const Key('signup-terms-link')), findsOneWidget);
+        expect(find.byKey(const Key('signup-privacy-link')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
       for (final size in [const Size(320, 568), const Size(844, 390)]) {
         mobileTest('200% text keeps providers reachable on $size',
             (tester) async {

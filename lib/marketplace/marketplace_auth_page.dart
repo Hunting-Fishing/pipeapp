@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,8 @@ import 'marketplace_command_client.dart';
 import 'marketplace_deep_links.dart';
 import 'marketplace_mfa.dart';
 import 'marketplace_mobile_welcome.dart';
+import 'marketplace_navigation.dart';
+import 'marketplace_public_information.dart';
 import 'regional_phone_field.dart';
 
 class MarketplaceAuthPage extends StatefulWidget {
@@ -82,6 +85,64 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
     });
   }
 
+  void _openServicesDirectory(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push(MarketplaceDeepLinks.servicesDirectoryPath);
+      return;
+    }
+    MarketplaceNavigation.openSearchServices(context);
+  }
+
+  void _openPublicPolicy(
+    BuildContext context, {
+    required String path,
+    required MarketplacePublicInformationKind kind,
+  }) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push(path);
+      return;
+    }
+    if (Firebase.apps.isNotEmpty) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MarketplacePublicInformationPage(kind: kind),
+        ),
+      );
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                kind.title,
+                style: const TextStyle(
+                  color: Color(0xFF0A2136),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                kind.subtitle,
+                style: const TextStyle(color: Color(0xFF516275)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_nativeMobile) return _accountForm(context);
@@ -98,22 +159,62 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
               canDismiss: !widget.enforced && Navigator.canPop(context),
               providers: _providerButtons(context, welcome: true),
               status: _statusMessage,
+              onBrowseServices: () => _openServicesDirectory(context),
+              onOpenTerms: () => _openPublicPolicy(
+                context,
+                path: MarketplaceDeepLinks.termsPath,
+                kind: MarketplacePublicInformationKind.terms,
+              ),
+              onOpenPrivacy: () => _openPublicPolicy(
+                context,
+                path: MarketplaceDeepLinks.privacyPath,
+                kind: MarketplacePublicInformationKind.privacy,
+              ),
             ),
     );
   }
 
   Widget _accountForm(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final media = MediaQuery.of(context);
     final largeText = media.textScaler.scale(12) >= 18;
     final compactChrome = media.size.width < 420 || largeText;
+    final canvasColor =
+        isDark ? theme.scaffoldBackgroundColor : const Color(0xFFF4F7FA);
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: canvasColor,
       appBar: AppBar(
+        backgroundColor: isDark ? null : Colors.white,
+        foregroundColor: isDark ? null : const Color(0xFF0A2136),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
+        centerTitle: _nativeMobile,
         leading: _nativeMobile ? BackButton(onPressed: _returnToWelcome) : null,
-        title: const Text('Pipe Buyer'),
+        title: Text(
+          'Pipe Buyer',
+          style: isDark
+              ? null
+              : const TextStyle(
+                  color: Color(0xFF0A2136),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                  letterSpacing: -0.3,
+                ),
+        ),
+        bottom: isDark
+            ? null
+            : const PreferredSize(
+                preferredSize: Size.fromHeight(1),
+                child: Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFFD8E6F2),
+                ),
+              ),
         actions: [
-          if (compactChrome)
+          if (compactChrome && largeText)
             const Padding(
               padding: EdgeInsets.only(right: 12),
               child: Tooltip(
@@ -122,6 +223,42 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                   child: Icon(
                     Icons.lock_outline_rounded,
                     color: PipeBuyerColors.success,
+                  ),
+                ),
+              ),
+            )
+          else if (compactChrome)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF8EF),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: const Color(0xFFBBE5C9)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        size: 13,
+                        color: Color(0xFF157347),
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'Secure',
+                        style: TextStyle(
+                          color: Color(0xFF157347),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -152,7 +289,7 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                 Expanded(
                   flex: 9,
                   child: ColoredBox(
-                    color: theme.scaffoldBackgroundColor,
+                    color: canvasColor,
                     child: _formViewport(context, compact: false),
                   ),
                 ),
@@ -345,11 +482,13 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
 
   Widget _formViewport(BuildContext context, {required bool compact}) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final largeText = MediaQuery.textScalerOf(context).scale(12) >= 18;
-    final horizontalPadding = compact ? (largeText ? 10.0 : 18.0) : 40.0;
-    final verticalPadding = compact ? (largeText ? 12.0 : 22.0) : 34.0;
-    final cardPadding = compact ? (largeText ? 14.0 : 20.0) : 30.0;
-    return Center(
+    final horizontalPadding = compact ? (largeText ? 10.0 : 16.0) : 40.0;
+    final verticalPadding = compact ? (largeText ? 10.0 : 16.0) : 34.0;
+    final cardPadding = compact ? (largeText ? 14.0 : 18.0) : 30.0;
+    return Align(
+      alignment: _nativeMobile ? Alignment.topCenter : Alignment.center,
       child: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
           horizontal: horizontalPadding,
@@ -358,6 +497,16 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Card(
+            elevation: isDark ? null : 0,
+            color: isDark ? null : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: isDark
+                    ? theme.colorScheme.outlineVariant
+                    : const Color(0xFFD8E6F2),
+              ),
+            ),
             clipBehavior: Clip.antiAlias,
             child: Padding(
               padding: EdgeInsets.all(cardPadding),
@@ -366,31 +515,54 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (compact) ...[
-                      if (_nativeMobile)
-                        Image.asset(
-                          theme.brightness == Brightness.dark
-                              ? 'assets/images/pipe_buyer_logo_on_dark.png'
-                              : 'assets/images/pipe_buyer_logo_transparent.png',
-                          height: 72,
-                          semanticLabel: 'Pipe Buyer',
-                        )
-                      else
-                        Center(child: _wordmark(darkText: true)),
-                      const SizedBox(height: 22),
+                    if (compact && !_nativeMobile) ...[
+                      Center(child: _wordmark(darkText: !isDark)),
+                      const SizedBox(height: 18),
                     ],
-                    PipeBuyerPageHeader(
-                      eyebrow:
-                          _signup ? 'Create your account' : 'Secure sign in',
-                      title: _signup ? 'Join Pipe Buyer' : 'Welcome back',
-                      subtitle: _signup
-                          ? 'Choose how you will buy, sell and represent yourself in the marketplace.'
-                          : 'Sign in to manage listings, negotiate offers, submit timed offers and access Dispatch.',
-                      icon: _signup
-                          ? Icons.person_add_alt_1_outlined
-                          : Icons.lock_open_outlined,
+                    Semantics(
+                      header: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _signup ? 'CREATE YOUR ACCOUNT' : 'SECURE SIGN IN',
+                            style: const TextStyle(
+                              color: Color(0xFFC74A00),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.7,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _signup ? 'Join Pipe Buyer' : 'Welcome back',
+                            style: TextStyle(
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0A2136),
+                              fontSize: 26,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.6,
+                              height: 1.12,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _signup
+                                ? 'Choose how you will buy, sell, and represent yourself in the marketplace.'
+                                : 'Sign in to manage listings, negotiate offers, submit timed offers, and access Dispatch.',
+                            style: TextStyle(
+                              color: isDark
+                                  ? Colors.white70
+                                  : const Color(0xFF516275),
+                              fontSize: 13.5,
+                              height: 1.38,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 18),
                     if (_signup) ...[
                       const Text(
                         'Account type',
@@ -414,7 +586,7 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                         onSelectionChanged: (value) =>
                             setState(() => _accountType = value.first),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
                       TextFormField(
                         controller: _name,
                         textCapitalization: TextCapitalization.words,
@@ -444,7 +616,7 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                       ],
                       const SizedBox(height: 12),
                       RegionalPhoneField(
-                        label: 'Mobile phone number (optional)',
+                        label: 'Mobile number (optional)',
                         initialValue: _phone.text,
                         required: false,
                         onChanged: (value) => _phone.text = value,
@@ -473,6 +645,7 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                           : const [AutofillHints.password],
                       decoration: InputDecoration(
                         labelText: 'Password',
+                        helperText: _signup ? 'At least 6 characters' : null,
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
                           tooltip:
@@ -490,7 +663,23 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                           ? 'Use at least 6 characters'
                           : null,
                     ),
-                    if (!_signup)
+                    if (!_signup) ...[
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: _busy ? null : _startAccountRecovery,
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFFC74A00),
+                            visualDensity: VisualDensity.compact,
+                            textStyle: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                          icon: const Icon(Icons.lock_reset_rounded, size: 17),
+                          label: const Text('Recover account'),
+                        ),
+                      ),
                       CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         value: _rememberMe,
@@ -508,7 +697,8 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                             : (value) =>
                                 setState(() => _rememberMe = value ?? true),
                       ),
-                    const SizedBox(height: 16),
+                    ],
+                    const SizedBox(height: 14),
                     if (_statusMessage != null) ...[
                       PipeStatusSurface(
                         tone: _statusIsError
@@ -519,10 +709,36 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                       ),
                       const SizedBox(height: 14),
                     ],
+                    if (_signup) ...[
+                      _SignupConsentNotice(
+                        onOpenTerms: _busy
+                            ? null
+                            : () => _openPublicPolicy(
+                                  context,
+                                  path: MarketplaceDeepLinks.termsPath,
+                                  kind:
+                                      MarketplacePublicInformationKind.terms,
+                                ),
+                        onOpenPrivacy: _busy
+                            ? null
+                            : () => _openPublicPolicy(
+                                  context,
+                                  path: MarketplaceDeepLinks.privacyPath,
+                                  kind:
+                                      MarketplacePublicInformationKind.privacy,
+                                ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     FilledButton.icon(
                       onPressed: _busy ? null : _submit,
                       style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFC74A00),
+                        foregroundColor: Colors.white,
                         minimumSize: const Size.fromHeight(54),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                       icon: _busy
                           ? const SizedBox.square(
@@ -545,10 +761,10 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                                 : 'Sign in securely',
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     Row(
                       children: [
-                        const Expanded(child: Divider()),
+                        const Expanded(child: Divider(color: Color(0xFFD8E6F2))),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
@@ -560,10 +776,10 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                             ),
                           ),
                         ),
-                        const Expanded(child: Divider()),
+                        const Expanded(child: Divider(color: Color(0xFFD8E6F2))),
                       ],
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     _providerButtons(context),
                     const SizedBox(height: 10),
                     TextButton(
@@ -576,26 +792,19 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
                             : 'New to Pipe Buyer? Create an account',
                       ),
                     ),
-                    if (!_signup)
-                      TextButton.icon(
-                        onPressed: _busy ? null : _startAccountRecovery,
-                        icon: const Icon(Icons.health_and_safety_outlined),
-                        label: const Text('Recover account'),
-                      ),
                     if (compact && GoRouter.maybeOf(context) != null) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: _busy
                             ? null
                             : () => GoRouter.of(context)
                                 .go(MarketplaceDeepLinks.servicesDirectoryPath),
                         icon: const Icon(Icons.menu_book_rounded),
-                        label:
-                            const Text('Search Oil & Gas Services Directory'),
+                        label: const Text('Browse Services Directory'),
                       ),
                     ],
                     const SizedBox(height: 12),
-                    const Divider(),
+                    const Divider(color: Color(0xFFD8E6F2)),
                     const SizedBox(height: 12),
                     if (largeText)
                       const Column(
@@ -697,16 +906,16 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
           onPressed: _busy ? null : _signInWithGoogle,
           style: OutlinedButton.styleFrom(
             minimumSize: Size.fromHeight(height),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             textStyle: _nativeMobile ? _providerText : null,
             backgroundColor: welcome ? Colors.white : null,
-            foregroundColor: welcome ? const Color(0xFF071938) : null,
-            side: welcome ? const BorderSide(color: Color(0xFFC6CFDE)) : null,
+            foregroundColor: welcome ? const Color(0xFF0A2136) : null,
+            side: welcome ? const BorderSide(color: Color(0xFFD8E6F2)) : null,
             shape: welcome
                 ? RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16))
+                    borderRadius: BorderRadius.circular(14))
                 : null,
-            elevation: welcome ? 2 : null,
-            shadowColor: const Color(0x55456189),
+            elevation: 0,
           ),
           icon: _nativeMobile
               ? Image.asset('assets/images/google_sign_in.png',
@@ -1258,6 +1467,75 @@ class _CompactTrustItem extends StatelessWidget {
         const SizedBox(width: 5),
         if (expanded) Expanded(child: labelText) else labelText,
       ],
+    );
+  }
+}
+
+class _SignupConsentNotice extends StatelessWidget {
+  const _SignupConsentNotice({
+    required this.onOpenTerms,
+    required this.onOpenPrivacy,
+  });
+
+  final VoidCallback? onOpenTerms;
+  final VoidCallback? onOpenPrivacy;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseStyle = TextStyle(
+      color: isDark ? Colors.white70 : const Color(0xFF516275),
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+      height: 1.35,
+    );
+    final linkStyle = TextStyle(
+      color: isDark ? const Color(0xFFFFA45E) : const Color(0xFF0A2136),
+      fontSize: 12,
+      fontWeight: FontWeight.w800,
+      decoration: TextDecoration.underline,
+    );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.04)
+            : const Color(0xFFF4F7FA),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.12)
+              : const Color(0xFFD8E6F2),
+        ),
+      ),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 3,
+        runSpacing: 2,
+        children: [
+          Text('By creating an account, you agree to our', style: baseStyle),
+          InkWell(
+            key: const Key('signup-terms-link'),
+            borderRadius: BorderRadius.circular(6),
+            onTap: onOpenTerms,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+              child: Text('Terms of Service', style: linkStyle),
+            ),
+          ),
+          Text('and', style: baseStyle),
+          InkWell(
+            key: const Key('signup-privacy-link'),
+            borderRadius: BorderRadius.circular(6),
+            onTap: onOpenPrivacy,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+              child: Text('Privacy Policy', style: linkStyle),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

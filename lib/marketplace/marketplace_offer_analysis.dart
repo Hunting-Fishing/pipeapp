@@ -257,63 +257,58 @@ class MarketplaceOfferQuantityField extends StatelessWidget {
   final String? errorText;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) {
-          final fieldWidth = constraints.maxWidth >= 360
-              ? 220.0
-              : (constraints.maxWidth - 86).clamp(130.0, 220.0).toDouble();
-          return Column(
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: fieldWidth,
-                    child: TextField(
-                      controller: controller,
-                      onChanged: onChanged,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: 'Quantity requested',
-                        hintText: 'e.g. $availableQuantity',
-                        errorText: errorText,
-                      ),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: TextField(
+                    controller: controller,
+                    onChanged: onChanged,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Quantity requested',
+                      hintText: 'e.g. $availableQuantity',
+                      errorText: errorText,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Container(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: PipeBuyerColors.canvas,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFD9E0E8)),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        unitLabel,
-                        style: const TextStyle(
-                          color: PipeBuyerColors.slate,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Available: $availableQuantity $unitLabel. Enter how many you want to purchase.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: PipeBuyerColors.muted,
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Container(
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: PipeBuyerColors.canvas,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFD9E0E8)),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    unitLabel,
+                    style: const TextStyle(
+                      color: PipeBuyerColors.slate,
+                      fontWeight: FontWeight.w900,
                     ),
+                  ),
+                ),
               ),
             ],
-          );
-        },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Available: $availableQuantity $unitLabel. Enter how many you want to purchase.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: PipeBuyerColors.muted,
+                ),
+          ),
+        ],
       );
 }
 
