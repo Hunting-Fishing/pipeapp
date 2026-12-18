@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/design/pipe_buyer_theme.dart';
+import 'marketplace_pipe_bands.dart';
 
 class MarketplaceListingSpec {
   const MarketplaceListingSpec({
@@ -336,17 +337,25 @@ class _ListingSpecTile extends StatelessWidget {
   final MarketplaceListingSpec spec;
 
   @override
-  Widget build(BuildContext context) => Container(
-        constraints: const BoxConstraints(minHeight: 52),
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-        decoration: BoxDecoration(
-          color: PipeBuyerColors.canvas,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: const Color(0xFFE4E8EE)),
+  Widget build(BuildContext context) {
+    final bandPreset =
+        spec.label == 'Pipe band' ? resolvePipeBandPreset(spec.value) : null;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: bandPreset?.badgeBackground ?? PipeBuyerColors.canvas,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(
+          color: bandPreset?.badgeBorder ?? const Color(0xFFE4E8EE),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          if (bandPreset != null)
+            PipeBandSwatch(preset: bandPreset, width: 28, height: 17)
+          else
             Container(
               width: 28,
               height: 28,
@@ -360,40 +369,41 @@ class _ListingSpecTile extends StatelessWidget {
                 color: PipeBuyerColors.orange,
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    spec.label.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: PipeBuyerColors.muted,
-                      fontSize: 9,
-                      height: 1.1,
-                      letterSpacing: .25,
-                      fontWeight: FontWeight.w800,
-                    ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  spec.label.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: PipeBuyerColors.muted,
+                    fontSize: 9,
+                    height: 1.1,
+                    letterSpacing: .25,
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    spec.value,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: PipeBuyerColors.ink,
-                      fontSize: 12.5,
-                      height: 1.15,
-                      fontWeight: FontWeight.w900,
-                    ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  spec.value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: bandPreset?.badgeForeground ?? PipeBuyerColors.ink,
+                    fontSize: 12.5,
+                    height: 1.15,
+                    fontWeight: FontWeight.w900,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -8,6 +8,8 @@ class MarketplaceBrowseFilters {
   const MarketplaceBrowseFilters({
     this.transactionType,
     this.condition,
+    this.pipeBand,
+    this.inspectedOnly = false,
     this.minimumPrice,
     this.maximumPrice,
     this.sort = MarketplaceBrowseSort.newest,
@@ -15,6 +17,8 @@ class MarketplaceBrowseFilters {
 
   final String? transactionType;
   final String? condition;
+  final String? pipeBand;
+  final bool inspectedOnly;
   final double? minimumPrice;
   final double? maximumPrice;
   final MarketplaceBrowseSort sort;
@@ -29,6 +33,8 @@ class MarketplaceBrowseFilters {
   int get activeCount => <bool>[
         transactionType != null,
         condition != null,
+        pipeBand != null,
+        inspectedOnly,
         minimumPrice != null,
         maximumPrice != null,
         sort != MarketplaceBrowseSort.newest,
@@ -54,6 +60,9 @@ class MarketplaceBrowseFilters {
     bool clearTransactionType = false,
     String? condition,
     bool clearCondition = false,
+    String? pipeBand,
+    bool clearPipeBand = false,
+    bool? inspectedOnly,
     double? minimumPrice,
     bool clearMinimumPrice = false,
     double? maximumPrice,
@@ -65,6 +74,8 @@ class MarketplaceBrowseFilters {
             ? null
             : transactionType ?? this.transactionType,
         condition: clearCondition ? null : condition ?? this.condition,
+        pipeBand: clearPipeBand ? null : pipeBand ?? this.pipeBand,
+        inspectedOnly: inspectedOnly ?? this.inspectedOnly,
         minimumPrice:
             clearMinimumPrice ? null : minimumPrice ?? this.minimumPrice,
         maximumPrice:

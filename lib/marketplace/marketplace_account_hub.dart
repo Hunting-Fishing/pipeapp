@@ -44,6 +44,7 @@ import 'marketplace_admin_dashboard.dart';
 import 'marketplace_scoped_staff_dashboard.dart';
 import 'marketplace_about_page.dart';
 import 'marketplace_exp_realty.dart';
+import 'marketplace_pipe_bands.dart';
 
 class MarketplaceAccountHub extends StatefulWidget {
   const MarketplaceAccountHub({
@@ -366,9 +367,9 @@ class MarketplaceAccountSectionBar extends StatelessWidget {
               child: Text(
                 'Account sections',
                 style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
               ),
             ),
             for (final (index, section) in sections.indexed)
@@ -417,8 +418,7 @@ class MarketplaceAccountSectionBar extends StatelessWidget {
                   label: Text(
                     'Account sections',
                     textAlign: TextAlign.center,
-                    semanticsLabel:
-                        'Account sections. Current section: '
+                    semanticsLabel: 'Account sections. Current section: '
                         '${sections[controller.index].text ?? ''}',
                   ),
                 ),
@@ -843,11 +843,10 @@ class _Overview extends StatelessWidget {
                   userScore >= 80
                       ? 'Strong marketplace standing'
                       : userScore > 50
-                      ? 'Standard marketplace standing'
-                      : 'Auction buying is restricted',
+                          ? 'Standard marketplace standing'
+                          : 'Auction buying is restricted',
                 ),
-                trailing:
-                    data['accountVerified'] == true &&
+                trailing: data['accountVerified'] == true &&
                         (data['accountVerificationReviewVersion'] as num? ??
                                 0) >=
                             1
@@ -901,7 +900,8 @@ class _Overview extends StatelessWidget {
                       icon: Icons.forum_outlined,
                       title: 'Marketplace messages',
                       mobileTitle: 'Messages',
-                      illustration: '09-software-and-administration/02-messages-chat',
+                      illustration:
+                          '09-software-and-administration/02-messages-chat',
                       onTap: () =>
                           onOpen(MarketplaceAccountHub.messagesTabIndex),
                     ),
@@ -909,7 +909,8 @@ class _Overview extends StatelessWidget {
                       icon: Icons.notifications_outlined,
                       title: 'Notifications and activity',
                       mobileTitle: 'Notifications',
-                      illustration: '24-marketplace-workflows/24-notification-centre',
+                      illustration:
+                          '24-marketplace-workflows/24-notification-centre',
                       onTap: () =>
                           onOpen(MarketplaceAccountHub.notificationsTabIndex),
                     ),
@@ -917,7 +918,8 @@ class _Overview extends StatelessWidget {
                       icon: Icons.settings_outlined,
                       title: 'Account settings',
                       mobileTitle: 'Settings',
-                      illustration: '09-software-and-administration/04-maintenance-tools',
+                      illustration:
+                          '09-software-and-administration/04-maintenance-tools',
                       onTap: () =>
                           onOpen(MarketplaceAccountHub.settingsTabIndex),
                     ),
@@ -933,7 +935,8 @@ class _Overview extends StatelessWidget {
                     _AccountShortcut(
                       icon: Icons.description_outlined,
                       title: 'Terms of Service',
-                      illustration: '08-safety-and-security/04-warning-document',
+                      illustration:
+                          '08-safety-and-security/04-warning-document',
                       onTap: () => launchUrl(
                         Uri.parse('https://www.pipebuyer.com/terms'),
                         mode: LaunchMode.externalApplication,
@@ -2237,75 +2240,212 @@ class _OwnerListingDetailsState extends State<_OwnerListingDetails> {
     final description = TextEditingController(
       text: '${data['description'] ?? ''}',
     );
+    final inspectionDetails = TextEditingController(
+      text: '${data['inspectionDetails'] ?? ''}',
+    );
+    final isPipe = isPipeOrTubularListing(
+          category: '${data['category'] ?? ''}',
+          productType: '${data['productType'] ?? ''}',
+        ) ||
+        '${data['pipeBand'] ?? ''}'.trim().isNotEmpty;
+    final rawExistingBand = '${data['pipeBand'] ?? ''}'.trim();
+    final matchesStandardPreset = kPipeBandPresets.any(
+      (p) =>
+          p.family != PipeBandFamily.custom &&
+          p.storageValue.toLowerCase() == rawExistingBand.toLowerCase(),
+    );
+    var selectedPipeBand = rawExistingBand.isEmpty
+        ? 'No band / unknown'
+        : matchesStandardPreset
+            ? kPipeBandPresets
+                .firstWhere(
+                  (p) =>
+                      p.storageValue.toLowerCase() ==
+                      rawExistingBand.toLowerCase(),
+                )
+                .storageValue
+            : 'Other owner or operator marking';
+    final customPipeBand = TextEditingController(
+      text: (!matchesStandardPreset && rawExistingBand.isNotEmpty)
+          ? rawExistingBand
+          : '',
+    );
+    final inspectionOptions = marketplaceInspectionStatusesFor(
+      category: '${data['category'] ?? ''}',
+      productType: '${data['productType'] ?? ''}',
+    );
+    final existingInspection = '${data['inspectionStatus'] ?? ''}'.trim();
+    final allInspectionOptions = <String>[
+      ...inspectionOptions,
+      if (existingInspection.isNotEmpty &&
+          !inspectionOptions.contains(existingInspection))
+        existingInspection,
+    ];
+    var selectedInspectionStatus = existingInspection.isNotEmpty
+        ? existingInspection
+        : allInspectionOptions.first;
+
     final submitted = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Edit listing details'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: title,
-                    decoration: const InputDecoration(labelText: 'Title *'),
+          builder: (dialogContext) => StatefulBuilder(
+            builder: (dialogContext, setDialogState) => AlertDialog(
+              title: const Text('Edit listing details'),
+              content: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: title,
+                        decoration: const InputDecoration(labelText: 'Title *'),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: price,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Price *',
+                          prefixText: r'$ ',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: quantity,
+                        keyboardType: TextInputType.number,
+                        decoration:
+                            const InputDecoration(labelText: 'Quantity *'),
+                      ),
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedInspectionStatus,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: isPipe
+                              ? 'Tubular inspection / MTR status'
+                              : 'Inspection status',
+                        ),
+                        items: allInspectionOptions
+                            .map(
+                              (option) => DropdownMenuItem<String>(
+                                value: option,
+                                child: Text(
+                                  option,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (next) {
+                          if (next != null) {
+                            setDialogState(
+                              () => selectedInspectionStatus = next,
+                            );
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: inspectionDetails,
+                        decoration: const InputDecoration(
+                          labelText: 'Inspection / wall-loss details',
+                          hintText: 'Inspector, report #, remaining wall %',
+                        ),
+                      ),
+                      if (isPipe) ...[
+                        const SizedBox(height: 12),
+                        PipeColorBandFormCard(
+                          selectedBand: selectedPipeBand,
+                          customBandController: customPipeBand,
+                          onBandChanged: (nextBand) => setDialogState(
+                            () => selectedPipeBand = nextBand,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: description,
+                        minLines: 3,
+                        maxLines: 6,
+                        decoration:
+                            const InputDecoration(labelText: 'Description'),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Changes are recorded in the permanent listing history.',
+                        style: TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                    ],
                   ),
-                  TextField(
-                    controller: price,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: 'Price *',
-                      prefixText: r'$ ',
-                    ),
-                  ),
-                  TextField(
-                    controller: quantity,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Quantity *'),
-                  ),
-                  TextField(
-                    controller: description,
-                    minLines: 3,
-                    maxLines: 6,
-                    decoration: const InputDecoration(labelText: 'Description'),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Changes are recorded in the permanent listing history.',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                ],
+                ),
               ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('Save changes'),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Save changes'),
-              ),
-            ],
           ),
         ) ??
         false;
-    if (!submitted || !mounted) return;
+    if (!submitted || !mounted) {
+      title.dispose();
+      price.dispose();
+      quantity.dispose();
+      description.dispose();
+      inspectionDetails.dispose();
+      customPipeBand.dispose();
+      return;
+    }
     final amount = num.tryParse(price.text.trim());
     final count = int.tryParse(quantity.text.trim());
+    final resolvedPipeBand =
+        selectedPipeBand == 'Other owner or operator marking'
+            ? customPipeBand.text.trim()
+            : selectedPipeBand;
     if (title.text.trim().isEmpty ||
         amount == null ||
         amount <= 0 ||
         count == null ||
-        count < 1) {
+        count < 1 ||
+        (isPipe &&
+            selectedPipeBand == 'Other owner or operator marking' &&
+            resolvedPipeBand.isEmpty)) {
+      title.dispose();
+      price.dispose();
+      quantity.dispose();
+      description.dispose();
+      inspectionDetails.dispose();
+      customPipeBand.dispose();
       PipeFeedback.show(
         context,
-        message: 'Enter a title, valid price, and valid quantity.',
+        message: 'Enter a title, valid price, valid quantity, and marking.',
         tone: PipeStatusTone.warning,
       );
       return;
     }
+    final patch = <String, dynamic>{
+      'title': title.text.trim(),
+      'price': amount,
+      'quantity': count,
+      'description': description.text.trim(),
+      'inspectionStatus': selectedInspectionStatus,
+      'inspectionDetails': inspectionDetails.text.trim(),
+      if (isPipe) 'pipeBand': resolvedPipeBand,
+    };
+    title.dispose();
+    price.dispose();
+    quantity.dispose();
+    description.dispose();
+    inspectionDetails.dispose();
+    customPipeBand.dispose();
     await _runListingCommand(
       key: 'edit-${data['revision'] ?? 1}',
       label: 'Saving listing…',
@@ -2313,12 +2453,7 @@ class _OwnerListingDetailsState extends State<_OwnerListingDetails> {
       data: {
         'listingId': widget.listingId,
         'expectedRevision': (data['revision'] as num?)?.toInt() ?? 1,
-        'patch': {
-          'title': title.text.trim(),
-          'price': amount,
-          'quantity': count,
-          'description': description.text.trim(),
-        },
+        'patch': patch,
       },
       success: 'Listing details updated.',
     );

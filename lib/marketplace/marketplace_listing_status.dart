@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_listing_lifecycle.dart';
+import 'marketplace_pipe_bands.dart';
 
 const Color _ownerBlue = PipeBuyerColors.industrialBlue;
 const Color _offerOrange = PipeBuyerColors.orange;
@@ -396,7 +397,7 @@ Future<void> showMarketplaceListingLegend(BuildContext context) =>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Listing signals',
+                          'Listing signals & pipe color key',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 20,
@@ -405,7 +406,7 @@ Future<void> showMarketplaceListingLegend(BuildContext context) =>
                         ),
                         SizedBox(height: 3),
                         Text(
-                          'Fast visual cues for trust, offers, pricing and urgency.',
+                          'Pipe inspection band colors plus trust, offer, pricing, and urgency cues.',
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 12,
@@ -418,6 +419,17 @@ Future<void> showMarketplaceListingLegend(BuildContext context) =>
               ),
             ),
             const SizedBox(height: 14),
+            const PipeBandLegendSection(),
+            const SizedBox(height: 18),
+            const Text(
+              'Marketplace Activity & Trust Signals',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+                color: PipeBuyerColors.ink,
+              ),
+            ),
+            const SizedBox(height: 6),
             Text(
               'Signals summarize marketplace activity. Always open the listing for the full details and current transaction state.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(

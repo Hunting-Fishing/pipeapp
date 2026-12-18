@@ -49,3 +49,34 @@ test("listing index does not accept unlimited description growth", () => {
   assert.ok(tokens.length <= 480);
   assert.ok(tokens.every((token) => token.length <= 64));
 });
+
+test("listing index tokenizes pipe color bands and tubular inspection status", () => {
+  const redTokens = buildMarketplaceSearchTokens({
+    title: "2-7/8 in Structural Tubing Lot",
+    category: "Pipe, Tubing & Materials",
+    productType: "Tubing",
+    pipeBand: "Red band / structural",
+    inspectionStatus: "Yard inspected & color-banded",
+    inspectionDetails: "EMI tally >50% wall loss No. 5 structural",
+  });
+
+  assert.ok(redTokens.includes("red"));
+  assert.ok(redTokens.includes("red ban"));
+  assert.ok(redTokens.includes("red band"));
+  assert.ok(redTokens.includes("structural"));
+  assert.ok(redTokens.includes("inspected"));
+  assert.ok(redTokens.includes("emi tally"));
+
+  const mtrWhiteTokens = buildMarketplaceSearchTokens({
+    title: "5-1/2 in L-80 Casing",
+    category: "Pipe, Tubing & Materials",
+    productType: "Casing",
+    pipeBand: "Double yellow band",
+    inspectionStatus: "Mill Test Report (MTR) available",
+  });
+
+  assert.ok(mtrWhiteTokens.includes("double yellow"));
+  assert.ok(mtrWhiteTokens.includes("yellow band"));
+  assert.ok(mtrWhiteTokens.includes("mtr"));
+  assert.ok(mtrWhiteTokens.includes("inspected"));
+});

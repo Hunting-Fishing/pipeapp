@@ -64,6 +64,7 @@ import 'marketplace_listing_media.dart';
 import 'marketplace_offer_analysis.dart';
 import 'marketplace_offer_schedule.dart';
 import 'marketplace_offer_commerce_summary.dart';
+import 'marketplace_pipe_bands.dart';
 import 'marketplace_property_details.dart';
 import 'marketplace_serial_decoder.dart';
 import 'marketplace_trucking_plan.dart';
@@ -107,6 +108,7 @@ Future<void> openMarketplaceListingDetails(
     builder: (_) => _ListingDetails(listing),
   );
 }
+
 const _otherCatalogValue = 'Other / not listed';
 
 List<String> marketplaceConditionsFor(String? category, String? productType) {
@@ -714,9 +716,15 @@ IconData marketplaceIconFor(String? value) {
 
 ({IconData icon, Color color}) _inspectionVisual(String value) {
   final label = value.toLowerCase();
-  if (label.contains('report available') &&
-      !label.contains('no report available')) {
-    return (icon: Icons.task_alt_outlined, color: Colors.green);
+  if ((label.contains('report available') &&
+          !label.contains('no report available')) ||
+      label.contains('emi') ||
+      label.contains('mill test report') ||
+      label.contains('mtr')) {
+    return (icon: Icons.verified_outlined, color: Colors.green);
+  }
+  if (label.contains('yard inspected') || label.contains('color-banded')) {
+    return (icon: Icons.task_alt_outlined, color: const Color(0xFF047857));
   }
   if (label.contains('no report') || label.contains('required')) {
     return (icon: Icons.warning_amber_outlined, color: Colors.orange);
@@ -748,35 +756,6 @@ IconData _priceBasisIcon(String value) {
     return Icons.inventory_2_outlined;
   }
   return Icons.calculate_outlined;
-}
-
-({IconData icon, Color color}) _pipeBandVisual(String value) {
-  final label = value.toLowerCase();
-  if (label.contains('multiple')) {
-    return (icon: Icons.palette_outlined, color: _orange);
-  }
-  if (label.contains('white')) {
-    return (icon: Icons.circle, color: const Color(0xFFB0BEC5));
-  }
-  if (label.contains('yellow')) {
-    return (icon: Icons.circle, color: const Color(0xFFF9A825));
-  }
-  if (label.contains('blue')) {
-    return (icon: Icons.circle, color: const Color(0xFF1976D2));
-  }
-  if (label.contains('green')) {
-    return (icon: Icons.circle, color: const Color(0xFF2E7D32));
-  }
-  if (label.contains('orange')) {
-    return (icon: Icons.circle, color: const Color(0xFFEF6C00));
-  }
-  if (label.contains('red')) {
-    return (icon: Icons.circle, color: const Color(0xFFC62828));
-  }
-  if (label.contains('other')) {
-    return (icon: Icons.edit_outlined, color: _orange);
-  }
-  return (icon: Icons.help_outline, color: const Color(0xFF66758A));
 }
 
 class CatalogIcon extends StatelessWidget {
@@ -887,6 +866,20 @@ class MarketplaceListing {
 
   List<String> get summaryFacts {
     final facts = <String>[];
+    String cleanField(String key) {
+      final raw = '${details[key] ?? ''}'.trim();
+      return raw == 'null' ? '' : raw;
+    }
+
+    final pipeSize = cleanField('pipeSize');
+    final pipeGrade = cleanField('pipeGrade');
+    final pipeConnection = cleanField('pipeConnection');
+    final pipeLengthRange = cleanField('pipeLengthRange');
+    if (pipeSize.isNotEmpty) facts.add(pipeSize);
+    if (pipeGrade.isNotEmpty) facts.add(pipeGrade);
+    if (pipeConnection.isNotEmpty) facts.add(pipeConnection);
+    if (pipeLengthRange.isNotEmpty) facts.add(pipeLengthRange);
+
     final acres = details['landAreaAcres'] as num?;
     final hectares = details['landAreaHectares'] as num?;
     final buildingArea = details['buildingAreaValue'] as num?;
@@ -3499,9 +3492,9 @@ class _BrowsePage extends StatefulWidget {
 }
 
 bool _isNativeMobile(BuildContext context) =>
-      !kIsWeb &&
-      (Theme.of(context).platform == TargetPlatform.iOS ||
-          Theme.of(context).platform == TargetPlatform.android);
+    !kIsWeb &&
+    (Theme.of(context).platform == TargetPlatform.iOS ||
+        Theme.of(context).platform == TargetPlatform.android);
 
 class _BrowsePageState extends State<_BrowsePage> {
   final List<QueryDocumentSnapshot<Map<String, dynamic>>> _documents = [];
@@ -3635,6 +3628,14 @@ class _BrowsePageState extends State<_BrowsePage> {
                 item.transactionType == _filters.transactionType) &&
             (_filters.condition == null ||
                 item.condition == _filters.condition) &&
+            matchesPipeBandFilter(
+              listingPipeBand: '${item.details['pipeBand'] ?? ''}',
+              filterPipeBand: _filters.pipeBand,
+            ) &&
+            (!_filters.inspectedOnly ||
+                isVerifiedOrCompletedPipeInspection(
+                  '${item.details['inspectionStatus'] ?? ''}',
+                )) &&
             (_filters.minimumPrice == null ||
                 (item.numericPrice != null &&
                     item.numericPrice! >= _filters.minimumPrice!)) &&
@@ -3691,8 +3692,8 @@ class _BrowsePageState extends State<_BrowsePage> {
                             icon: const Icon(Icons.close_rounded, size: 18),
                           ),
                     hintText: phone
-                        ? 'Find pipe or equipment'
-                        : 'Search pipe (2-7/8, L-80), pumps, rigs, or location…',
+                        ? 'Find pipe, band color, or equipment'
+                        : 'Search pipe (2-7/8, L-80, Yellow band), pumps, rigs, or location…',
                   ),
                 );
                 final buttonStyle = FilledButton.styleFrom(
@@ -3840,8 +3841,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                             ? [
                                 for (final action in actions.take(4))
                                   SizedBox(
-                                    width:
-                                        (width - (actionsPerRow - 1) * 8) /
+                                    width: (width - (actionsPerRow - 1) * 8) /
                                         actionsPerRow,
                                     child: action,
                                   ),
@@ -3938,6 +3938,89 @@ class _BrowsePageState extends State<_BrowsePage> {
                 ),
               ],
             ),
+            if (widget.category == 'Pipe, Tubing & Materials' ||
+                _filters.pipeBand != null ||
+                _filters.inspectedOnly) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text(
+                    'Pipe Bands:',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w900,
+                      color: PipeBuyerColors.ink,
+                    ),
+                  ),
+                  for (final bandOption in kPipeBandFilterOptions.take(6))
+                    FilterChip(
+                      key: ValueKey(
+                        'browse-pipe-band-${bandOption.family.name}',
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      selected: matchesPipeBandFilter(
+                            listingPipeBand: bandOption.storageValue,
+                            filterPipeBand: _filters.pipeBand,
+                          ) &&
+                          _filters.pipeBand != null,
+                      avatar: PipeBandSwatch(
+                        preset: bandOption,
+                        width: 18,
+                        height: 11,
+                      ),
+                      label: Text(
+                        bandOption.shortBadgeLabel,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      onSelected: (selected) => _applyFilters(
+                        selected
+                            ? _filters.copyWith(
+                                pipeBand: bandOption.storageValue,
+                              )
+                            : _filters.copyWith(clearPipeBand: true),
+                      ),
+                    ),
+                  FilterChip(
+                    key: const ValueKey('browse-pipe-inspected-chip'),
+                    visualDensity: VisualDensity.compact,
+                    selected: _filters.inspectedOnly,
+                    avatar: const Icon(
+                      Icons.verified_rounded,
+                      size: 15,
+                      color: Color(0xFF047857),
+                    ),
+                    label: const Text(
+                      'Inspected',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    onSelected: (selected) => _applyFilters(
+                      _filters.copyWith(inspectedOnly: selected),
+                    ),
+                  ),
+                  ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    avatar: const Icon(Icons.help_outline_rounded, size: 15),
+                    label: const Text(
+                      'Band Guide',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    onPressed: () => showPipeBandReferenceSheet(context),
+                  ),
+                ],
+              ),
+            ],
             if (_filters.activeCount > 0) ...[
               const SizedBox(height: 8),
               Wrap(spacing: 6, runSpacing: 6, children: [
@@ -3951,6 +4034,32 @@ class _BrowsePageState extends State<_BrowsePage> {
                       label: Text(_filters.condition!),
                       onDeleted: () => _applyFilters(
                           _filters.copyWith(clearCondition: true))),
+                if (_filters.pipeBand != null)
+                  InputChip(
+                      avatar: resolvePipeBandPreset(_filters.pipeBand) == null
+                          ? null
+                          : PipeBandSwatch(
+                              preset: resolvePipeBandPreset(_filters.pipeBand)!,
+                              width: 18,
+                              height: 11,
+                            ),
+                      label: Text(
+                        resolvePipeBandPreset(_filters.pipeBand)
+                                ?.shortBadgeLabel ??
+                            _filters.pipeBand!,
+                      ),
+                      onDeleted: () => _applyFilters(
+                          _filters.copyWith(clearPipeBand: true))),
+                if (_filters.inspectedOnly)
+                  InputChip(
+                      avatar: const Icon(
+                        Icons.verified_rounded,
+                        size: 16,
+                        color: Color(0xFF047857),
+                      ),
+                      label: const Text('Inspected / Certified'),
+                      onDeleted: () => _applyFilters(
+                          _filters.copyWith(inspectedOnly: false))),
                 if (_filters.minimumPrice != null)
                   InputChip(
                       label: Text(
@@ -4255,6 +4364,80 @@ class _BrowsePageState extends State<_BrowsePage> {
                                   ? draft.copyWith(clearCondition: true)
                                   : draft.copyWith(condition: value))),
                       const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                          initialValue: kPipeBandFilterOptions.any(
+                            (opt) => opt.storageValue == draft.pipeBand,
+                          )
+                              ? draft.pipeBand!
+                              : '__all__',
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                              labelText:
+                                  'Pipe color band (Tubing, Casing & Drill Pipe)',
+                              prefixIcon: const Icon(Icons.palette_outlined),
+                              suffixIcon: IconButton(
+                                tooltip: 'Pipe Color Band Guide',
+                                onPressed: () =>
+                                    showPipeBandReferenceSheet(context),
+                                icon: const Icon(
+                                  Icons.help_outline_rounded,
+                                  size: 19,
+                                ),
+                              )),
+                          items: [
+                            const DropdownMenuItem(
+                                value: '__all__',
+                                child: Text('All pipe color bands')),
+                            ...kPipeBandFilterOptions.map(
+                              (band) => DropdownMenuItem(
+                                value: band.storageValue,
+                                child: Row(
+                                  children: [
+                                    PipeBandSwatch(
+                                      preset: band,
+                                      width: 22,
+                                      height: 13,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        band.label,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (value) => setSheetState(() => draft =
+                              value == null || value == '__all__'
+                                  ? draft.copyWith(clearPipeBand: true)
+                                  : draft.copyWith(pipeBand: value))),
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 6),
+                        visualDensity: VisualDensity.compact,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: draft.inspectedOnly,
+                        title: const Text(
+                          'Inspected / MTR certified listings only',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'EMI, UT, third-party inspection report, MTR, or yard color-banded',
+                          style: TextStyle(fontSize: 11.5),
+                        ),
+                        onChanged: (checked) => setSheetState(
+                          () => draft =
+                              draft.copyWith(inspectedOnly: checked ?? false),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       Row(children: [
                         Expanded(
                             child: TextField(
@@ -4351,6 +4534,8 @@ class _BrowsePageState extends State<_BrowsePage> {
                                   var candidate = MarketplaceBrowseFilters(
                                       transactionType: draft.transactionType,
                                       condition: draft.condition,
+                                      pipeBand: draft.pipeBand,
+                                      inspectedOnly: draft.inspectedOnly,
                                       minimumPrice: minimum,
                                       maximumPrice: maximum,
                                       sort: draft.sort);
@@ -4442,6 +4627,15 @@ class _BrowsePageState extends State<_BrowsePage> {
     }
     if (_filters.condition != null) {
       parts.add(_filters.condition!);
+    }
+    if (_filters.pipeBand != null) {
+      parts.add(
+        resolvePipeBandPreset(_filters.pipeBand)?.shortBadgeLabel ??
+            _filters.pipeBand!,
+      );
+    }
+    if (_filters.inspectedOnly) {
+      parts.add('Inspected');
     }
     if (parts.isEmpty) return 'All live inventory alerts';
     final joined = parts.join(' • ');
@@ -4777,9 +4971,34 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
+                if (resolvePipeBandPreset(
+                            '${item.details['pipeBand'] ?? ''}') !=
+                        null ||
+                    compactPipeInspectionBadgeLabel(
+                          '${item.details['inspectionStatus'] ?? ''}',
+                        ) !=
+                        null) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        PipeBandPillBadge(
+                          rawPipeBand: '${item.details['pipeBand'] ?? ''}',
+                        ),
+                        PipeInspectedPillBadge(
+                          inspectionStatus:
+                              '${item.details['inspectionStatus'] ?? ''}',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 Text(
                   _formatListingCardTitle(item),
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
                 for (final detail in details)
@@ -4787,7 +5006,8 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(detail),
                   ),
-                Text(item.price, style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(item.price,
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
                 Wrap(
                   spacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -4804,7 +5024,8 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                     IconButton(
                       tooltip: isSaved ? 'Remove saved' : 'Save',
                       onPressed: () => onSaved(item),
-                      icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border),
+                      icon: Icon(
+                          isSaved ? Icons.bookmark : Icons.bookmark_border),
                       color: MarketplaceActionTile.orange,
                     ),
                   ],
@@ -4840,267 +5061,299 @@ class _MarketplaceSpecTableView extends StatelessWidget {
             ),
           )
         else
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFDCE5EF)),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 920),
-              child: DataTable(
-                headingRowColor: const WidgetStatePropertyAll(
-                  Color(0xFFF1F5F9),
-                ),
-                dataRowMinHeight: 54,
-                dataRowMaxHeight: 68,
-                horizontalMargin: 16,
-                columnSpacing: 20,
-                columns: const [
-                  DataColumn(
-                    label: Text(
-                      'ASSET / TITLE',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFDCE5EF)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 920),
+                child: DataTable(
+                  headingRowColor: const WidgetStatePropertyAll(
+                    Color(0xFFF1F5F9),
                   ),
-                  DataColumn(
-                    label: Text(
-                      'CATEGORY & TYPE',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                  DataColumn(
-                    label: Text(
-                      'SPECS / CONDITION / QTY',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                  DataColumn(
-                    label: Text(
-                      'LOCATION',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                  DataColumn(
-                    label: Text(
-                      'PRICE',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                  DataColumn(
-                    label: Text(
-                      'ACTIONS',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                ],
-                rows: results.map((item) {
-                  final isSaved = saved.contains(item.id);
-                  final specs = _specs(item);
-                  return DataRow(
-                    cells: [
-                      DataCell(
-                        SizedBox(
-                          width: 240,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  if (_isDemoShowcaseListing(item)) ...[
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 5,
-                                        vertical: 1.5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFFFBEB),
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(
-                                          color: const Color(0xFFF59E0B),
-                                        ),
-                                      ),
-                                      child: const Text(
-                                        'DEMO',
-                                        style: TextStyle(
-                                          color: Color(0xFFB45309),
-                                          fontSize: 8.5,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 0.4,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                  ],
-                                  Expanded(
-                                    child: Text(
-                                      _formatListingCardTitle(item),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13,
-                                        color: PipeBuyerColors.ink,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                item.sellerName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: _muted,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
+                  dataRowMinHeight: 54,
+                  dataRowMaxHeight: 68,
+                  horizontalMargin: 16,
+                  columnSpacing: 20,
+                  columns: const [
+                    DataColumn(
+                      label: Text(
+                        'ASSET / TITLE',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.5,
                         ),
-                        onTap: () => _openListing(context, item),
                       ),
-                      DataCell(
-                        SizedBox(
-                          width: 165,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.category,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12,
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'CATEGORY & TYPE',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'SPECS / CONDITION / QTY',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'LOCATION',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'PRICE',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'ACTIONS',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                  rows: results.map((item) {
+                    final isSaved = saved.contains(item.id);
+                    final specs = _specs(item);
+                    return DataRow(
+                      cells: [
+                        DataCell(
+                          SizedBox(
+                            width: 240,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    if (_isDemoShowcaseListing(item)) ...[
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 5,
+                                          vertical: 1.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFFFBEB),
+                                          borderRadius:
+                                              BorderRadius.circular(4),
+                                          border: Border.all(
+                                            color: const Color(0xFFF59E0B),
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'DEMO',
+                                          style: TextStyle(
+                                            color: Color(0xFFB45309),
+                                            fontSize: 8.5,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: 0.4,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                    ],
+                                    Expanded(
+                                      child: Text(
+                                        _formatListingCardTitle(item),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                          color: PipeBuyerColors.ink,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              if (item.productType.trim().isNotEmpty)
                                 Text(
-                                  item.productType,
+                                  item.sellerName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 11,
                                     color: _muted,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
+                              ],
+                            ),
+                          ),
+                          onTap: () => _openListing(context, item),
+                        ),
+                        DataCell(
+                          SizedBox(
+                            width: 165,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.category,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                if (item.productType.trim().isNotEmpty)
+                                  Text(
+                                    item.productType,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: _muted,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          SizedBox(
+                            width: 245,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (resolvePipeBandPreset(
+                                          '${item.details['pipeBand'] ?? ''}',
+                                        ) !=
+                                        null ||
+                                    compactPipeInspectionBadgeLabel(
+                                          '${item.details['inspectionStatus'] ?? ''}',
+                                        ) !=
+                                        null) ...[
+                                  Wrap(
+                                    spacing: 5,
+                                    runSpacing: 3,
+                                    children: [
+                                      PipeBandPillBadge(
+                                        rawPipeBand:
+                                            '${item.details['pipeBand'] ?? ''}',
+                                      ),
+                                      PipeInspectedPillBadge(
+                                        inspectionStatus:
+                                            '${item.details['inspectionStatus'] ?? ''}',
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                ],
+                                Text(
+                                  specs,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF334155),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          SizedBox(
+                            width: 130,
+                            child: Text(
+                              item.location,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            item.price,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                              color: PipeBuyerColors.ink,
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: isSaved ? 'Remove saved' : 'Save',
+                                onPressed: () => onSaved(item),
+                                icon: Icon(
+                                  isSaved
+                                      ? Icons.bookmark
+                                      : Icons.bookmark_border,
+                                  size: 19,
+                                  color: isSaved
+                                      ? _orange
+                                      : const Color(0xFF475569),
+                                ),
+                              ),
+                              OutlinedButton(
+                                onPressed: () => _openListing(context, item),
+                                style: OutlinedButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                ),
+                                child: const Text(
+                                  'View / Offer',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                      ),
-                      DataCell(
-                        SizedBox(
-                          width: 230,
-                          child: Text(
-                            specs,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF334155),
-                            ),
-                          ),
-                        ),
-                      ),
-                      DataCell(
-                        SizedBox(
-                          width: 130,
-                          child: Text(
-                            item.location,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          item.price,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13,
-                            color: PipeBuyerColors.ink,
-                          ),
-                        ),
-                      ),
-                      DataCell(
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: isSaved ? 'Remove saved' : 'Save',
-                              onPressed: () => onSaved(item),
-                              icon: Icon(
-                                isSaved
-                                    ? Icons.bookmark
-                                    : Icons.bookmark_border,
-                                size: 19,
-                                color:
-                                    isSaved ? _orange : const Color(0xFF475569),
-                              ),
-                            ),
-                            OutlinedButton(
-                              onPressed: () => _openListing(context, item),
-                              style: OutlinedButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                              ),
-                              child: const Text(
-                                'View / Offer',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  );
-                }).toList(),
+                      ],
+                    );
+                  }).toList(),
+                ),
               ),
             ),
           ),
-        ),
         if (hasMore)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -5433,6 +5686,19 @@ class _ListingCard extends StatelessWidget {
                               ),
                             ),
                           ),
+                          PipeBandPillBadge(
+                            rawPipeBand: '${listing.details['pipeBand'] ?? ''}',
+                            onDarkImage: true,
+                          ),
+                          if (isPipeOrTubularListing(
+                            category: listing.category,
+                            productType: listing.productType,
+                          ))
+                            PipeInspectedPillBadge(
+                              inspectionStatus:
+                                  '${listing.details['inspectionStatus'] ?? ''}',
+                              onDarkImage: true,
+                            ),
                           if (presentation.badges.isNotEmpty)
                             MarketplaceListingBadges(
                                 badges: presentation.badges, compact: true),
@@ -5484,6 +5750,39 @@ class _ListingCard extends StatelessWidget {
                             style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: Color(0xff9d4000))),
+                      if (resolvePipeBandPreset(
+                                '${listing.details['pipeBand'] ?? ''}',
+                              ) !=
+                              null ||
+                          (isPipeOrTubularListing(
+                                category: listing.category,
+                                productType: listing.productType,
+                              ) &&
+                              compactPipeInspectionBadgeLabel(
+                                    '${listing.details['inspectionStatus'] ?? ''}',
+                                  ) !=
+                                  null))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            children: [
+                              PipeBandPillBadge(
+                                rawPipeBand:
+                                    '${listing.details['pipeBand'] ?? ''}',
+                              ),
+                              if (isPipeOrTubularListing(
+                                category: listing.category,
+                                productType: listing.productType,
+                              ))
+                                PipeInspectedPillBadge(
+                                  inspectionStatus:
+                                      '${listing.details['inspectionStatus'] ?? ''}',
+                                ),
+                            ],
+                          ),
+                        ),
                       Text(listing.condition,
                           style: const TextStyle(fontSize: 11, color: _muted)),
                       Text(listing.location,
@@ -6073,9 +6372,9 @@ class _ListingDetailsState extends State<_ListingDetails> {
                     assetPath: _isWanted
                         ? IndustrialIconAssets.wantedEquipment
                         : MarketplaceCatalogPhotoAssets.forProductType(
-                                listing.category,
+                                listing.category, listing.productType) ??
+                            IndustrialIconAssets.forLabel(
                                 listing.productType) ??
-                            IndustrialIconAssets.forLabel(listing.productType) ??
                             IndustrialIconAssets.forLabel(listing.title) ??
                             MarketplaceCatalogPhotoAssets.forCategory(
                                 listing.category) ??
@@ -6310,6 +6609,18 @@ class _ListingDetailsState extends State<_ListingDetails> {
           spacing: 8,
           runSpacing: 6,
           children: [
+            PipeBandPillBadge(
+              rawPipeBand: '${listing.details['pipeBand'] ?? ''}',
+              showWallLossHint: true,
+            ),
+            if (isPipeOrTubularListing(
+              category: listing.category,
+              productType: listing.productType,
+            ))
+              PipeInspectedPillBadge(
+                inspectionStatus:
+                    '${listing.details['inspectionStatus'] ?? ''}',
+              ),
             if (listing.condition.trim().isNotEmpty)
               _ListingMetaPill(
                 icon: Icons.verified_outlined,
@@ -6457,6 +6768,19 @@ class _ListingDetailsState extends State<_ListingDetails> {
             ],
           ),
         ),
+        if (isPipeOrTubularListing(
+              category: listing.category,
+              productType: listing.productType,
+            ) ||
+            resolvePipeBandPreset('${listing.details['pipeBand'] ?? ''}') !=
+                null) ...[
+          const SizedBox(height: 12),
+          PipeInspectionAndBandDetailCard(
+            rawPipeBand: '${listing.details['pipeBand'] ?? ''}',
+            inspectionStatus: '${listing.details['inspectionStatus'] ?? ''}',
+            inspectionDetails: '${listing.details['inspectionDetails'] ?? ''}',
+          ),
+        ],
         if (_hasStructuredDetails) ...[
           const SizedBox(height: 12),
           _structuredDetailsPanel(),
@@ -7684,11 +8008,11 @@ class _ListingDetailsState extends State<_ListingDetails> {
                                 alignment: WrapAlignment.end,
                                 children: [
                                   SizedBox(
-                                    width: MediaQuery.sizeOf(sheetContext)
-                                                .width <
-                                            340
-                                        ? double.infinity
-                                        : 120,
+                                    width:
+                                        MediaQuery.sizeOf(sheetContext).width <
+                                                340
+                                            ? double.infinity
+                                            : 120,
                                     child: OutlinedButton(
                                       onPressed: () =>
                                           Navigator.pop(sheetContext, false),
@@ -7710,11 +8034,11 @@ class _ListingDetailsState extends State<_ListingDetails> {
                                     ),
                                   ),
                                   SizedBox(
-                                    width: MediaQuery.sizeOf(sheetContext)
-                                                .width <
-                                            340
-                                        ? double.infinity
-                                        : 190,
+                                    width:
+                                        MediaQuery.sizeOf(sheetContext).width <
+                                                340
+                                            ? double.infinity
+                                            : 190,
                                     child: FilledButton(
                                       onPressed: missingReason != null
                                           ? null
@@ -7866,7 +8190,8 @@ class _ListingDetailsState extends State<_ListingDetails> {
     );
     if (note == null) return;
     if (!_firebaseReady) {
-      _notice('Location request sent to the ${_isWanted ? 'buyer' : 'seller'}.');
+      _notice(
+          'Location request sent to the ${_isWanted ? 'buyer' : 'seller'}.');
       return;
     }
     try {
@@ -9142,21 +9467,26 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
           selectedValue == null ? 'Select condition' : null,
     );
 
+    final inspectionOptions = marketplaceInspectionStatusesFor(
+      category: _category,
+      productType: _productType,
+    );
+    final effectiveInspectionStatus =
+        inspectionOptions.contains(_inspectionStatus)
+            ? _inspectionStatus
+            : inspectionOptions.first;
     final Widget inspectionStatusDropdown = DropdownButtonFormField<String>(
-      initialValue: _inspectionStatus,
-      isExpanded: true,
-      decoration: const InputDecoration(
-        labelText: 'Inspection status',
-        prefixIcon: Icon(Icons.search_outlined, size: 20),
+      key: ValueKey(
+        'inspection-${_category ?? ''}-${_productType ?? ''}-$effectiveInspectionStatus',
       ),
-      selectedItemBuilder: (context) => const [
-        'Not inspected / unknown',
-        'Seller visual inspection only',
-        'Third-party inspected — report available',
-        'Third-party inspected — no report available',
-        'Previously inspected — date unknown',
-        'Inspection / recertification required',
-      ]
+      initialValue: effectiveInspectionStatus,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText:
+            isPipe ? 'Tubular inspection / MTR status' : 'Inspection status',
+        prefixIcon: const Icon(Icons.search_outlined, size: 20),
+      ),
+      selectedItemBuilder: (context) => inspectionOptions
           .map(
             (value) => Align(
               alignment: Alignment.centerLeft,
@@ -9168,14 +9498,7 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
             ),
           )
           .toList(),
-      items: const [
-        'Not inspected / unknown',
-        'Seller visual inspection only',
-        'Third-party inspected — report available',
-        'Third-party inspected — no report available',
-        'Previously inspected — date unknown',
-        'Inspection / recertification required',
-      ].map((value) {
+      items: inspectionOptions.map((value) {
         final visual = _inspectionVisual(value);
         return DropdownMenuItem(
           value: value,
@@ -10199,83 +10522,17 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                                 ],
                               ),
                               if (isPipe) ...[
-                                const SizedBox(height: 10),
-                                DropdownButtonFormField<String>(
-                                  initialValue: _pipeBand,
-                                  isExpanded: true,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Pipe band / field colour',
-                                    prefixIcon: Icon(
-                                      Icons.color_lens_outlined,
-                                      size: 20,
-                                    ),
-                                  ),
-                                  selectedItemBuilder: (context) => const [
-                                    'No band / unknown',
-                                    'White band',
-                                    'Yellow band',
-                                    'Blue band',
-                                    'Green band',
-                                    'Orange band',
-                                    'Red band / structural',
-                                    'Multiple bands',
-                                    'Other owner or operator marking',
-                                  ]
-                                      .map(
-                                        (value) => Align(
-                                          alignment: Alignment.centerLeft,
-                                          child: Text(value),
-                                        ),
-                                      )
-                                      .toList(),
-                                  items: const [
-                                    'No band / unknown',
-                                    'White band',
-                                    'Yellow band',
-                                    'Blue band',
-                                    'Green band',
-                                    'Orange band',
-                                    'Red band / structural',
-                                    'Multiple bands',
-                                    'Other owner or operator marking',
-                                  ].map((value) {
-                                    final visual = _pipeBandVisual(value);
-                                    return DropdownMenuItem(
-                                      value: value,
-                                      child: MarketplaceFormOption(
-                                        label: value,
-                                        icon: visual.icon,
-                                        iconColor: visual.color,
-                                      ),
-                                    );
-                                  }).toList(),
-                                  onChanged: (value) => setState(
-                                    () => _pipeBand =
-                                        value ?? 'No band / unknown',
-                                  ),
+                                const SizedBox(height: 12),
+                                PipeColorBandFormCard(
+                                  selectedBand: _pipeBand,
+                                  selectedCondition: _condition,
+                                  availableConditions: conditionOptions,
+                                  customBandController: _customPipeBand,
+                                  onBandChanged: (nextBand) =>
+                                      setState(() => _pipeBand = nextBand),
+                                  onApplySuggestedCondition: (suggested) =>
+                                      setState(() => _condition = suggested),
                                 ),
-                                if (_pipeBand ==
-                                    'Other owner or operator marking') ...[
-                                  const SizedBox(height: 10),
-                                  TextFormField(
-                                    controller: _customPipeBand,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Describe the pipe marking *',
-                                      hintText:
-                                          'Colour, band pattern, owner or operator',
-                                      prefixIcon: Icon(
-                                        Icons.edit_outlined,
-                                        size: 20,
-                                      ),
-                                    ),
-                                    validator: (value) => _pipeBand ==
-                                                'Other owner or operator marking' &&
-                                            (value == null ||
-                                                value.trim().isEmpty)
-                                        ? 'Describe the marking'
-                                        : null,
-                                  ),
-                                ],
                               ],
                             ],
                           ),

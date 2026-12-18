@@ -181,6 +181,9 @@ function buildMarketplaceSearchTokens(listing) {
     "pipeGrade",
     "pipeConnection",
     "pipeLengthRange",
+    "pipeBand",
+    "inspectionStatus",
+    "inspectionDetails",
     "propertyOffering",
     "propertyInterest",
     "zoningOrUse",
@@ -196,6 +199,16 @@ function buildMarketplaceSearchTokens(listing) {
     "description",
   ]) {
     addPhrase(listing && listing[field]);
+  }
+  const rawInspection = String((listing && listing.inspectionStatus) || "")
+      .trim()
+      .toLowerCase();
+  if (
+    rawInspection &&
+    !rawInspection.includes("not inspected") &&
+    !rawInspection.includes("required")
+  ) {
+    addPhrase("inspected");
   }
   return [...tokens].sort();
 }

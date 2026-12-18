@@ -22,6 +22,7 @@ import 'marketplace_listing_media.dart';
 import 'marketplace_listing_status.dart';
 import 'marketplace_listing_specs.dart';
 import 'marketplace_money.dart';
+import 'marketplace_pipe_bands.dart';
 import 'marketplace_timed_buying_presentation.dart';
 import 'marketplace_timed_buying_engagement.dart';
 import 'marketplace_timed_buying_trust.dart';
@@ -715,6 +716,29 @@ class _AuctionCard extends StatelessWidget {
                   ),
                   Positioned(
                     left: 10,
+                    top: 10,
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        PipeBandPillBadge(
+                          rawPipeBand: '${data['pipeBand'] ?? ''}',
+                          onDarkImage: true,
+                        ),
+                        if (isPipeOrTubularListing(
+                          category: '${data['category'] ?? ''}',
+                          productType: '${data['productType'] ?? ''}',
+                        ))
+                          PipeInspectedPillBadge(
+                            inspectionStatus:
+                                '${data['inspectionStatus'] ?? ''}',
+                            onDarkImage: true,
+                          ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 10,
                     bottom: 10,
                     right: 10,
                     child: MarketplaceListingBadges(
@@ -1047,6 +1071,24 @@ class _AuctionDetailsState extends State<_AuctionDetails> {
                                     buyNow: buyNow,
                                   ),
                                   const SizedBox(height: 14),
+                                  if (isPipeOrTubularListing(
+                                        category: '${data['category'] ?? ''}',
+                                        productType:
+                                            '${data['productType'] ?? ''}',
+                                      ) ||
+                                      resolvePipeBandPreset(
+                                            '${data['pipeBand'] ?? ''}',
+                                          ) !=
+                                          null) ...[
+                                    PipeInspectionAndBandDetailCard(
+                                      rawPipeBand: '${data['pipeBand'] ?? ''}',
+                                      inspectionStatus:
+                                          '${data['inspectionStatus'] ?? ''}',
+                                      inspectionDetails:
+                                          '${data['inspectionDetails'] ?? ''}',
+                                    ),
+                                    const SizedBox(height: 14),
+                                  ],
                                   _AuctionListingDetails(data: data),
                                 ],
                               );
