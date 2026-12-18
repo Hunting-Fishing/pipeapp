@@ -517,7 +517,9 @@ String? compactPipeInspectionBadgeLabel(String? inspectionStatus) {
   if (lower.contains('mtr') || lower.contains('mill test')) {
     return 'MTR CERTIFIED';
   }
-  if (lower.contains('report available')) return 'INSPECTED • CERT';
+  if (lower.contains('report available') && !lower.contains('no report')) {
+    return 'INSPECTED • CERT';
+  }
   if (lower.contains('color-banded') || lower.contains('yard inspected')) {
     return 'YARD INSPECTED';
   }

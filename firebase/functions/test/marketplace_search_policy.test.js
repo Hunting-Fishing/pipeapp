@@ -79,4 +79,29 @@ test("listing index tokenizes pipe color bands and tubular inspection status", (
   assert.ok(mtrWhiteTokens.includes("yellow band"));
   assert.ok(mtrWhiteTokens.includes("mtr"));
   assert.ok(mtrWhiteTokens.includes("inspected"));
+
+  const fullPipeWithLongNotes = buildMarketplaceSearchTokens({
+    title: "5-1/2 L80 BTC OCTG Casing — 420 Joints",
+    category: "Pipe, Tubing & Materials",
+    productType: "Casing",
+    pipeSize: "5-1/2 in",
+    pipeSchedule: "Casing — 20.00 lb/ft (5-1/2 in)",
+    pipeGrade: "L-80 (API 5CT Sour Service)",
+    pipeConnection: "Buttress Thread (BTC)",
+    pipeLengthRange: "Range 3 (38–45 ft / ~12.5 m)",
+    pipeBand: "Yellow band",
+    condition: "Used — Premium class",
+    inspectionStatus: "Third-party inspected — report available",
+    inspectionDetails:
+        "Electromagnetic inspection completed September 2026 by independent inspector",
+    publicLocationName: "Midland, Texas",
+    nearestTown: "Midland",
+    region: "Texas",
+    country: "USA",
+  });
+
+  assert.ok(fullPipeWithLongNotes.includes("midland"));
+  assert.ok(fullPipeWithLongNotes.includes("texas"));
+  assert.ok(fullPipeWithLongNotes.includes("usa"));
+  assert.ok(fullPipeWithLongNotes.includes("yellow band"));
 });

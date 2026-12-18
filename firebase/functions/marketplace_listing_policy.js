@@ -182,12 +182,9 @@ function buildMarketplaceSearchTokens(listing) {
     "pipeConnection",
     "pipeLengthRange",
     "pipeBand",
-    "inspectionStatus",
-    "inspectionDetails",
     "propertyOffering",
     "propertyInterest",
     "zoningOrUse",
-    "leaseDetails",
     "propertyFeatures",
     "brokerageName",
     "mlsNumber",
@@ -196,7 +193,7 @@ function buildMarketplaceSearchTokens(listing) {
     "nearestTown",
     "region",
     "country",
-    "description",
+    "inspectionStatus",
   ]) {
     addPhrase(listing && listing[field]);
   }
@@ -209,6 +206,13 @@ function buildMarketplaceSearchTokens(listing) {
     !rawInspection.includes("required")
   ) {
     addPhrase("inspected");
+  }
+  for (const longField of [
+    "leaseDetails",
+    "inspectionDetails",
+    "description",
+  ]) {
+    addPhrase(listing && listing[longField]);
   }
   return [...tokens].sort();
 }

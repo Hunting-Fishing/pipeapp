@@ -96,6 +96,18 @@ void main() {
       'MTR CERTIFIED',
     );
     expect(
+      compactPipeInspectionBadgeLabel(
+        'Third-party inspected — report available',
+      ),
+      'INSPECTED • CERT',
+    );
+    expect(
+      compactPipeInspectionBadgeLabel(
+        'Third-party inspected — no report available',
+      ),
+      'INSPECTED',
+    );
+    expect(
       isVerifiedOrCompletedPipeInspection('Not inspected / unknown'),
       isFalse,
     );
