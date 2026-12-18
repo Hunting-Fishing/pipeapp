@@ -29,14 +29,18 @@ void main() {
     const filters = MarketplaceBrowseFilters(
       transactionType: 'For Sale',
       condition: 'Good',
+      pipeBand: 'Yellow band',
+      inspectedOnly: true,
       minimumPrice: 100,
       sort: MarketplaceBrowseSort.priceHighToLow,
     );
 
-    expect(filters.activeCount, 4);
+    expect(filters.activeCount, 6);
     final cleared = filters.copyWith(
       clearTransactionType: true,
       clearCondition: true,
+      clearPipeBand: true,
+      inspectedOnly: false,
       clearMinimumPrice: true,
       sort: MarketplaceBrowseSort.newest,
     );

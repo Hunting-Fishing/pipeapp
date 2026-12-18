@@ -181,10 +181,10 @@ function buildMarketplaceSearchTokens(listing) {
     "pipeGrade",
     "pipeConnection",
     "pipeLengthRange",
+    "pipeBand",
     "propertyOffering",
     "propertyInterest",
     "zoningOrUse",
-    "leaseDetails",
     "propertyFeatures",
     "brokerageName",
     "mlsNumber",
@@ -193,9 +193,26 @@ function buildMarketplaceSearchTokens(listing) {
     "nearestTown",
     "region",
     "country",
-    "description",
+    "inspectionStatus",
   ]) {
     addPhrase(listing && listing[field]);
+  }
+  const rawInspection = String((listing && listing.inspectionStatus) || "")
+      .trim()
+      .toLowerCase();
+  if (
+    rawInspection &&
+    !rawInspection.includes("not inspected") &&
+    !rawInspection.includes("required")
+  ) {
+    addPhrase("inspected");
+  }
+  for (const longField of [
+    "leaseDetails",
+    "inspectionDetails",
+    "description",
+  ]) {
+    addPhrase(listing && listing[longField]);
   }
   return [...tokens].sort();
 }

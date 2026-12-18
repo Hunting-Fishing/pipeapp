@@ -209,6 +209,7 @@ const LISTING_EDITABLE_FIELDS = new Set([
   "description",
   "inspectionStatus",
   "inspectionDetails",
+  "pipeBand",
 ]);
 
 function validateListingDetailsUpdate({listing, actorUid, data}) {
@@ -265,7 +266,7 @@ function validateListingDetailsUpdate({listing, actorUid, data}) {
         throw new CommandPolicyError("invalid-argument", `${key} is too long.`);
       }
       changes[key] = text;
-    } else if (key === "inspectionStatus") {
+    } else if (key === "inspectionStatus" || key === "pipeBand") {
       changes[key] = String(value || "").trim().slice(0, 240);
     } else if (key === "price") {
       changes[key] = requireMoney(value, "Price");

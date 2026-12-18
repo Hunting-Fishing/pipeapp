@@ -153,13 +153,13 @@ class MarketplaceMobileHome extends StatelessWidget {
               ],
               tileGrid(context, [
                 MobileHomeTile(
-                  label: 'Directory',
+                  label: 'Services Directory',
                   leading: const Icon(Icons.groups_outlined, color: _orange),
                   onTap: () =>
                       MarketplaceNavigation.openSearchServices(context),
                 ),
                 MobileHomeTile(
-                  label: 'Shop Store',
+                  label: 'Shop Tools & Gear',
                   leading:
                       const Icon(Icons.shopping_bag_outlined, color: _orange),
                   onTap: () => MarketplaceNavigation.openShopStore(context),

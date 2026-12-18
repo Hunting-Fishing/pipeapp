@@ -294,13 +294,21 @@ test("listing edits are owner-only, revision-safe, and field-bounded", () => {
     actorUid: "seller",
     data: {
       expectedRevision: 4,
-      patch: {title: "Updated pipe", price: 75, quantity: 50},
+      patch: {
+        title: "Updated pipe",
+        price: 75,
+        quantity: 50,
+        pipeBand: "Blue band",
+        inspectionStatus: "EMI / UT / Drift inspected — report available",
+      },
     },
   });
   assert.deepEqual(update.changes, {
     title: "Updated pipe",
     price: 75,
     quantity: 50,
+    pipeBand: "Blue band",
+    inspectionStatus: "EMI / UT / Drift inspected — report available",
   });
   assert.equal(update.nextRevision, 5);
   assert.throws(

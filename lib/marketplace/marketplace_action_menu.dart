@@ -20,17 +20,29 @@ class MarketplaceMenuAction {
   final Widget? trailing;
 }
 
+class MarketplaceMenuSection {
+  const MarketplaceMenuSection({
+    required this.title,
+    required this.actions,
+  });
+
+  final String title;
+  final List<MarketplaceMenuAction> actions;
+}
+
 class MarketplaceActionMenu extends StatefulWidget {
   const MarketplaceActionMenu({
     super.key,
-    required this.primaryActions,
-    required this.gridActions,
-    required this.moreActions,
-    required this.footer,
+    this.primaryActions = const [],
+    this.gridActions = const [],
+    this.sections = const [],
+    this.moreActions = const [],
+    this.footer = const [],
   });
 
   final List<MarketplaceMenuAction> primaryActions;
   final List<MarketplaceMenuAction> gridActions;
+  final List<MarketplaceMenuSection> sections;
   final List<Widget> moreActions;
   final List<Widget> footer;
 
@@ -40,6 +52,10 @@ class MarketplaceActionMenu extends StatefulWidget {
 
 class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
   static const _speech = MethodChannel('pipebuyer/menu_speech');
+  static const _iosCanvas = Color(0xFFF4F7FA);
+  static const _iosBorder = Color(0xFFD8E6F2);
+  static const _iosNavy = Color(0xFF0A2136);
+  static const _iosOrange = Color(0xFFC74A00);
 
   bool get _supportsSpeech =>
       !kIsWeb &&
@@ -47,7 +63,11 @@ class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
           defaultTargetPlatform == TargetPlatform.android);
 
   Future<void> _readMenu() async {
-    final actions = [...widget.primaryActions, ...widget.gridActions];
+    final actions = [
+      ...widget.primaryActions,
+      ...widget.gridActions,
+      for (final section in widget.sections) ...section.actions,
+    ];
     try {
       await _speech.invokeMethod<void>(
         'speak',
@@ -71,106 +91,343 @@ class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
   }
 
   @override
-  Widget build(BuildContext context) => Drawer(
-    width: MediaQuery.sizeOf(context).width.clamp(0.0, 440.0).toDouble(),
-    backgroundColor: Colors.white,
-    child: SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Image.asset(
-                    'assets/images/pipe_buyer_logo_transparent.png',
-                    height: 40,
-                    alignment: Alignment.centerLeft,
-                    semanticLabel: 'Pipe Buyer',
-                  ),
-                ),
-                if (_supportsSpeech)
-                  TextButton.icon(
-                    onPressed: _readMenu,
-                    icon: const Icon(
-                      Icons.volume_up,
-                      color: MarketplaceActionTile.orange,
+  Widget build(BuildContext context) {
+    final grouped = widget.sections.isNotEmpty;
+    if (grouped) {
+      return _buildGroupedMenu(context);
+    }
+    return Drawer(
+      width: MediaQuery.sizeOf(context).width.clamp(0.0, 440.0).toDouble(),
+      backgroundColor: Colors.white,
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Image.asset(
+                      'assets/images/pipe_buyer_logo_transparent.png',
+                      height: 40,
+                      alignment: Alignment.centerLeft,
+                      semanticLabel: 'Pipe Buyer',
                     ),
-                    label: const Text('Read menu'),
                   ),
-                IconButton(
-                  tooltip: 'Close menu',
-                  onPressed: () => Scaffold.of(context).closeDrawer(),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
+                  if (_supportsSpeech)
+                    TextButton.icon(
+                      onPressed: _readMenu,
+                      icon: const Icon(
+                        Icons.volume_up,
+                        color: MarketplaceActionTile.orange,
+                      ),
+                      label: const Text('Read menu'),
+                    ),
+                  IconButton(
+                    tooltip: 'Close menu',
+                    onPressed: () => Scaffold.of(context).closeDrawer(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: ListView(
-              children: [
-                Image.asset(
-                  'assets/images/marketplace_home_hero_mobile.webp',
-                  height: 84,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  excludeFromSemantics: true,
-                ),
-                ColoredBox(
-                  color: MarketplaceActionTile.navy,
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final action in widget.primaryActions)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: MarketplaceActionTile(action: action),
-                          ),
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final minimumWidth =
-                                95 *
-                                MediaQuery.textScalerOf(context).scale(14) /
-                                14;
-                            final columns =
-                                (constraints.maxWidth / minimumWidth)
-                                    .floor()
-                                    .clamp(1, 3);
-                            final tileWidth =
-                                (constraints.maxWidth - 8 * (columns - 1)) /
-                                columns;
-                            return Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (final action in widget.gridActions)
-                                  SizedBox(
-                                    width: tileWidth,
-                                    child: MarketplaceActionTile(
-                                      action: action,
-                                      primary: false,
+            Expanded(
+              child: ListView(
+                children: [
+                  Image.asset(
+                    'assets/images/marketplace_home_hero_mobile.webp',
+                    height: 84,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                  ),
+                  ColoredBox(
+                    color: MarketplaceActionTile.navy,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final action in widget.primaryActions)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: MarketplaceActionTile(action: action),
+                            ),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final minimumWidth =
+                                  95 *
+                                  MediaQuery.textScalerOf(context).scale(14) /
+                                  14;
+                              final columns =
+                                  (constraints.maxWidth / minimumWidth)
+                                      .floor()
+                                      .clamp(1, 3);
+                              final tileWidth =
+                                  (constraints.maxWidth - 8 * (columns - 1)) /
+                                  columns;
+                              return Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final action in widget.gridActions)
+                                    SizedBox(
+                                      width: tileWidth,
+                                      child: MarketplaceActionTile(
+                                        action: action,
+                                        primary: false,
+                                      ),
                                     ),
-                                  ),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
+                                ],
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+                  ...widget.moreActions,
+                  const Divider(),
+                  ...widget.footer,
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGroupedMenu(BuildContext context) {
+    final visibleSections = widget.sections
+        .where((section) => section.actions.isNotEmpty)
+        .toList(growable: false);
+
+    return Drawer(
+      width: MediaQuery.sizeOf(context).width.clamp(0.0, 420.0).toDouble(),
+      backgroundColor: _iosCanvas,
+      surfaceTintColor: Colors.transparent,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(
+                  bottom: BorderSide(color: _iosBorder),
                 ),
-                ...widget.moreActions,
-                const Divider(),
-                ...widget.footer,
-              ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: const Text(
+                          'More',
+                          style: TextStyle(
+                            color: _iosNavy,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_supportsSpeech)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: TextButton.icon(
+                          onPressed: _readMenu,
+                          style: TextButton.styleFrom(
+                            backgroundColor: const Color(0xFFFFF4EC),
+                            foregroundColor: _iosNavy,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 8,
+                            ),
+                            minimumSize: const Size(48, 40),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999),
+                              side: const BorderSide(color: Color(0xFFF5D0B5)),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.volume_up_rounded,
+                            size: 17,
+                            color: _iosOrange,
+                          ),
+                          label: const Text('Read menu'),
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: 'Close menu',
+                      onPressed: () => Scaffold.of(context).closeDrawer(),
+                      icon: const Icon(Icons.close_rounded, color: _iosNavy),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+                children: [
+                  for (final section in visibleSections) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 2, 6, 7),
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          section.title.toUpperCase(),
+                          style: const TextStyle(
+                            color: Color(0xFF5A6B7C),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                      ),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: _iosBorder),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var i = 0;
+                                i < section.actions.length;
+                                i++) ...[
+                              if (i > 0)
+                                const Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  indent: 56,
+                                  color: Color(0xFFE8EFF6),
+                                ),
+                              _MarketplaceGroupedMenuRow(
+                                action: section.actions[i],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  if (widget.moreActions.isNotEmpty) ...[
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: _iosBorder),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Column(children: widget.moreActions),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  if (widget.footer.isNotEmpty) ...[
+                    const Divider(color: _iosBorder, height: 18),
+                    ...widget.footer,
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MarketplaceGroupedMenuRow extends StatelessWidget {
+  const _MarketplaceGroupedMenuRow({required this.action});
+
+  final MarketplaceMenuAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    const navy = Color(0xFF0A2136);
+    const orange = Color(0xFFC74A00);
+    const ink = Color(0xFF102033);
+
+    return Semantics(
+      button: true,
+      selected: action.selected,
+      child: Material(
+        color: action.selected ? const Color(0xFFFFF5EE) : Colors.white,
+        child: InkWell(
+          onTap: action.onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              child: Row(
+                children: [
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: action.selected
+                            ? const Color(0xFFFFE5D3)
+                            : const Color(0xFFF4F7FA),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        action.icon,
+                        size: 19,
+                        color: action.selected ? orange : navy,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      action.label,
+                      style: TextStyle(
+                        color: action.selected ? navy : ink,
+                        fontSize: 15,
+                        fontWeight:
+                            action.selected ? FontWeight.w800 : FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (action.trailing != null) ...[
+                    const SizedBox(width: 6),
+                    action.trailing!,
+                  ],
+                  const SizedBox(width: 4),
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color:
+                          action.selected ? orange : const Color(0xFF94A3B8),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Picture-led navigation shared by the mobile action menu and Account.
