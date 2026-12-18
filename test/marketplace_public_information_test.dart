@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pipe_app/core/config/public_release_config.dart';
 import 'package:pipe_app/marketplace/marketplace_public_information.dart';
@@ -47,12 +48,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('public deletion page explains the controlled lifecycle',
+  testWidgets('public deletion page opens the request email without sign-in',
       (tester) async {
     tester.view.physicalSize = const Size(900, 1500);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final launchRequests = <MethodCall>[];
+    messenger.setMockMethodCallHandler(launcher, (call) async {
+      launchRequests.add(call);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
 
     await tester.pumpWidget(
       const MaterialApp(
@@ -75,6 +86,24 @@ void main() {
     expect(find.textContaining('monitored deletion address'), findsNothing);
     expect(find.textContaining('account phone number'), findsOneWidget);
     expect(find.textContaining('active listings'), findsOneWidget);
+    final request = find.widgetWithText(
+      OutlinedButton,
+      'Request account deletion: support@pipebuyer.com',
+    );
+    await tester.ensureVisible(request);
+    await tester.tap(request);
+    await tester.pump();
+
+    final launchRequest = launchRequests.single;
+    expect(launchRequest.method, 'launch');
+    final email = Uri.parse(launchRequest.arguments['url'] as String);
+    expect(email.scheme, 'mailto');
+    expect(email.path, 'support@pipebuyer.com');
+    expect(
+      email.queryParameters['subject'],
+      'Pipe Buyer account deletion request',
+    );
+    expect(launchRequest.arguments['useWebView'], isFalse);
     expect(tester.takeException(), isNull);
   });
 }

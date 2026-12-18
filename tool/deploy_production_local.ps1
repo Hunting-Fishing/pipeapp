@@ -297,8 +297,9 @@ Invoke-Checked 'Rendering support route' {
 Invoke-Checked 'Rendering account-deletion route' {
   & (Join-Path $PSScriptRoot 'web_visual_smoke.ps1') `
     -Url 'https://www.pipebuyer.com/account-deletion' `
-    -ExpectedTextPattern 'Delete your account' `
-    -ScreenshotPath 'build/acceptance/account-deletion-mobile-390x844.png'
+    -ViewportHeight 1500 `
+    -ExpectedTextPattern 'Request deletion without the app.*Request account deletion:' `
+    -ScreenshotPath 'build/acceptance/account-deletion-mobile-390x1500.png'
 }
 
 Write-Host ''

@@ -141,8 +141,9 @@ Write-Step 'Rendering support and account-deletion routes'
   -ScreenshotPath 'build/acceptance/support-mobile-390x844.png'
 & (Join-Path $PSScriptRoot 'web_visual_smoke.ps1') `
   -Url 'https://www.pipebuyer.com/account-deletion' `
-  -ExpectedTextPattern 'Delete your account' `
-  -ScreenshotPath 'build/acceptance/account-deletion-mobile-390x844.png'
+  -ViewportHeight 1500 `
+  -ExpectedTextPattern 'Request deletion without the app.*Request account deletion:' `
+  -ScreenshotPath 'build/acceptance/account-deletion-mobile-390x1500.png'
 
 Write-Host ''
 Write-Host '======================================================' -ForegroundColor Green

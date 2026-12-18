@@ -108,15 +108,16 @@ void main() {
       contains('Public release page \$publicUrl does not identify Pipe Buyer.'),
     );
     expect(workflow, contains("-ExpectedTextPattern 'Help and support'"));
-    expect(workflow, contains("-ExpectedTextPattern 'Delete your account'"));
+    const deletionPattern =
+        "-ExpectedTextPattern 'Request deletion without the app.*Request account deletion:'";
+    expect(workflow, contains(deletionPattern));
     expect(workflow, contains('support-mobile-390x844.png'));
-    expect(workflow, contains('account-deletion-mobile-390x844.png'));
+    expect(workflow, contains('account-deletion-mobile-390x1500.png'));
     for (final localScript in <String>[localDeploy, liveVerifier]) {
       expect(localScript, contains("-ExpectedTextPattern 'Help and support'"));
-      expect(
-          localScript, contains("-ExpectedTextPattern 'Delete your account'"));
+      expect(localScript, contains(deletionPattern));
       expect(localScript, contains('support-mobile-390x844.png'));
-      expect(localScript, contains('account-deletion-mobile-390x844.png'));
+      expect(localScript, contains('account-deletion-mobile-390x1500.png'));
     }
     expect(liveVerifier, contains("\$branch = 'main'"));
   });
