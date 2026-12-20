@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
+import '../core/design/pipe_buyer_brand_title.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_navigation.dart';
 import 'marketplace_action_menu.dart';
@@ -697,7 +698,10 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
     return Scaffold(
       backgroundColor: _kStoreCanvas,
       appBar: AppBar(
-        title: const Text('Shop Tools'),
+        title: PipeBuyerBrandTitle(
+          title: 'Shop Tools',
+          onHome: () => MarketplaceNavigation.goHome(context),
+        ),
         titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(color: MarketplaceActionTile.navy,fontWeight: FontWeight.w800),
         iconTheme: const IconThemeData(color: MarketplaceActionTile.navy),
         actionsIconTheme: const IconThemeData(color: MarketplaceActionTile.navy),

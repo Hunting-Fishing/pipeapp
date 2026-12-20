@@ -534,7 +534,26 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await tester.pumpAndSettle();
-    expect(find.text('OILFIELD DIRECTORY'), findsOneWidget);
+    expect(find.byTooltip('Pipe Buyer home').hitTestable(), findsOneWidget);
+    for (final label in ['Home', 'Market', 'Dispatch', 'Directory', 'More']) {
+      expect(find.text(label).hitTestable(), findsWidgets);
+    }
+    for (final label in [
+      'Services',
+      'Region',
+      'Town or city',
+      'Sort',
+      'More filters',
+      'List a service',
+    ]) {
+      expect(find.text(label).hitTestable(), findsOneWidget);
+    }
+    await tester.tap(find.text('More').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('More destinations'), findsOneWidget);
+    expect(find.text('Sell / RFQ').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Grid'));
@@ -544,7 +563,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Verify staged Country -> Province/State + Submit footer on mobile (390x844) has zero overflow
-    await tester.tap(find.text('WORLD REGION & COUNTRY'));
+    await tester.tap(find.text('Region'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Canada').first);
     await tester.pumpAndSettle();
