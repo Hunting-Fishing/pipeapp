@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pipe_app/core/design/pipe_buyer_theme.dart';
+import 'package:pipe_app/marketplace/marketplace_action_menu.dart';
 import 'package:pipe_app/marketplace/marketplace_dispatch_navigation.dart';
 import 'package:pipe_app/marketplace/marketplace_grouped_navigation.dart';
 import 'package:pipe_app/marketplace/marketplace_home_welcome.dart';
@@ -439,8 +442,15 @@ void main() {
       tester.binding.setSurfaceSize(null);
     });
 
+    await tester.runAsync(() async {
+      final font = FontLoader(PipeBuyerTypography.uiFontFamily);
+      font.addFont(rootBundle.load('assets/fonts/PlusJakartaSans-Regular.ttf'));
+      await font.load();
+    });
+
     await tester.pumpWidget(
       MaterialApp(
+        theme: PipeBuyerTheme.light(),
         home: PipeBuyerYellowPagesDirectoryPage(
           client: _FakeYellowPagesClient(),
         ),
@@ -562,6 +572,27 @@ void main() {
     expect(find.textContaining('Claim'), findsNothing);
     expect(tester.takeException(), isNull);
 
+    final servicesTile = find.widgetWithText(MarketplaceActionTile, 'Services');
+    final cityTile = find.widgetWithText(MarketplaceActionTile, 'Town or city');
+    expect(tester.getTopLeft(servicesTile).dy, tester.getTopLeft(cityTile).dy);
+    expect(tester.getSize(servicesTile).height, inInclusiveRange(48, 64));
+    final firstCard = find.byKey(const ValueKey('directory-provider-comp-0'));
+    final secondCard = find.byKey(const ValueKey('directory-provider-comp-1'));
+    expect(tester.getSize(firstCard).height, lessThan(165));
+    expect(tester.getBottomRight(secondCard).dy, lessThan(844));
+    final call = find.descendant(
+      of: firstCard,
+      matching: find.widgetWithText(FilledButton, 'Call'),
+    );
+    expect(tester.getSize(call).height, greaterThanOrEqualTo(48));
+    expect(
+      tester.getSize(find.descendant(
+        of: firstCard,
+        matching: find.byTooltip('Request Service / RFQ'),
+      )).height,
+      greaterThanOrEqualTo(48),
+    );
+
     // Verify staged Country -> Province/State + Submit footer on mobile (390x844) has zero overflow
     await tester.tap(find.text('Region'));
     await tester.pumpAndSettle();
@@ -571,6 +602,43 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('Directory cards reflow on a small phone with larger text',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.5),
+          ),
+          child: child!,
+        ),
+        home: PipeBuyerYellowPagesDirectoryPage(
+          client: _FakeYellowPagesClient(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final servicesTile = find.widgetWithText(MarketplaceActionTile, 'Services');
+    final cityTile = find.widgetWithText(MarketplaceActionTile, 'Town or city');
+    expect(tester.getTopLeft(servicesTile).dy, lessThan(tester.getTopLeft(cityTile).dy));
+    final lastTile = find.widgetWithText(MarketplaceActionTile, 'List a service');
+    await tester.ensureVisible(lastTile);
+    await tester.pumpAndSettle();
+    expect(lastTile.hitTestable(), findsOneWidget);
+    final firstCard = find.byKey(const ValueKey('directory-provider-comp-0'));
+    expect(firstCard.hitTestable(), findsOneWidget);
+    expect(tester.getRect(firstCard).left, greaterThanOrEqualTo(0));
+    expect(tester.getRect(firstCard).right, lessThanOrEqualTo(320));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

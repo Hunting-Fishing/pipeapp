@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -990,15 +991,17 @@ class _UnifiedDirectoryFilterPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selectedCat = PipeBuyerYellowPagesTaxonomy.byCode(categoryCode);
+    final compact = MediaQuery.sizeOf(context).width < 680;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(10, 8, 10, 8)
+          : const EdgeInsets.fromLTRB(14, 10, 14, 12),
       decoration: const BoxDecoration(color: Color(0xFF0E1B2E)),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
-          final compact = MediaQuery.sizeOf(context).width < 680;
           final showPromoLink = width >= 760;
 
           // Responsive wrapping column count for the unified filter dropdowns:
@@ -1243,21 +1246,22 @@ class _CompactDirectoryActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, bounds) {
-          const gap = 8.0;
-          final largeType = MediaQuery.textScalerOf(context).scale(14) > 19;
-          final width = bounds.maxWidth >= 292 && !largeType
-              ? (bounds.maxWidth - gap) / 2
-              : bounds.maxWidth;
-          return Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              for (final action in actions)
-                SizedBox(
-                  width: width,
-                  child: MarketplaceActionTile(action: action, compact: true),
-                ),
-            ],
+          final largeType = MediaQuery.textScalerOf(context).scale(13) > 17;
+          final columns = bounds.maxWidth >= 318 && !largeType ? 3 : 2;
+          return AlignedGridView.count(
+            crossAxisCount: columns,
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 6,
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            primary: false,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: actions.length,
+            itemBuilder: (context, index) => MarketplaceActionTile(
+              action: actions[index],
+              primary: false,
+              compact: true,
+            ),
           );
         },
       );
@@ -1772,7 +1776,77 @@ class _GridCompanyCard extends StatelessWidget {
             ? PipeBuyerColors.industrialBlue
             : const Color(0xFFD8E1EB);
 
+    final location = [
+      if (locShort.isNotEmpty) locShort,
+      if (basins.isNotEmpty) basins.first,
+    ].join(' • ');
+    final locationLine = Row(
+      children: [
+        const Icon(
+          Icons.location_on_outlined,
+          size: 13,
+          color: Color(0xFF64748B),
+        ),
+        const SizedBox(width: 3),
+        Expanded(
+          child: Text(
+            location,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              color: Color(0xFF64748B),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+    final heading = Row(
+      children: [
+        PipeBuyerCompanyLogoBadge(
+          logoUrl: logoUrl,
+          companyName: companyName,
+          width: compact || fitContent ? 34 : 38,
+          height: compact || fitContent ? 28 : 30,
+          featured: isFeatured,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                companyName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: compact ? 13.5 : 14.2,
+                  height: 1.18,
+                  fontWeight: FontWeight.w900,
+                  color: const Color(0xFF0F172A),
+                ),
+              ),
+              if (fitContent && location.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                locationLine,
+              ],
+            ],
+          ),
+        ),
+        if (fitContent)
+          const Icon(
+            Icons.chevron_right,
+            color: Color(0xFF64748B),
+            size: 20,
+          ),
+      ],
+    );
+    final actionSize = fitContent ? 48.0 : 32.0;
+
     return Material(
+      key: ValueKey('directory-provider-$companyId'),
       color: isFeatured ? const Color(0xFFFFFCF8) : Colors.white,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
@@ -1792,7 +1866,7 @@ class _GridCompanyCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                height: 3.5,
+                height: fitContent ? 2 : 3.5,
                 color: isFeatured
                     ? PipeBuyerColors.orange
                     : isPaid
@@ -1805,15 +1879,19 @@ class _GridCompanyCard extends StatelessWidget {
                 fit: fitContent ? FlexFit.loose : FlexFit.tight,
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
-                    compact ? 10 : 12,
-                    8,
-                    compact ? 10 : 12,
-                    9,
+                    compact || fitContent ? 10 : 12,
+                    fitContent ? 6 : 8,
+                    compact || fitContent ? 10 : 12,
+                    fitContent ? 6 : 9,
                   ),
                   child: Column(
                     mainAxisSize: fitContent ? MainAxisSize.min : MainAxisSize.max,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (fitContent) ...[
+                        heading,
+                        const SizedBox(height: 4),
+                      ],
                       // Row 1: Tier / Green Verified Checkmark + 24/7 + Country/State Pill
                       Row(
                         children: [
@@ -1888,62 +1966,14 @@ class _GridCompanyCard extends StatelessWidget {
                           ],
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      // Row 2: Company Name + Business Logo / Placeholder Image
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          PipeBuyerCompanyLogoBadge(
-                            logoUrl: logoUrl,
-                            companyName: companyName,
-                            width: compact ? 34 : 38,
-                            height: compact ? 28 : 30,
-                            featured: isFeatured,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              companyName,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: compact ? 13.5 : 14.2,
-                                height: 1.18,
-                                fontWeight: FontWeight.w900,
-                                color: const Color(0xFF0F172A),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      // Row 3: Town + Basin
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 13,
-                            color: Color(0xFF64748B),
-                          ),
-                          const SizedBox(width: 3),
-                          Expanded(
-                            child: Text(
-                              [
-                                if (locShort.isNotEmpty) locShort,
-                                if (basins.isNotEmpty) basins.first,
-                              ].join(' • '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: Color(0xFF64748B),
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 7),
+                      if (!fitContent) ...[
+                        const SizedBox(height: 6),
+                        heading,
+                        const SizedBox(height: 4),
+                        locationLine,
+                      ],
+                      if (shownTags.isNotEmpty)
+                        SizedBox(height: fitContent ? 4 : 7),
                       // Row 4: Clean Wrapping Service Pills (concise uncut category labels)
                       if (shownTags.isNotEmpty)
                         Wrap(
@@ -1993,19 +2023,28 @@ class _GridCompanyCard extends StatelessWidget {
                               ),
                           ],
                         ),
-                      if (fitContent) const SizedBox(height: 6) else const Spacer(),
-                      const Divider(height: 10),
-                      // Row 5: Full-Width Call Action Bar (+ Website/RFQ for Paid Pro/Featured)
+                      if (fitContent)
+                        const SizedBox(height: 4)
+                      else ...[
+                        const Spacer(),
+                        const Divider(height: 10),
+                      ],
                       Row(
                         children: [
                           if (phone.isNotEmpty)
-                            Expanded(
+                            Flexible(
+                              fit: fitContent ? FlexFit.loose : FlexFit.tight,
                               child: SizedBox(
-                                height: 32,
+                                height: actionSize,
                                 child: FilledButton(
                                   style: FilledButton.styleFrom(
+                                    minimumSize: fitContent
+                                        ? const Size(104, 48)
+                                        : null,
                                     backgroundColor: isFeatured
-                                        ? PipeBuyerColors.orange
+                                        ? (fitContent
+                                            ? MarketplaceActionTile.orange
+                                            : PipeBuyerColors.orange)
                                         : const Color(0xFF0E1B2E),
                                     foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(
@@ -2027,20 +2066,41 @@ class _GridCompanyCard extends StatelessWidget {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.call, size: 13),
+                                      Icon(Icons.call, size: fitContent ? 16 : 13),
                                       const SizedBox(width: 5),
                                       Flexible(
                                         child: Text(
-                                          phone,
+                                          fitContent ? 'Call' : phone,
+                                          semanticsLabel: fitContent
+                                              ? 'Call $companyName at $phone'
+                                              : null,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 11.5,
+                                          style: TextStyle(
+                                            fontFamily: PipeBuyerTypography.uiFontFamily,
+                                            fontSize: fitContent ? 13 : 11.5,
                                             fontWeight: FontWeight.w800,
                                           ),
                                         ),
                                       ),
                                     ],
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (fitContent)
+                            Flexible(
+                              child: TextButton(
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                ),
+                                onPressed: onOpenDetails,
+                                child: const Text(
+                                  'View company details',
+                                  style: TextStyle(
+                                    fontFamily: PipeBuyerTypography.uiFontFamily,
+                                    color: PipeBuyerColors.industrialBlue,
                                   ),
                                 ),
                               ),
@@ -2059,8 +2119,8 @@ class _GridCompanyCard extends StatelessWidget {
                           if (isPaid && website.isNotEmpty) ...[
                             const SizedBox(width: 6),
                             SizedBox(
-                              width: 32,
-                              height: 32,
+                              width: actionSize,
+                              height: actionSize,
                               child: IconButton.outlined(
                                 padding: EdgeInsets.zero,
                                 tooltip: 'Open Website',
@@ -2080,8 +2140,8 @@ class _GridCompanyCard extends StatelessWidget {
                           if (isPaid) ...[
                             const SizedBox(width: 6),
                             SizedBox(
-                              width: 32,
-                              height: 32,
+                              width: actionSize,
+                              height: actionSize,
                               child: IconButton.outlined(
                                 padding: EdgeInsets.zero,
                                 tooltip: 'Request Service / RFQ',
