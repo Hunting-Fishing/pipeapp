@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/design/pipe_buyer_brand_title.dart';
 import '../core/design/pipe_buyer_theme.dart';
+import 'marketplace_action_menu.dart';
+import 'marketplace_adaptive_layout.dart';
 import 'marketplace_dispatch_request_service_page.dart';
 import 'marketplace_navigation.dart';
 import 'pipebuyer_business_logo_widgets.dart';
@@ -476,10 +480,17 @@ class _PipeBuyerYellowPagesDirectoryPageState
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final compactAppBar = screenWidth < 680;
+    final theme = Theme.of(context);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F6FA),
       appBar: AppBar(
+        backgroundColor: compactAppBar ? theme.colorScheme.surface : null,
+        foregroundColor: compactAppBar ? theme.colorScheme.onSurface : null,
+        iconTheme: compactAppBar
+            ? IconThemeData(color: theme.colorScheme.onSurface)
+            : null,
+        titleSpacing: compactAppBar ? 0 : null,
         leading:
             !Navigator.of(context).canPop() && GoRouter.maybeOf(context) != null
                 ? IconButton(
@@ -488,38 +499,38 @@ class _PipeBuyerYellowPagesDirectoryPageState
                     onPressed: () => GoRouter.of(context).go('/'),
                   )
                 : null,
-        title: Text(
-          compactAppBar
-              ? 'OILFIELD DIRECTORY'
-              : 'PIPEBUYER OILFIELD DIRECTORY • SEARCH SERVICES',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.4,
-            fontSize: compactAppBar ? 15 : 18,
-          ),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                visualDensity: compactAppBar
-                    ? VisualDensity.compact
-                    : VisualDensity.standard,
-                padding: EdgeInsets.symmetric(
-                  horizontal: compactAppBar ? 10 : 14,
+        title: compactAppBar
+            ? PipeBuyerBrandTitle(
+                title: 'Directory',
+                onHome: () => MarketplaceNavigation.goHome(context),
+                onDark: theme.brightness == Brightness.dark,
+              )
+            : Text(
+                'PIPEBUYER OILFIELD DIRECTORY • SEARCH SERVICES',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.4,
+                  fontSize: 18,
                 ),
               ),
-              onPressed: _openListServices,
-              icon: const Icon(Icons.workspace_premium_outlined, size: 17),
-              label: Text(
-                compactAppBar ? 'List' : 'List Services',
-                style: const TextStyle(fontWeight: FontWeight.w800),
+        actions: [
+          if (!compactAppBar)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                onPressed: _openListServices,
+                icon: const Icon(Icons.workspace_premium_outlined, size: 17),
+                label: const Text(
+                  'List Services',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
             ),
-          ),
           IconButton(
             tooltip: 'Refresh directory',
             onPressed: _loading ? null : () => _load(reset: true),
@@ -534,306 +545,303 @@ class _PipeBuyerYellowPagesDirectoryPageState
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1960),
-          child: Column(
-            children: [
-              // ONE Unified, Wrapping, Mobile-Responsive Filter Panel
-              _UnifiedDirectoryFilterPanel(
-                controller: _searchController,
-                categoryCode: _categoryCode,
-                continentCode: _continentCode,
-                countryCode: _countryCode,
-                regionCode: _regionCode,
-                city: _city,
-                cityCountryCode: _cityCountryCode,
-                startsWith: _startsWith,
-                sortBy: _sortBy,
-                moreFiltersCount: _moreFiltersCount,
-                hasActiveFilters: _hasActiveFilters,
-                onSearchChanged: _onSearchChanged,
-                onClearSearch: () {
-                  _searchController.clear();
-                  setState(() {});
-                  _load(reset: true);
-                },
-                onTapService: _openServicePicker,
-                onTapRegion: _openRegionPicker,
-                onTapTown: _openTownPicker,
-                onTapAlphabetical: _openAlphabeticalAndSortPicker,
-                onTapMoreFilters: _openMoreFiltersPicker,
-                onResetAll: _resetAllFilters,
-                onListServices: _openListServices,
-              ),
-              // Active Filter Wrapping Strip (only shown when filters are active)
-              if (_hasActiveFilters)
-                _ActiveFilterBreadcrumbStrip(
+          child: MarketplaceScrollableHeaderLayout(
+            header: Column(
+              children: [
+                // ONE Unified, Wrapping, Mobile-Responsive Filter Panel
+                _UnifiedDirectoryFilterPanel(
+                  controller: _searchController,
+                  categoryCode: _categoryCode,
                   continentCode: _continentCode,
                   countryCode: _countryCode,
                   regionCode: _regionCode,
                   city: _city,
-                  categoryCode: _categoryCode,
-                  basin: _basin,
-                  certification: _certification,
-                  tierFilter: _tierFilter,
+                  cityCountryCode: _cityCountryCode,
                   startsWith: _startsWith,
                   sortBy: _sortBy,
-                  emergency24x7: _emergency24x7,
-                  paidOnly: _paidOnly,
-                  hasTollFree: _hasTollFree,
-                  onClearContinent: () {
-                    setState(() {
-                      _continentCode = '';
-                      _countryCode = '';
-                      _regionCode = '';
-                    });
+                  moreFiltersCount: _moreFiltersCount,
+                  hasActiveFilters: _hasActiveFilters,
+                  onSearchChanged: _onSearchChanged,
+                  onClearSearch: () {
+                    _searchController.clear();
+                    setState(() {});
                     _load(reset: true);
                   },
-                  onClearCountry: () {
-                    setState(() {
-                      _countryCode = '';
-                      _regionCode = '';
-                    });
-                    _load(reset: true);
-                  },
-                  onClearRegion: () {
-                    setState(() => _regionCode = '');
-                    _load(reset: true);
-                  },
-                  onClearCity: () {
-                    setState(() {
-                      _city = '';
-                      _cityCountryCode = '';
-                      _cityRegionCode = '';
-                    });
-                    _load(reset: true);
-                  },
-                  onClearCategory: () {
-                    setState(() => _categoryCode = '');
-                    _load(reset: true);
-                  },
-                  onClearBasin: () {
-                    setState(() => _basin = '');
-                    _load(reset: true);
-                  },
-                  onClearCertification: () {
-                    setState(() => _certification = '');
-                    _load(reset: true);
-                  },
-                  onClearTier: () {
-                    setState(() {
-                      _tierFilter = '';
-                      _paidOnly = false;
-                    });
-                    _load(reset: true);
-                  },
-                  onClearStartsWith: () {
-                    setState(() => _startsWith = '');
-                    _load(reset: true);
-                  },
-                  onClearSort: () {
-                    setState(() => _sortBy = 'priority');
-                    _load(reset: true);
-                  },
-                  onClearEmergency: () {
-                    setState(() => _emergency24x7 = false);
-                    _load(reset: true);
-                  },
-                  onClearTollFree: () {
-                    setState(() => _hasTollFree = false);
-                    _load(reset: true);
-                  },
+                  onTapService: _openServicePicker,
+                  onTapRegion: _openRegionPicker,
+                  onTapTown: _openTownPicker,
+                  onTapAlphabetical: _openAlphabeticalAndSortPicker,
+                  onTapMoreFilters: _openMoreFiltersPicker,
                   onResetAll: _resetAllFilters,
+                  onListServices: _openListServices,
                 ),
-              // Results Toolbar: Count + Mobile-Responsive View Mode & Desktop 4-6 Grid Density Switcher
-              LayoutBuilder(
-                builder: (context, barConstraints) {
-                  final wideToolbar = barConstraints.maxWidth >= 980;
-                  final compactBar = barConstraints.maxWidth < 560;
-                  final autoCols = _resolveGridColumns(barConstraints.maxWidth);
-                  return Container(
-                    width: double.infinity,
-                    color: Colors.white,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: compactBar ? 12 : 14,
-                      vertical: 8,
-                    ),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.storefront_outlined,
-                              size: 16,
-                              color: PipeBuyerColors.industrialBlue,
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                compactBar
-                                    ? '${_formatCount(_totalMatched)} listed providers'
-                                    : '${_formatCount(_totalMatched)} service provider${_totalMatched == 1 ? '' : 's'} listed'
-                                        '${_expandedCategories.isNotEmpty ? ' • Smart-matched categories' : ' • Featured -> Pro -> Verified -> Standard'}',
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: Color(0xFF334155),
-                                  fontWeight: FontWeight.w800,
+                // Active Filter Wrapping Strip (only shown when filters are active)
+                if (_hasActiveFilters)
+                  _ActiveFilterBreadcrumbStrip(
+                    continentCode: _continentCode,
+                    countryCode: _countryCode,
+                    regionCode: _regionCode,
+                    city: _city,
+                    categoryCode: _categoryCode,
+                    basin: _basin,
+                    certification: _certification,
+                    tierFilter: _tierFilter,
+                    startsWith: _startsWith,
+                    sortBy: _sortBy,
+                    emergency24x7: _emergency24x7,
+                    paidOnly: _paidOnly,
+                    hasTollFree: _hasTollFree,
+                    onClearContinent: () {
+                      setState(() {
+                        _continentCode = '';
+                        _countryCode = '';
+                        _regionCode = '';
+                      });
+                      _load(reset: true);
+                    },
+                    onClearCountry: () {
+                      setState(() {
+                        _countryCode = '';
+                        _regionCode = '';
+                      });
+                      _load(reset: true);
+                    },
+                    onClearRegion: () {
+                      setState(() => _regionCode = '');
+                      _load(reset: true);
+                    },
+                    onClearCity: () {
+                      setState(() {
+                        _city = '';
+                        _cityCountryCode = '';
+                        _cityRegionCode = '';
+                      });
+                      _load(reset: true);
+                    },
+                    onClearCategory: () {
+                      setState(() => _categoryCode = '');
+                      _load(reset: true);
+                    },
+                    onClearBasin: () {
+                      setState(() => _basin = '');
+                      _load(reset: true);
+                    },
+                    onClearCertification: () {
+                      setState(() => _certification = '');
+                      _load(reset: true);
+                    },
+                    onClearTier: () {
+                      setState(() {
+                        _tierFilter = '';
+                        _paidOnly = false;
+                      });
+                      _load(reset: true);
+                    },
+                    onClearStartsWith: () {
+                      setState(() => _startsWith = '');
+                      _load(reset: true);
+                    },
+                    onClearSort: () {
+                      setState(() => _sortBy = 'priority');
+                      _load(reset: true);
+                    },
+                    onClearEmergency: () {
+                      setState(() => _emergency24x7 = false);
+                      _load(reset: true);
+                    },
+                    onClearTollFree: () {
+                      setState(() => _hasTollFree = false);
+                      _load(reset: true);
+                    },
+                    onResetAll: _resetAllFilters,
+                  ),
+                // Results Toolbar: Count + Mobile-Responsive View Mode & Desktop 4-6 Grid Density Switcher
+                LayoutBuilder(
+                  builder: (context, barConstraints) {
+                    final wideToolbar = barConstraints.maxWidth >= 980;
+                    final compactBar = barConstraints.maxWidth < 560;
+                    final autoCols = _resolveGridColumns(
+                      barConstraints.maxWidth,
+                    );
+                    return Container(
+                      width: double.infinity,
+                      color: Colors.white,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: compactBar ? 12 : 14,
+                        vertical: 8,
+                      ),
+                      child: Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.storefront_outlined,
+                                size: 16,
+                                color: PipeBuyerColors.industrialBlue,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  compactBar
+                                      ? '${_formatCount(_totalMatched)} listed providers'
+                                      : '${_formatCount(_totalMatched)} service provider${_totalMatched == 1 ? '' : 's'} listed'
+                                          '${_expandedCategories.isNotEmpty ? ' • Smart-matched categories' : ' • Featured -> Pro -> Verified -> Standard'}',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: Color(0xFF334155),
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (_viewMode == YellowPagesViewMode.grid &&
-                                wideToolbar)
-                              _GridDensitySelector(
-                                manualColumns: _manualGridColumns,
-                                resolvedAutoColumns: autoCols,
-                                onChanged: (cols) =>
-                                    setState(() => _manualGridColumns = cols),
+                            ],
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (_viewMode == YellowPagesViewMode.grid &&
+                                  wideToolbar)
+                                _GridDensitySelector(
+                                  manualColumns: _manualGridColumns,
+                                  resolvedAutoColumns: autoCols,
+                                  onChanged: (cols) =>
+                                      setState(() => _manualGridColumns = cols),
+                                ),
+                              _ViewModeSwitcher(
+                                mode: _viewMode,
+                                compact: compactBar,
+                                onChanged: (mode) =>
+                                    setState(() => _viewMode = mode),
                               ),
-                            _ViewModeSwitcher(
-                              mode: _viewMode,
-                              compact: compactBar,
-                              onChanged: (mode) =>
-                                  setState(() => _viewMode = mode),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-              const Divider(height: 1),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Card(
-                    child: ListTile(
-                      leading: const Icon(
-                        Icons.error_outline,
-                        color: PipeBuyerColors.danger,
+                            ],
+                          ),
+                        ],
                       ),
-                      title: Text(_error!),
-                      trailing: TextButton(
-                        onPressed: () => _load(reset: true),
-                        child: const Text('Retry'),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Card(
+                      child: ListTile(
+                        leading: const Icon(
+                          Icons.error_outline,
+                          color: PipeBuyerColors.danger,
+                        ),
+                        title: Text(_error!),
+                        trailing: TextButton(
+                          onPressed: () => _load(reset: true),
+                          child: const Text('Retry'),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              Expanded(
-                child: _loading && _entries.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
-                    : _entries.isEmpty
-                        ? _EmptyDirectoryState(
-                            hasFilters: _hasActiveFilters,
-                            onResetFilters: _resetAllFilters,
-                            onListServices: _openListServices,
-                            onRequestDispatch: _openDispatchRequest,
-                          )
-                        : LayoutBuilder(
-                            builder: (context, viewport) {
-                              if (_viewMode == YellowPagesViewMode.lines) {
-                                return _LinesDirectoryView(
-                                  entries: _entries,
-                                  width: viewport.maxWidth,
-                                  hasMore: _nextCursor != null,
-                                  loading: _loading,
-                                  client: _client,
-                                  onLoadMore: () => _load(reset: false),
-                                  onSelectCompany: _showCompanyDetailsModal,
-                                  onRequestDispatch: _openDispatchRequest,
-                                );
-                              }
-                              final cols =
-                                  _resolveGridColumns(viewport.maxWidth);
-                              return CustomScrollView(
-                                slivers: [
-                                  SliverPadding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      cols == 1 ? 10 : 14,
-                                      12,
-                                      cols == 1 ? 10 : 14,
-                                      18,
-                                    ),
-                                    sliver: SliverGrid(
-                                      gridDelegate:
-                                          SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: cols,
-                                        crossAxisSpacing: 10,
-                                        mainAxisSpacing: 10,
-                                        mainAxisExtent: cols == 1
-                                            ? 222
-                                            : (cols >= 5 ? 236 : 244),
+              ],
+            ),
+            body: _loading && _entries.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : _entries.isEmpty
+                    ? _EmptyDirectoryState(
+                        hasFilters: _hasActiveFilters,
+                        onResetFilters: _resetAllFilters,
+                        onListServices: _openListServices,
+                        onRequestDispatch: _openDispatchRequest,
+                      )
+                    : LayoutBuilder(
+                        builder: (context, viewport) {
+                          if (_viewMode == YellowPagesViewMode.lines) {
+                            return _LinesDirectoryView(
+                              entries: _entries,
+                              width: viewport.maxWidth,
+                              hasMore: _nextCursor != null,
+                              loading: _loading,
+                              client: _client,
+                              onLoadMore: () => _load(reset: false),
+                              onSelectCompany: _showCompanyDetailsModal,
+                              onRequestDispatch: _openDispatchRequest,
+                            );
+                          }
+                          final cols = _resolveGridColumns(viewport.maxWidth);
+                          Widget companyCard(BuildContext context, int index) {
+                            final entry = _entries[index];
+                            return _GridCompanyCard(
+                              entry: entry,
+                              compact: cols >= 5,
+                              fitContent: cols == 1,
+                              client: _client,
+                              onOpenDetails: () => _showCompanyDetailsModal(entry),
+                              onRequestDispatch: _openDispatchRequest,
+                            );
+                          }
+
+                          return CustomScrollView(
+                            slivers: [
+                              SliverPadding(
+                                padding: EdgeInsets.fromLTRB(
+                                  cols == 1 ? 10 : 14, 12, cols == 1 ? 10 : 14, 18,
+                                ),
+                                sliver: cols == 1
+                                    ? SliverList.separated(
+                                        itemBuilder: companyCard,
+                                        separatorBuilder: (_, __) =>
+                                            const SizedBox(height: 10),
+                                        itemCount: _entries.length,
+                                      )
+                                    : SliverGrid.builder(
+                                        gridDelegate:
+                                            SliverGridDelegateWithFixedCrossAxisCount(
+                                          crossAxisCount: cols,
+                                          crossAxisSpacing: 10,
+                                          mainAxisSpacing: 10,
+                                          mainAxisExtent: cols >= 5 ? 236 : 244,
+                                        ),
+                                        itemBuilder: companyCard,
+                                        itemCount: _entries.length,
                                       ),
-                                      delegate: SliverChildBuilderDelegate(
-                                        (context, index) {
-                                          final entry = _entries[index];
-                                          return _GridCompanyCard(
-                                            entry: entry,
-                                            compact: cols >= 5,
-                                            client: _client,
-                                            onOpenDetails: () =>
-                                                _showCompanyDetailsModal(entry),
-                                            onRequestDispatch:
-                                                _openDispatchRequest,
-                                          );
-                                        },
-                                        childCount: _entries.length,
+                              ),
+                              if (_nextCursor != null)
+                                SliverToBoxAdapter(
+                                  child: Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: 4,
+                                        bottom: 32,
                                       ),
-                                    ),
-                                  ),
-                                  if (_nextCursor != null)
-                                    SliverToBoxAdapter(
-                                      child: Center(
-                                        child: Padding(
-                                          padding: const EdgeInsets.only(
-                                            top: 4,
-                                            bottom: 32,
-                                          ),
-                                          child: FilledButton.tonalIcon(
-                                            onPressed: _loading
-                                                ? null
-                                                : () => _load(reset: false),
-                                            icon: const Icon(Icons.expand_more),
-                                            label: Text(
-                                              _loading
-                                                  ? 'Loading more providers...'
-                                                  : 'Load 60 more providers (${_entries.length} of ${_formatCount(_totalMatched)} shown)',
-                                            ),
-                                          ),
+                                      child: FilledButton.tonalIcon(
+                                        onPressed: _loading
+                                            ? null
+                                            : () => _load(reset: false),
+                                        icon: const Icon(Icons.expand_more),
+                                        label: Text(
+                                          _loading
+                                              ? 'Loading more providers...'
+                                              : 'Load 60 more providers (${_entries.length} of ${_formatCount(_totalMatched)} shown)',
                                         ),
                                       ),
                                     ),
-                                  const SliverToBoxAdapter(
-                                    child: Padding(
-                                      padding: EdgeInsets.fromLTRB(
-                                        14,
-                                        12,
-                                        14,
-                                        28,
-                                      ),
-                                      child: PipeBuyerSiteFooter(
-                                        currentSurface:
-                                            PipeBuyerFooterSurface.directory,
-                                      ),
-                                    ),
                                   ),
-                                ],
-                              );
-                            },
-                          ),
-              ),
-            ],
+                                ),
+                              const SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: EdgeInsets.fromLTRB(14, 12, 14, 28),
+                                  child: PipeBuyerSiteFooter(
+                                    currentSurface:
+                                        PipeBuyerFooterSurface.directory,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
           ),
         ),
       ),
@@ -983,13 +991,14 @@ class _UnifiedDirectoryFilterPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selectedCat = PipeBuyerYellowPagesTaxonomy.byCode(categoryCode);
+    final compact = MediaQuery.sizeOf(context).width < 680;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-      decoration: const BoxDecoration(
-        color: Color(0xFF0E1B2E),
-      ),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(10, 8, 10, 8)
+          : const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      decoration: const BoxDecoration(color: Color(0xFF0E1B2E)),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
@@ -1013,50 +1022,50 @@ class _UnifiedDirectoryFilterPanel extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.menu_book_rounded,
-                    color: PipeBuyerColors.orange,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      width < 560
-                          ? 'PipeBuyer Global Oilfield Directory'
-                          : 'PipeBuyer Oilfield Directory — Global Oil & Gas Services (Worldwide)',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: width < 560 ? 13.5 : 15,
-                        fontWeight: FontWeight.w900,
-                      ),
+              if (!compact)
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.menu_book_rounded,
+                      color: PipeBuyerColors.orange,
+                      size: 18,
                     ),
-                  ),
-                  if (showPromoLink)
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.amberAccent,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: onListServices,
-                      icon: const Icon(Icons.campaign_outlined, size: 17),
-                      label: const Text(
-                        r'List Your Business (from $24/mo) →',
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        width < 560
+                            ? 'PipeBuyer Global Oilfield Directory'
+                            : 'PipeBuyer Oilfield Directory — Global Oil & Gas Services (Worldwide)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12.5,
+                          color: Colors.white,
+                          fontSize: width < 560 ? 13.5 : 15,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // Row 1: Full-Width Search Input
+                    if (showPromoLink)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.amberAccent,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: onListServices,
+                        icon: const Icon(Icons.campaign_outlined, size: 17),
+                        label: const Text(
+                          r'List Your Business (from $24/mo) →',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              if (!compact) const SizedBox(height: 8),
               SizedBox(
-                height: 42,
+                height: compact ? 48 : 42,
                 child: TextField(
                   controller: controller,
                   onChanged: onSearchChanged,
@@ -1069,7 +1078,7 @@ class _UnifiedDirectoryFilterPanel extends StatelessWidget {
                     filled: true,
                     fillColor: Colors.white,
                     hintText: width < 560
-                        ? 'Search company, phone, country, town, or service...'
+                        ? 'Search companies or services'
                         : 'Search company name, phone, country, town/city, or service (e.g. Hydrovac, OCTG, Nisku, Midland, Aberdeen, Abu Dhabi)...',
                     hintStyle: const TextStyle(
                       fontSize: 12.5,
@@ -1099,84 +1108,163 @@ class _UnifiedDirectoryFilterPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              // Row 2: ONE Proper Unified Selectable Filter Area (Wraps cleanly across screen sizes)
-              Wrap(
-                spacing: spacing,
-                runSpacing: spacing,
-                children: [
-                  SizedBox(
-                    width: itemWidth,
-                    child: _FilterSelectBox(
-                      label: 'FILTER BY SERVICE',
-                      value: _serviceValueLabel(),
-                      icon: selectedCat != null
-                          ? PipeBuyerYellowPagesTaxonomy.iconForCategory(
-                              selectedCat.code,
-                            )
-                          : Icons.handyman_outlined,
-                      active: categoryCode.isNotEmpty,
+              if (compact)
+                _CompactDirectoryActions(
+                  actions: [
+                    MarketplaceMenuAction(
+                      label: 'Services',
+                      icon: Icons.handyman_outlined,
+                      asset: 'pipe_buyer_action_service_search.webp',
+                      selected: categoryCode.isNotEmpty,
                       onTap: onTapService,
                     ),
-                  ),
-                  SizedBox(
-                    width: itemWidth,
-                    child: _FilterSelectBox(
-                      label: 'WORLD REGION & COUNTRY',
-                      value: _regionValueLabel(),
-                      icon: Icons.public_rounded,
-                      leading: countryCode.isNotEmpty
-                          ? PipeBuyerCountryFlagIcon(
-                              countryCode: countryCode,
-                              width: 20,
-                              height: 14,
-                            )
-                          : null,
-                      active: continentCode.isNotEmpty ||
+                    MarketplaceMenuAction(
+                      label: 'Region',
+                      icon: Icons.public,
+                      asset: 'pipe_buyer_directory_region.webp',
+                      selected: continentCode.isNotEmpty ||
                           countryCode.isNotEmpty ||
                           regionCode.isNotEmpty,
                       onTap: onTapRegion,
                     ),
-                  ),
-                  SizedBox(
-                    width: itemWidth,
-                    child: _FilterSelectBox(
-                      label: 'FILTER BY TOWN / CITY',
-                      value: _townValueLabel(),
+                    MarketplaceMenuAction(
+                      label: 'Town or city',
                       icon: Icons.location_city_outlined,
-                      leading: _townFlagIcon(),
-                      active: city.isNotEmpty,
+                      asset: 'pipe_buyer_directory_town.webp',
+                      selected: city.isNotEmpty,
                       onTap: onTapTown,
                     ),
-                  ),
-                  SizedBox(
-                    width: itemWidth,
-                    child: _FilterSelectBox(
-                      label: 'ALPHABETICAL & SORT',
-                      value: _alphabeticalValueLabel(),
+                    MarketplaceMenuAction(
+                      label: 'Sort',
                       icon: Icons.sort_by_alpha_rounded,
-                      active: startsWith.isNotEmpty || sortBy != 'priority',
+                      asset: 'pipe_buyer_directory_sort.webp',
+                      selected: startsWith.isNotEmpty || sortBy != 'priority',
                       onTap: onTapAlphabetical,
                     ),
-                  ),
-                  SizedBox(
-                    width:
-                        filterCols == 3 ? (itemWidth * 2 + spacing) : itemWidth,
-                    child: _FilterSelectBox(
-                      label: 'BASIN & OPTIONS',
-                      value: _moreFiltersValueLabel(),
-                      icon: Icons.tune_rounded,
-                      active: moreFiltersCount > 0,
+                    MarketplaceMenuAction(
+                      label: 'More filters',
+                      icon: Icons.tune,
+                      asset: 'pipe_buyer_directory_options.webp',
+                      selected: moreFiltersCount > 0,
                       onTap: onTapMoreFilters,
                     ),
-                  ),
-                ],
-              ),
+                    MarketplaceMenuAction(
+                      label: 'List a service',
+                      icon: Icons.add_business_outlined,
+                      asset: 'pipe_buyer_action_list_services.webp',
+                      selected: false,
+                      onTap: onListServices,
+                    ),
+                  ],
+                )
+              else
+                Wrap(
+                  spacing: spacing,
+                  runSpacing: spacing,
+                  children: [
+                    SizedBox(
+                      width: itemWidth,
+                      child: _FilterSelectBox(
+                        label: 'FILTER BY SERVICE',
+                        value: _serviceValueLabel(),
+                        icon: selectedCat != null
+                            ? PipeBuyerYellowPagesTaxonomy.iconForCategory(
+                                selectedCat.code,
+                              )
+                            : Icons.handyman_outlined,
+                        active: categoryCode.isNotEmpty,
+                        onTap: onTapService,
+                      ),
+                    ),
+                    SizedBox(
+                      width: itemWidth,
+                      child: _FilterSelectBox(
+                        label: 'WORLD REGION & COUNTRY',
+                        value: _regionValueLabel(),
+                        icon: Icons.public_rounded,
+                        leading: countryCode.isNotEmpty
+                            ? PipeBuyerCountryFlagIcon(
+                                countryCode: countryCode,
+                                width: 20,
+                                height: 14,
+                              )
+                            : null,
+                        active: continentCode.isNotEmpty ||
+                            countryCode.isNotEmpty ||
+                            regionCode.isNotEmpty,
+                        onTap: onTapRegion,
+                      ),
+                    ),
+                    SizedBox(
+                      width: itemWidth,
+                      child: _FilterSelectBox(
+                        label: 'FILTER BY TOWN / CITY',
+                        value: _townValueLabel(),
+                        icon: Icons.location_city_outlined,
+                        leading: _townFlagIcon(),
+                        active: city.isNotEmpty,
+                        onTap: onTapTown,
+                      ),
+                    ),
+                    SizedBox(
+                      width: itemWidth,
+                      child: _FilterSelectBox(
+                        label: 'ALPHABETICAL & SORT',
+                        value: _alphabeticalValueLabel(),
+                        icon: Icons.sort_by_alpha_rounded,
+                        active: startsWith.isNotEmpty || sortBy != 'priority',
+                        onTap: onTapAlphabetical,
+                      ),
+                    ),
+                    SizedBox(
+                      width: filterCols == 3
+                          ? (itemWidth * 2 + spacing)
+                          : itemWidth,
+                      child: _FilterSelectBox(
+                        label: 'BASIN & OPTIONS',
+                        value: _moreFiltersValueLabel(),
+                        icon: Icons.tune_rounded,
+                        active: moreFiltersCount > 0,
+                        onTap: onTapMoreFilters,
+                      ),
+                    ),
+                  ],
+                ),
             ],
           );
         },
       ),
     );
   }
+}
+
+class _CompactDirectoryActions extends StatelessWidget {
+  const _CompactDirectoryActions({required this.actions});
+
+  final List<MarketplaceMenuAction> actions;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, bounds) {
+          final largeType = MediaQuery.textScalerOf(context).scale(13) > 17;
+          final columns = bounds.maxWidth >= 318 && !largeType ? 3 : 2;
+          return AlignedGridView.count(
+            crossAxisCount: columns,
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 6,
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            primary: false,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: actions.length,
+            itemBuilder: (context, index) => MarketplaceActionTile(
+              action: actions[index],
+              primary: false,
+              compact: true,
+            ),
+          );
+        },
+      );
 }
 
 class _FilterSelectBox extends StatelessWidget {
@@ -1397,7 +1485,10 @@ class _GridDensitySelector extends StatelessWidget {
             borderRadius: BorderRadius.circular(7),
             onTap: () => onChanged(opt.value),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 5,
+              ),
               decoration: BoxDecoration(
                 color: selected ? PipeBuyerColors.orange : Colors.transparent,
                 borderRadius: BorderRadius.circular(7),
@@ -1628,6 +1719,7 @@ class _GridCompanyCard extends StatelessWidget {
   const _GridCompanyCard({
     required this.entry,
     required this.compact,
+    required this.fitContent,
     required this.client,
     required this.onOpenDetails,
     required this.onRequestDispatch,
@@ -1635,6 +1727,7 @@ class _GridCompanyCard extends StatelessWidget {
 
   final Map<String, dynamic> entry;
   final bool compact;
+  final bool fitContent;
   final PipeBuyerYellowPagesClient client;
   final VoidCallback onOpenDetails;
   final VoidCallback onRequestDispatch;
@@ -1683,7 +1776,77 @@ class _GridCompanyCard extends StatelessWidget {
             ? PipeBuyerColors.industrialBlue
             : const Color(0xFFD8E1EB);
 
+    final location = [
+      if (locShort.isNotEmpty) locShort,
+      if (basins.isNotEmpty) basins.first,
+    ].join(' • ');
+    final locationLine = Row(
+      children: [
+        const Icon(
+          Icons.location_on_outlined,
+          size: 13,
+          color: Color(0xFF64748B),
+        ),
+        const SizedBox(width: 3),
+        Expanded(
+          child: Text(
+            location,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              color: Color(0xFF64748B),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+    final heading = Row(
+      children: [
+        PipeBuyerCompanyLogoBadge(
+          logoUrl: logoUrl,
+          companyName: companyName,
+          width: compact || fitContent ? 34 : 38,
+          height: compact || fitContent ? 28 : 30,
+          featured: isFeatured,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                companyName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: compact ? 13.5 : 14.2,
+                  height: 1.18,
+                  fontWeight: FontWeight.w900,
+                  color: const Color(0xFF0F172A),
+                ),
+              ),
+              if (fitContent && location.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                locationLine,
+              ],
+            ],
+          ),
+        ),
+        if (fitContent)
+          const Icon(
+            Icons.chevron_right,
+            color: Color(0xFF64748B),
+            size: 20,
+          ),
+      ],
+    );
+    final actionSize = fitContent ? 48.0 : 32.0;
+
     return Material(
+      key: ValueKey('directory-provider-$companyId'),
       color: isFeatured ? const Color(0xFFFFFCF8) : Colors.white,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
@@ -1699,10 +1862,11 @@ class _GridCompanyCard extends StatelessWidget {
             ),
           ),
           child: Column(
+            mainAxisSize: fitContent ? MainAxisSize.min : MainAxisSize.max,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                height: 3.5,
+                height: fitContent ? 2 : 3.5,
                 color: isFeatured
                     ? PipeBuyerColors.orange
                     : isPaid
@@ -1711,17 +1875,23 @@ class _GridCompanyCard extends StatelessWidget {
                             ? const Color(0xFF16A34A)
                             : const Color(0xFFCBD5E1),
               ),
-              Expanded(
+              Flexible(
+                fit: fitContent ? FlexFit.loose : FlexFit.tight,
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
-                    compact ? 10 : 12,
-                    8,
-                    compact ? 10 : 12,
-                    9,
+                    compact || fitContent ? 10 : 12,
+                    fitContent ? 6 : 8,
+                    compact || fitContent ? 10 : 12,
+                    fitContent ? 6 : 9,
                   ),
                   child: Column(
+                    mainAxisSize: fitContent ? MainAxisSize.min : MainAxisSize.max,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (fitContent) ...[
+                        heading,
+                        const SizedBox(height: 4),
+                      ],
                       // Row 1: Tier / Green Verified Checkmark + 24/7 + Country/State Pill
                       Row(
                         children: [
@@ -1796,62 +1966,14 @@ class _GridCompanyCard extends StatelessWidget {
                           ],
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      // Row 2: Company Name + Business Logo / Placeholder Image
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          PipeBuyerCompanyLogoBadge(
-                            logoUrl: logoUrl,
-                            companyName: companyName,
-                            width: compact ? 34 : 38,
-                            height: compact ? 28 : 30,
-                            featured: isFeatured,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              companyName,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: compact ? 13.5 : 14.2,
-                                height: 1.18,
-                                fontWeight: FontWeight.w900,
-                                color: const Color(0xFF0F172A),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      // Row 3: Town + Basin
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 13,
-                            color: Color(0xFF64748B),
-                          ),
-                          const SizedBox(width: 3),
-                          Expanded(
-                            child: Text(
-                              [
-                                if (locShort.isNotEmpty) locShort,
-                                if (basins.isNotEmpty) basins.first,
-                              ].join(' • '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: Color(0xFF64748B),
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 7),
+                      if (!fitContent) ...[
+                        const SizedBox(height: 6),
+                        heading,
+                        const SizedBox(height: 4),
+                        locationLine,
+                      ],
+                      if (shownTags.isNotEmpty)
+                        SizedBox(height: fitContent ? 4 : 7),
                       // Row 4: Clean Wrapping Service Pills (concise uncut category labels)
                       if (shownTags.isNotEmpty)
                         Wrap(
@@ -1901,19 +2023,28 @@ class _GridCompanyCard extends StatelessWidget {
                               ),
                           ],
                         ),
-                      const Spacer(),
-                      const Divider(height: 10),
-                      // Row 5: Full-Width Call Action Bar (+ Website/RFQ for Paid Pro/Featured)
+                      if (fitContent)
+                        const SizedBox(height: 4)
+                      else ...[
+                        const Spacer(),
+                        const Divider(height: 10),
+                      ],
                       Row(
                         children: [
                           if (phone.isNotEmpty)
-                            Expanded(
+                            Flexible(
+                              fit: fitContent ? FlexFit.loose : FlexFit.tight,
                               child: SizedBox(
-                                height: 32,
+                                height: actionSize,
                                 child: FilledButton(
                                   style: FilledButton.styleFrom(
+                                    minimumSize: fitContent
+                                        ? const Size(104, 48)
+                                        : null,
                                     backgroundColor: isFeatured
-                                        ? PipeBuyerColors.orange
+                                        ? (fitContent
+                                            ? MarketplaceActionTile.orange
+                                            : PipeBuyerColors.orange)
                                         : const Color(0xFF0E1B2E),
                                     foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(
@@ -1935,20 +2066,41 @@ class _GridCompanyCard extends StatelessWidget {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.call, size: 13),
+                                      Icon(Icons.call, size: fitContent ? 16 : 13),
                                       const SizedBox(width: 5),
                                       Flexible(
                                         child: Text(
-                                          phone,
+                                          fitContent ? 'Call' : phone,
+                                          semanticsLabel: fitContent
+                                              ? 'Call $companyName at $phone'
+                                              : null,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 11.5,
+                                          style: TextStyle(
+                                            fontFamily: PipeBuyerTypography.uiFontFamily,
+                                            fontSize: fitContent ? 13 : 11.5,
                                             fontWeight: FontWeight.w800,
                                           ),
                                         ),
                                       ),
                                     ],
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (fitContent)
+                            Flexible(
+                              child: TextButton(
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                ),
+                                onPressed: onOpenDetails,
+                                child: const Text(
+                                  'View company details',
+                                  style: TextStyle(
+                                    fontFamily: PipeBuyerTypography.uiFontFamily,
+                                    color: PipeBuyerColors.industrialBlue,
                                   ),
                                 ),
                               ),
@@ -1967,8 +2119,8 @@ class _GridCompanyCard extends StatelessWidget {
                           if (isPaid && website.isNotEmpty) ...[
                             const SizedBox(width: 6),
                             SizedBox(
-                              width: 32,
-                              height: 32,
+                              width: actionSize,
+                              height: actionSize,
                               child: IconButton.outlined(
                                 padding: EdgeInsets.zero,
                                 tooltip: 'Open Website',
@@ -1988,8 +2140,8 @@ class _GridCompanyCard extends StatelessWidget {
                           if (isPaid) ...[
                             const SizedBox(width: 6),
                             SizedBox(
-                              width: 32,
-                              height: 32,
+                              width: actionSize,
+                              height: actionSize,
                               child: IconButton.outlined(
                                 padding: EdgeInsets.zero,
                                 tooltip: 'Request Service / RFQ',

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
+import '../core/design/pipe_buyer_brand_title.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_auth_page.dart';
 import 'marketplace_navigation.dart';
@@ -341,6 +342,8 @@ class _PipeBuyerListServicesPageState extends State<PipeBuyerListServicesPage> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: PipeBuyerColors.ink,
+        foregroundColor: Colors.white,
         leading:
             !Navigator.of(context).canPop() && GoRouter.maybeOf(context) != null
                 ? IconButton(
@@ -349,13 +352,16 @@ class _PipeBuyerListServicesPageState extends State<PipeBuyerListServicesPage> {
                     onPressed: () => GoRouter.of(context).go('/services'),
                   )
                 : null,
-        title: Text(
-          isCompactScreen
-              ? 'LIST SERVICES'
-              : 'LIST SERVICES — OILFIELD DIRECTORY',
-          style:
-              const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.5),
-        ),
+        title: isCompactScreen
+            ? PipeBuyerBrandTitle(
+                title: 'List Services',
+                onHome: () => MarketplaceNavigation.goHome(context),
+                onDark: true,
+              )
+            : const Text(
+                'LIST SERVICES — OILFIELD DIRECTORY',
+                style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.5),
+              ),
         bottom: const PipeBuyerGlobalHubBar(
           currentHub: PipeBuyerGlobalHub.listServices,
         ),

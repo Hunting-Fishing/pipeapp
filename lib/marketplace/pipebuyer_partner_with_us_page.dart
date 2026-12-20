@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
+import '../core/design/pipe_buyer_brand_title.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_navigation.dart';
 import 'pipebuyer_business_logo_uploader.dart';
@@ -274,7 +275,15 @@ class _PipeBuyerPartnerWithUsPageState
     final showcases = _effectiveShowcases;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Partner With Us'),
+        backgroundColor: PipeBuyerColors.ink,
+        foregroundColor: Colors.white,
+        title: MediaQuery.sizeOf(context).width < 680
+            ? PipeBuyerBrandTitle(
+                title: 'Partner with Us',
+                onHome: () => MarketplaceNavigation.goHome(context),
+                onDark: true,
+              )
+            : const Text('Partner With Us'),
         bottom: const PipeBuyerGlobalHubBar(
           currentHub: PipeBuyerGlobalHub.partnerWithUs,
         ),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_modern_cards.dart';
+import '../core/design/pipe_buyer_brand_title.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_deep_links.dart';
 import 'marketplace_navigation.dart';
@@ -434,7 +435,13 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
       appBar: AppBar(
         backgroundColor: PipeBuyerColors.ink,
         foregroundColor: Colors.white,
-        title: const Text('COMMERCIAL & OILFIELD INSURANCE'),
+        title: MediaQuery.sizeOf(context).width < 680
+            ? PipeBuyerBrandTitle(
+                title: 'Insurance',
+                onHome: () => MarketplaceNavigation.goHome(context),
+                onDark: true,
+              )
+            : const Text('COMMERCIAL & OILFIELD INSURANCE'),
         actions: [
           if (MediaQuery.sizeOf(context).width >= 720)
             Padding(
@@ -592,6 +599,7 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
         final tabs = <({
           InsuranceHubTab tab,
           IconData icon,
+          String asset,
           String title,
           String subtitle,
           Key key,
@@ -599,6 +607,7 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
           (
             tab: InsuranceHubTab.browseProviders,
             icon: Icons.verified_user_outlined,
+            asset: 'pipe_buyer_action_insurance.webp',
             title: 'Browse Insurance Providers',
             subtitle: 'Verified carriers, MGAs & brokers',
             key: const Key('insurance_tab_browse'),
@@ -606,6 +615,7 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
           (
             tab: InsuranceHubTab.applyForRates,
             icon: Icons.assignment_outlined,
+            asset: 'pipe_buyer_action_list_services.webp',
             title: 'Apply for Company Rates',
             subtitle: 'Direct commercial quote application',
             key: const Key('insurance_tab_apply_rates'),
@@ -613,6 +623,7 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
           (
             tab: InsuranceHubTab.myApplicationsAndCarriers,
             icon: Icons.business_center_outlined,
+            asset: 'pipe_buyer_directory_town.webp',
             title: 'List Insurance Company & Portal',
             subtitle: 'Onboard your agency or track quotes',
             key: const Key('insurance_tab_my_apps'),
@@ -632,6 +643,7 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
                   child: _HubTabCard(
                     key: item.key,
                     icon: item.icon,
+                    asset: wide ? null : item.asset,
                     title: item.title,
                     subtitle: item.subtitle,
                     selected: _activeTab == item.tab,
@@ -2284,6 +2296,7 @@ class _HubTabCard extends StatelessWidget {
   const _HubTabCard({
     super.key,
     required this.icon,
+    required this.asset,
     required this.title,
     required this.subtitle,
     required this.selected,
@@ -2291,6 +2304,7 @@ class _HubTabCard extends StatelessWidget {
   });
 
   final IconData icon;
+  final String? asset;
   final String title;
   final String subtitle;
   final bool selected;
@@ -2298,6 +2312,11 @@ class _HubTabCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final glyph = Icon(
+      icon,
+      size: 19,
+      color: selected && asset == null ? Colors.white : PipeBuyerColors.slate,
+    );
     return Material(
       color: selected ? PipeBuyerColors.orangeSoft : Colors.white,
       borderRadius: BorderRadius.circular(14),
@@ -2316,19 +2335,23 @@ class _HubTabCard extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: asset == null ? 36 : 44,
+                height: asset == null ? 36 : 44,
                 decoration: BoxDecoration(
-                  color: selected
+                  color: selected && asset == null
                       ? PipeBuyerColors.orange
                       : PipeBuyerColors.surfaceMuted,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
-                  icon,
-                  size: 19,
-                  color: selected ? Colors.white : PipeBuyerColors.slate,
-                ),
+                padding: EdgeInsets.all(asset == null ? 0 : 4),
+                child: asset == null
+                    ? glyph
+                    : Image.asset(
+                        'assets/images/$asset',
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, __, ___) => glyph,
+                      ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -2337,7 +2360,7 @@ class _HubTabCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: 1,
+                      maxLines: asset == null ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
@@ -2350,7 +2373,7 @@ class _HubTabCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      maxLines: 1,
+                      maxLines: asset == null ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 11,

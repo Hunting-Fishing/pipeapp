@@ -1417,7 +1417,7 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
         },
         title: [
           'Home',
-          'Browse',
+          'Marketplace',
           _createWantedRequested
               ? 'Wanted Ads & RFQs'
               : (_createAuctionRequested ? 'Create Auction' : 'Create Listing'),
@@ -3765,6 +3765,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                               compact: true,
                               action: MarketplaceMenuAction(
                                 label: widget.category ?? 'All categories',
+                                asset: 'pipe_buyer_action_browse.webp',
                                 icon: Icons.grid_view_rounded,
                                 selected: widget.category != null,
                                 onTap: () => _showCategoryPicker(
@@ -3780,10 +3781,16 @@ class _BrowsePageState extends State<_BrowsePage> {
                               leading: Badge(
                                 isLabelVisible: _filters.activeCount > 0,
                                 label: Text('${_filters.activeCount}'),
-                                child: const Icon(Icons.tune_rounded, size: 23),
+                                child: ExcludeSemantics(
+                                  child: Image.asset(
+                                    'assets/images/pipe_buyer_directory_options.webp',
+                                    errorBuilder: (_, __, ___) => const Icon(Icons.tune_rounded, size: 23),
+                                  ),
+                                ),
                               ),
                               action: MarketplaceMenuAction(
                                 label: 'Filters',
+                                asset: 'pipe_buyer_directory_options.webp',
                                 icon: Icons.tune_rounded,
                                 selected: _filters.activeCount > 0,
                                 onTap: _showFilters,
@@ -3794,6 +3801,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                               compact: true,
                               action: MarketplaceMenuAction(
                                 label: 'Alerts',
+                                asset: 'pipe_buyer_browse_alerts.webp',
                                 icon: Icons.notifications_outlined,
                                 selected: false,
                                 onTap: _openSavedSearchAlertsModal,
@@ -3803,6 +3811,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                               compact: true,
                               action: MarketplaceMenuAction(
                                 label: 'Map',
+                                asset: 'pipe_buyer_browse_map.webp',
                                 icon: Icons.map_outlined,
                                 selected: false,
                                 onTap: () => Navigator.of(context).push(
@@ -3816,6 +3825,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                               compact: true,
                               action: MarketplaceMenuAction(
                                 label: 'Color key',
+                                asset: 'pipe_buyer_browse_color_key.webp',
                                 icon: Icons.info_outline,
                                 selected: false,
                                 onTap: () =>
@@ -3826,6 +3836,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                               compact: true,
                               action: MarketplaceMenuAction(
                                 label: 'List Now',
+                                asset: 'pipe_buyer_action_sell.webp',
                                 icon: Icons.add_box_outlined,
                                 selected: false,
                                 onTap: widget.onList,
@@ -9938,34 +9949,47 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                             fontSize: 24, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 12),
                     MarketplaceMobileHome.tileGrid(context, [
-                      for (final (label, placement, icon) in [
+                      for (final (label, placement, icon, asset) in [
                         (
-                          'I want to sell',
+                          'Sell an item',
                           'Marketplace',
-                          Icons.storefront_outlined
+                          Icons.storefront_outlined,
+                          'pipe_buyer_action_sell.webp',
                         ),
                         (
-                          'I want to rent out equipment',
+                          'Rent out equipment',
                           'For Rent',
-                          Icons.event_available_outlined
+                          Icons.event_available_outlined,
+                          'mobile_home_excavator.webp',
                         ),
                         (
+                          'Request a quote',
                           'Request for Quote',
-                          'Request for Quote',
-                          Icons.request_quote_outlined
+                          Icons.request_quote_outlined,
+                          'pipe_buyer_action_list_services.webp',
                         ),
                         if (widget.auctionsEnabled)
                           (
                             'Timed Buying',
                             'Timed Buying',
-                            Icons.timer_outlined
+                            Icons.timer_outlined,
+                            'pipe_buyer_action_timed_buying.webp',
                           ),
                         if (widget.wantedAdsEnabled)
-                          ('Wanted Ad', 'Wanted Ad', Icons.campaign_outlined),
+                          (
+                            'Post a wanted ad',
+                            'Wanted Ad',
+                            Icons.campaign_outlined,
+                            'pipe_buyer_action_wanted.webp',
+                          ),
                       ])
-                        MobileHomeTile(
+                        MarketplaceActionTile(
+                          compact: true,
+                          action: MarketplaceMenuAction(
                             label: label,
-                            leading: Icon(icon),
+                            icon: icon,
+                            asset: asset,
+                            selected: false,
                             onTap: () {
                               _setPlacement(placement);
                               if (placement == 'For Rent' ||
@@ -9973,7 +9997,9 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                                 setState(() => _listingType = placement);
                               }
                               _showSellerStage(1);
-                            }),
+                            },
+                          ),
+                        ),
                     ]),
                   ] else if (_sellerStage == 0)
                     _sellerDraft()
