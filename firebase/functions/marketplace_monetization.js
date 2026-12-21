@@ -80,7 +80,11 @@ function createMarketplaceMonetization(admin) {
       };
       firestoreTransaction.update(transactionRef, {
         marketplaceFeeSnapshot: storedSnapshot,
-        marketplaceFeeStatus: "pending_collection",
+        marketplaceFeeStatus:
+          feeSnapshot.feeClass === "real_estate_advertising" &&
+            feeSnapshot.marketplaceFeeMinor === 0 ?
+            "exempt_real_estate" :
+            "pending_collection",
         paymentProviderStatus:
           String(currentData.paymentProviderStatus || "").trim() ||
           "not_started",

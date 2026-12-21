@@ -6,6 +6,7 @@ import 'marketplace_scoped_staff_dashboard.dart';
 import 'pipebuyer_contact_center_dashboard.dart';
 import 'pipebuyer_insurance_admin_page.dart';
 import 'pipebuyer_insurance_hub_page.dart';
+import 'pipebuyer_real_estate_hub_page.dart';
 import 'pipebuyer_insurance_provider_apply_page.dart';
 import 'pipebuyer_list_services_page.dart';
 import 'pipebuyer_partner_admin_page.dart';
@@ -202,6 +203,18 @@ class MarketplaceNavigation {
     return _pushOrReplace<bool>(
       context,
       const PipeBuyerInsuranceProviderApplyPage(),
+      replaceCurrent: replaceCurrent,
+    );
+  }
+
+  static Future<void> openRealEstateHub(
+    BuildContext context, {
+    int initialTab = 0,
+    bool replaceCurrent = false,
+  }) {
+    return _pushOrReplace<void>(
+      context,
+      PipeBuyerRealEstateHubPage(initialTab: initialTab),
       replaceCurrent: replaceCurrent,
     );
   }

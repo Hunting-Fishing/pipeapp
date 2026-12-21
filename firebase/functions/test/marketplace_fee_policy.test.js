@@ -17,7 +17,7 @@ test("classifies pipe, tubing, casing and OCTG listings as pipe", () => {
         productType: "Industrial Real Estate",
         title: "Pipe Yard & Shop for Sale",
       }),
-      "equipment_asset",
+      "real_estate_advertising",
   );
 });
 
@@ -91,4 +91,26 @@ test("supports USD without changing the one-dollar-per-stick concept", () => {
   });
   assert.equal(fee.marketplaceFeeMinor, 25000);
   assert.equal(fee.currency, "USD");
+});
+
+test("excludes Site & Property real estate listings from percentage seller fees", () => {
+  for (const currency of ["CAD", "USD"]) {
+    const fee = calculateMarketplaceFeeSnapshot({
+      listing: {
+        category: "Site & Property",
+        productType: "Commercial Property",
+        title: "Nisku Industrial Pipe Yard & Shop",
+      },
+      agreedQuantity: 1,
+      agreedTotal: 1250000,
+      currency,
+    });
+    assert.equal(fee.feeClass, "real_estate_advertising");
+    assert.equal(fee.marketplaceFeeMinor, 0);
+    assert.equal(fee.marketplaceFee, 0);
+    assert.equal(fee.feeBps, 0);
+    assert.equal(fee.affiliateCommissionMinor, 0);
+    assert.equal(fee.sellerProceedsBeforeTaxMinor, 125000000);
+    assert.match(fee.feeDisclosure, /advertising and subscription only/iu);
+  }
 });

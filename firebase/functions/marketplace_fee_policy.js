@@ -179,7 +179,7 @@ function currencyValue(map, currency, field) {
 
 function inferMarketplaceFeeClass(listing) {
   if (String((listing && listing.category) || "").trim() === "Site & Property") {
-    return "equipment_asset";
+    return "real_estate_advertising";
   }
   const text = [
     listing && listing.category,
@@ -249,6 +249,20 @@ function equipmentTier(totalMinor, tiers) {
   invalid("The equipment marketplace fee schedule is invalid.");
 }
 
+function calculateRealEstateAdvertisingFee() {
+  return {
+    marketplaceFeeMinor: 0,
+    feeClass: "real_estate_advertising",
+    feeBps: 0,
+    minimumFeeMinor: 0,
+    feeExemptReason: "real_estate_advertising_only",
+    feeDisclosure:
+      "Real estate and Site & Property listings are advertising and " +
+      "subscription only. Pipe Buyer never charges a real estate commission " +
+      "or holds transaction deposits.",
+  };
+}
+
 function calculateEquipmentFee({agreedTotalMinor, currency, schedule}) {
   const minimumFeeMinor = currencyValue(
       schedule.minimumFeeMinorByCurrency,
@@ -283,18 +297,20 @@ function calculateMarketplaceFeeSnapshot({
   const agreedTotalMinor = toMinorUnits(agreedTotal, normalizedCurrency);
   if (agreedTotalMinor <= 0) invalid("The agreed total must be greater than zero.");
   const feeClass = inferMarketplaceFeeClass(listing);
-  const calculation = feeClass === "pipe" ?
-    calculatePipeFee({
-      agreedQuantity,
-      agreedTotalMinor,
-      currency: normalizedCurrency,
-      schedule: schedule.pipe,
-    }) :
-    calculateEquipmentFee({
-      agreedTotalMinor,
-      currency: normalizedCurrency,
-      schedule: schedule.equipment,
-    });
+  const calculation = feeClass === "real_estate_advertising" ?
+    calculateRealEstateAdvertisingFee() :
+    feeClass === "pipe" ?
+      calculatePipeFee({
+        agreedQuantity,
+        agreedTotalMinor,
+        currency: normalizedCurrency,
+        schedule: schedule.pipe,
+      }) :
+      calculateEquipmentFee({
+        agreedTotalMinor,
+        currency: normalizedCurrency,
+        schedule: schedule.equipment,
+      });
   const marketplaceFeeMinor = calculation.marketplaceFeeMinor;
   if (marketplaceFeeMinor > agreedTotalMinor) {
     invalid("The marketplace fee cannot exceed the agreed transaction total.");
