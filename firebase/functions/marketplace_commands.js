@@ -1271,6 +1271,16 @@ function createMarketplaceCommands(
         {...listingSnapshot.data(), id: listingId} :
         null;
       validateListingRelist({listing, actorUid: uid, newListingId});
+      // Re-apply the Site & Property publication review gate so an
+      // unverified publisher cannot bypass moderation by archiving a
+      // pending_review property and relisting it as active.
+      const relistPublisher = listing.category === "Site & Property" ?
+        await loadListingPublisher(transaction, uid, request, listing) :
+        null;
+      const relistStatus = relistPublisher &&
+        relistPublisher.listingStatus === "pending_review" ?
+        "pending_review" :
+        "active";
       if (newListingSnapshot.exists) {
         throw new CommandPolicyError(
             "already-exists",
@@ -1290,8 +1300,15 @@ function createMarketplaceCommands(
         "expiredAt", "listingDurationDays", "renewalCount",
         "lifecycleVersion", "expiryWarningSentAt", "expiryWarningFor",
       ]) delete clone[field];
+      if (relistStatus === "pending_review") {
+        clone.moderationReason = "unverified_property_publisher";
+        clone.brokerageVerified = false;
+      } else if (listing.category === "Site & Property") {
+        delete clone.moderationReason;
+        clone.brokerageVerified = true;
+      }
       Object.assign(clone, {
-        status: "active",
+        status: relistStatus,
         saleStatus: "available",
         source: "marketplace_relist_callable",
         relistedFromListingId: listingId,
@@ -1320,7 +1337,11 @@ function createMarketplaceCommands(
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
-      const result = {listingId: newListingId, relistedFromListingId: listingId};
+      const result = {
+        listingId: newListingId,
+        relistedFromListingId: listingId,
+        status: relistStatus,
+      };
       transaction.create(newListingRef, clone);
       if (locationSnapshot.exists) {
         transaction.create(newLocationRef, {
