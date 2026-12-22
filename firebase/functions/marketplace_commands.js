@@ -136,8 +136,17 @@ function createMarketplaceCommands(
     const businessSnapshot = await transaction.get(
         db.collection("public_business_profiles").doc(uid),
     );
+    const realtorProfileSnapshot = listing.category === "Site & Property" ?
+      await transaction.get(
+          db.collection("verified_realtor_profiles").doc(uid),
+      ) :
+      null;
     const user = userSnapshot.data() || {};
     const business = businessSnapshot.data() || {};
+    const realtorProfile =
+      realtorProfileSnapshot && realtorProfileSnapshot.exists ?
+        realtorProfileSnapshot.data() || {} :
+        {};
     if (listing.transactionType === "Auction" &&
         !isAdministrator(request) &&
         (
@@ -163,14 +172,32 @@ function createMarketplaceCommands(
         business.photoUrl || user.photoUrl || user.photo_url ||
         request.auth.token.picture || "",
     ).trim();
+    const isProperty = listing.category === "Site & Property";
+    const approvedPropertyPublisher = !isProperty ||
+      isAdministrator(request) ||
+      realtorProfile.active === true;
     return {
       sellerName: sellerName.slice(0, 160),
       sellerPhotoUrl: sellerPhotoUrl.slice(0, 2000),
       sellerVerified: approvedAccountVerification(user),
+      ...(isProperty ? {
+        brokerageVerified: approvedPropertyPublisher,
+        listingStatus: approvedPropertyPublisher ? "active" : "pending_review",
+        moderationReason: approvedPropertyPublisher ?
+          null :
+          "unverified_property_publisher",
+      } : {}),
     };
   }
 
   function publicationValues(uid, listing, location, publisher) {
+    const {
+      listingStatus,
+      moderationReason,
+      brokerageVerified,
+      ...publisherFields
+    } = publisher;
+    const resolvedStatus = listingStatus || "active";
     const exactPoint = new admin.firestore.GeoPoint(
         location.point.latitude,
         location.point.longitude,
@@ -209,7 +236,9 @@ function createMarketplaceCommands(
         approximateRadiusKm: location.visibility === "exact" ? 0 : 10,
         ...(publicPoint ? {publicGeoPoint: publicPoint} : {}),
         sellerUid: uid,
-        ...publisher,
+        ...publisherFields,
+        ...(brokerageVerified === true ? {brokerageVerified: true} : {}),
+        ...(moderationReason ? {moderationReason} : {}),
         ...(typeof listing.price === "number" ? {
           initialPrice: listing.price,
         } : {}),
@@ -223,7 +252,7 @@ function createMarketplaceCommands(
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
         source: "marketplace_callable",
-        status: "active",
+        status: resolvedStatus,
       },
       privateLocation: {
         ownerUid: uid,
@@ -721,7 +750,11 @@ function createMarketplaceCommands(
           listing,
       );
       const values = publicationValues(uid, listing, location, publisher);
-      const result = {listingId, alreadyPublished: false};
+      const result = {
+        listingId,
+        alreadyPublished: false,
+        status: values.publicListing.status,
+      };
       transaction.create(listingRef, values.publicListing);
       transaction.create(privateLocationRef, values.privateLocation);
       if (draft.reserve) {
@@ -826,7 +859,11 @@ function createMarketplaceCommands(
           listing,
       );
       const values = publicationValues(uid, listing, location, publisher);
-      const result = {listingId, alreadyPublished: false};
+      const result = {
+        listingId,
+        alreadyPublished: false,
+        status: values.publicListing.status,
+      };
 
       transaction.create(listingRef, values.publicListing);
       transaction.create(privateLocationRef, values.privateLocation);
@@ -1234,6 +1271,16 @@ function createMarketplaceCommands(
         {...listingSnapshot.data(), id: listingId} :
         null;
       validateListingRelist({listing, actorUid: uid, newListingId});
+      // Re-apply the Site & Property publication review gate so an
+      // unverified publisher cannot bypass moderation by archiving a
+      // pending_review property and relisting it as active.
+      const relistPublisher = listing.category === "Site & Property" ?
+        await loadListingPublisher(transaction, uid, request, listing) :
+        null;
+      const relistStatus = relistPublisher &&
+        relistPublisher.listingStatus === "pending_review" ?
+        "pending_review" :
+        "active";
       if (newListingSnapshot.exists) {
         throw new CommandPolicyError(
             "already-exists",
@@ -1253,8 +1300,15 @@ function createMarketplaceCommands(
         "expiredAt", "listingDurationDays", "renewalCount",
         "lifecycleVersion", "expiryWarningSentAt", "expiryWarningFor",
       ]) delete clone[field];
+      if (relistStatus === "pending_review") {
+        clone.moderationReason = "unverified_property_publisher";
+        clone.brokerageVerified = false;
+      } else if (listing.category === "Site & Property") {
+        delete clone.moderationReason;
+        clone.brokerageVerified = true;
+      }
       Object.assign(clone, {
-        status: "active",
+        status: relistStatus,
         saleStatus: "available",
         source: "marketplace_relist_callable",
         relistedFromListingId: listingId,
@@ -1283,7 +1337,11 @@ function createMarketplaceCommands(
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
-      const result = {listingId: newListingId, relistedFromListingId: listingId};
+      const result = {
+        listingId: newListingId,
+        relistedFromListingId: listingId,
+        status: relistStatus,
+      };
       transaction.create(newListingRef, clone);
       if (locationSnapshot.exists) {
         transaction.create(newLocationRef, {

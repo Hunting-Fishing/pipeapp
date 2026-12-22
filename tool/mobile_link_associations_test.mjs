@@ -69,6 +69,8 @@ test("association documents use the approved application identities", () => {
         ["/partner/*", false],
         ["/insurance", false],
         ["/insurance/*", false],
+        ["/real-estate", false],
+        ["/real-estate/*", false],
         ["/shop", false],
         ["/shop/*", false],
         ["/auth/action", false],

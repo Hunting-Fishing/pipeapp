@@ -527,7 +527,16 @@ function buildSearchTokensFromText(...parts) {
   return [...tokens];
 }
 
-function mapCreaDdfPropertyToListing(property, sellerUid) {
+function slugifyDdfIdentifier(value, fallback = "brokerage") {
+  const slug = String(value || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/gu, "-")
+      .replace(/^-+|-+$/gu, "")
+      .slice(0, 48);
+  return slug || fallback;
+}
+
+function mapCreaDdfPropertyToListing(property, explicitSellerUid = "", options = {}) {
   const listingKey = String(property.ListingKey || property.ListingId || "").trim();
   if (!listingKey) return null;
   const mlsNumber = String(property.ListingId || listingKey).trim();
@@ -537,14 +546,14 @@ function mapCreaDdfPropertyToListing(property, sellerUid) {
   let productType = "Real Estate & Property";
   if (subType.includes("vacant") || subType.includes("lot")) {
     productType = "Lots & Vacant Land";
-  } else if (subType.includes("agri") || subType.includes("farm") || subType.includes("land")) {
-    productType = "Land & Acreage";
+  } else if (subType.includes("agri") || subType.includes("farm") || subType.includes("ranch") || subType.includes("land")) {
+    productType = "Farm & Ranch Land";
   } else if (subType.includes("business")) {
     productType = "Business for Sale";
   } else if (subType.includes("industrial") || subType.includes("warehouse")) {
-    productType = "Shop & Building";
+    productType = "Industrial Real Estate";
   } else if (subType.includes("commercial") || subType.includes("retail") || subType.includes("office")) {
-    productType = "Commercial Facility";
+    productType = "Commercial Property";
   }
 
   const rawPrice = Number(property.ListPrice || property.LeaseAmount || 0);
@@ -557,8 +566,23 @@ function mapCreaDdfPropertyToListing(property, sellerUid) {
       .slice(0, 12);
 
   const officeName = String(
-      property.ListOfficeName || "eXp Realty of Canada, Inc.",
+      property.ListOfficeName || "Licensed Brokerage (CREA DDF®)",
   ).trim();
+  const agentName = String(property.ListAgentFullName || "").trim();
+  const officeSlug = slugifyDdfIdentifier(
+      property.ListOfficeMlsId || officeName,
+      "licensed-brokerage",
+  );
+  const agentSlug = slugifyDdfIdentifier(
+      property.ListAgentMlsId || agentName || officeSlug,
+      officeSlug,
+  );
+  const resolvedSellerUid = String(explicitSellerUid || "").trim() ||
+    `ddf_brokerage_${agentSlug}`;
+  const resolvedSellerName = [agentName, officeName]
+      .filter(Boolean)
+      .join(" — ")
+      .slice(0, 160);
   const titleSummary = String(
       property.UnparsedAddress ||
       [city, province].filter(Boolean).join(", ") ||
@@ -593,7 +617,7 @@ function mapCreaDdfPropertyToListing(property, sellerUid) {
       title,
       category: "Site & Property",
       productType,
-      transactionType: isLease ? "For Rent / Lease" : "For Sale",
+      transactionType: isLease ? "For Rent" : "For Sale",
       status: "active",
       currency: "CAD",
       price,
@@ -613,20 +637,28 @@ function mapCreaDdfPropertyToListing(property, sellerUid) {
       buildingArea,
       buildingAreaUnit: "Square feet",
       zoningOrUse: String(property.ZoningDescription || property.Zoning || "").trim(),
-      propertyOffering: productType === "Business for Sale" ?
-        "Turnkey business & real estate" :
-        (buildingArea ? "Land & buildings" : "Land only"),
-      propertyInterest: isLease ? "Commercial lease" : "Freehold / fee simple",
+      propertyOffering: isLease ?
+        "Lease or tenancy interest" :
+        productType === "Business for Sale" ?
+          "Business and property" :
+          (buildingArea ? "Land and buildings" : "Land only"),
+      propertyInterest: isLease ? "Leasehold interest" : "Freehold / fee simple",
       listingRepresentation: "Licensed Realtor / Brokerage",
-      brokerageEntityId: "exp-realty-canada",
+      brokerageEntityId: officeSlug,
       brokerageName: officeName,
+      brokerageVerified: true,
       agentLicenseNumber: String(property.ListAgentMlsId || "").trim(),
       agentJurisdiction: `CA-${province.slice(0, 2).toUpperCase()}`,
       mlsNumber,
       realtorCaUrl,
       ddfSynced: true,
       ddfListingKey: listingKey,
-      sellerUid,
+      sellerUid: resolvedSellerUid,
+      sellerName: resolvedSellerName,
+      inquiryMode: explicitSellerUid ? "direct_chat" : "external_brokerage_lead",
+      ...(options.importedByAdminUid ? {
+        ddfImportedByAdminUid: String(options.importedByAdminUid),
+      } : {}),
       imageUrls,
       primaryImageUrl: imageUrls[0] || "",
       searchTokens: buildSearchTokensFromText(
@@ -685,35 +717,81 @@ async function requestCreaDdfAccessToken({
 async function fetchCreaDdfProperties({
   accessToken,
   odataFilter = "",
-  top = 50,
+  top = 500,
+  pageSize = 100,
   fetchImpl = globalThis.fetch,
 }) {
-  const boundedTop = Math.min(Math.max(Number(top) || 25, 1), 100);
-  const url = new URL("https://ddfapi.realtor.ca/odata/v1/Property");
-  url.searchParams.set("$top", String(boundedTop));
-  url.searchParams.set("$count", "true");
-  if (typeof odataFilter === "string" && odataFilter.trim() !== "") {
-    url.searchParams.set("$filter", odataFilter.trim());
+  const maxRecords = Math.min(Math.max(Number(top) || 500, 1), 2000);
+  const boundedPageSize = Math.min(Math.max(Number(pageSize) || 100, 1), 100);
+  const records = [];
+  let totalCount = null;
+  let pagesFetched = 0;
+  let nextUrl = null;
+  const maxPages = Math.ceil(maxRecords / boundedPageSize) + 1;
+
+  while (records.length < maxRecords && pagesFetched < maxPages) {
+    const remaining = maxRecords - records.length;
+    const requestTop = Math.min(boundedPageSize, remaining);
+    let requestUrl = nextUrl;
+    if (!requestUrl) {
+      const url = new URL("https://ddfapi.realtor.ca/odata/v1/Property");
+      url.searchParams.set("$top", String(requestTop));
+      url.searchParams.set("$count", "true");
+      if (records.length > 0) {
+        url.searchParams.set("$skip", String(records.length));
+      }
+      if (typeof odataFilter === "string" && odataFilter.trim() !== "") {
+        url.searchParams.set("$filter", odataFilter.trim());
+      }
+      requestUrl = url.toString();
+    }
+
+    const response = await fetchImpl(requestUrl, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Accept": "application/json",
+      },
+    });
+    if (!response.ok) {
+      throw new ExpIntegrationError(
+          "unavailable",
+          `CREA DDF® Property endpoint returned HTTP ${response.status}.`,
+      );
+    }
+    const payload = await response.json();
+    const pageRecords = payload && Array.isArray(payload.value) ?
+      payload.value :
+      [];
+    if (totalCount === null && typeof payload["@odata.count"] === "number") {
+      totalCount = payload["@odata.count"];
+    }
+    pagesFetched += 1;
+    if (pageRecords.length === 0) break;
+
+    for (const item of pageRecords) {
+      records.push(item);
+      if (records.length >= maxRecords) break;
+    }
+
+    const odataNext = payload && typeof payload["@odata.nextLink"] === "string" ?
+      payload["@odata.nextLink"].trim() :
+      "";
+    if (odataNext && odataNext.startsWith("https://ddfapi.realtor.ca/")) {
+      nextUrl = odataNext;
+    } else if (totalCount !== null && records.length < totalCount &&
+        pageRecords.length >= requestTop) {
+      nextUrl = null;
+    } else {
+      break;
+    }
   }
-  const response = await fetchImpl(url.toString(), {
-    method: "GET",
-    headers: {
-      "Authorization": `Bearer ${accessToken}`,
-      "Accept": "application/json",
-    },
-  });
-  if (!response.ok) {
-    throw new ExpIntegrationError(
-        "unavailable",
-        `CREA DDF® Property endpoint returned HTTP ${response.status}.`,
-    );
-  }
-  const payload = await response.json();
-  const records = payload && Array.isArray(payload.value) ? payload.value : [];
-  const totalCount = typeof payload["@odata.count"] === "number" ?
-    payload["@odata.count"] :
-    records.length;
-  return {records, totalCount};
+
+  return {
+    records,
+    totalCount: totalCount !== null ? totalCount : records.length,
+    pagesFetched,
+  };
 }
 
 async function syncCreaDdfToFirestore({
@@ -729,16 +807,19 @@ async function syncCreaDdfToFirestore({
     clientSecret: credentials.creaDdfClientSecret,
     fetchImpl,
   });
-  const {records, totalCount} = await fetchCreaDdfProperties({
+  const {records, totalCount, pagesFetched} = await fetchCreaDdfProperties({
     accessToken: token,
     odataFilter: credentials.creaDdfOdataFilter || "",
-    top: credentials.creaDdfMaxListings || 50,
+    top: credentials.creaDdfMaxListings || 500,
     fetchImpl,
   });
 
-  const sellerUid = String(credentials.creaDdfSellerUid || actorUid || "").trim();
+  // Never attribute brokerage MLS listings to the admin who triggered sync.
+  const explicitSellerUid = String(credentials.creaDdfSellerUid || "").trim();
   const mapped = records
-      .map((item) => mapCreaDdfPropertyToListing(item, sellerUid))
+      .map((item) => mapCreaDdfPropertyToListing(item, explicitSellerUid, {
+        importedByAdminUid: actorUid || "",
+      }))
       .filter(Boolean);
 
   if (dryRun) {
@@ -753,14 +834,17 @@ async function syncCreaDdfToFirestore({
   }
 
   const activeDocIds = new Set(mapped.map((entry) => entry.docId));
-  const batch = db.batch();
+  const writeOps = [];
   for (const entry of mapped) {
     const ref = db.collection("public_listings").doc(entry.docId);
-    batch.set(ref, {
-      ...entry.payload,
-      updatedAt: FieldValue.serverTimestamp(),
-      ddfLastSyncedAt: FieldValue.serverTimestamp(),
-    }, {merge: true});
+    writeOps.push({
+      ref,
+      data: {
+        ...entry.payload,
+        updatedAt: FieldValue.serverTimestamp(),
+        ddfLastSyncedAt: FieldValue.serverTimestamp(),
+      },
+    });
   }
 
   // CREA DDF® 24-hour freshness compliance: archive previously synced DDF
@@ -768,26 +852,39 @@ async function syncCreaDdfToFirestore({
   const existingSnapshot = await db
       .collection("public_listings")
       .where("ddfSynced", "==", true)
-      .limit(200)
+      .limit(2000)
       .get();
   let archivedCount = 0;
   for (const existingDoc of existingSnapshot.docs) {
     if (!activeDocIds.has(existingDoc.id) &&
         existingDoc.data().status === "active") {
-      batch.set(existingDoc.ref, {
-        status: "archived",
-        ddfArchivedReason: "removed_from_crea_ddf_feed",
-        updatedAt: FieldValue.serverTimestamp(),
-      }, {merge: true});
+      writeOps.push({
+        ref: existingDoc.ref,
+        data: {
+          status: "archived",
+          ddfArchivedReason: "removed_from_crea_ddf_feed",
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+      });
       archivedCount += 1;
     }
   }
 
-  await batch.commit();
+  // Commit in chunks of 400 to stay safely below Firestore's 500-op batch cap.
+  const CHUNK_SIZE = 400;
+  for (let i = 0; i < writeOps.length; i += CHUNK_SIZE) {
+    const batch = db.batch();
+    const chunk = writeOps.slice(i, i + CHUNK_SIZE);
+    for (const op of chunk) {
+      batch.set(op.ref, op.data, {merge: true});
+    }
+    await batch.commit();
+  }
   return {
     ok: true,
     dryRun: false,
     totalAvailableInFeed: totalCount,
+    pagesFetched,
     upsertedCount: mapped.length,
     archivedCount,
     syncedAt: new Date().toISOString(),

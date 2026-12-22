@@ -169,7 +169,7 @@ class ExpRealtyAccountApplicationCard extends StatefulWidget {
 
 class _ExpRealtyAccountApplicationCardState
     extends State<ExpRealtyAccountApplicationCard> {
-  String _brokerageId = kDefaultExpBrokerageOptions.first.id;
+  String _brokerageId = 'other-licensed-brokerage';
   final _customBrokerage = TextEditingController();
   String _jurisdiction = kNorthAmericaRealtorJurisdictions.first;
   String _role = 'Commercial & Land Agent';
@@ -320,8 +320,8 @@ class _ExpRealtyAccountApplicationCardState
                             Expanded(
                               child: Text(
                                 isVerifiedRealtor
-                                    ? 'Verified Realtor / eXp Realty Profile Active'
-                                    : 'eXp Realty & Licensed Realtor Program',
+                                    ? 'Verified Licensed Brokerage / Realtor Profile Active'
+                                    : 'Real Estate Brokerage & Licensed Agent Program',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w900,
                                   fontSize: 15,
@@ -343,13 +343,13 @@ class _ExpRealtyAccountApplicationCardState
                         const SizedBox(height: 8),
                         if (isVerifiedRealtor) ...[
                           Text(
-                            'Brokerage: ${verifiedData?['brokerageName'] ?? 'eXp Realty'}\n'
+                            'Brokerage: ${verifiedData?['brokerageName'] ?? 'Licensed Brokerage Partner'}\n'
                             'Jurisdiction: ${verifiedData?['jurisdiction'] ?? ''} • License #: ${verifiedData?['licenseNumber'] ?? ''}',
                             style: const TextStyle(fontSize: 13),
                           ),
                         ] else ...[
                           const Text(
-                            'Connect your eXp Realty or licensed real estate brokerage credentials to display verified brokerage attribution on Land, Property & Business listings and receive buyer/seller representation leads.',
+                            'Connect your licensed real estate brokerage or agent credentials to display verified brokerage attribution on Site & Property listings and receive buyer/seller representation leads.',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: PipeBuyerColors.muted,
@@ -549,7 +549,7 @@ class ExpRealtyListingRepresentationSection extends StatelessWidget {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Listing Representation & eXp Realty Brokerage',
+                      'Listing Representation & Licensed Brokerage',
                       style: TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -557,7 +557,7 @@ class ExpRealtyListingRepresentationSection extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Select whether this property or business is offered directly by the owner or represented by an eXp Realty / licensed real estate agent.',
+                'Select whether this property or business is offered directly by the owner or represented by a licensed real estate brokerage or agent.',
                 style: TextStyle(fontSize: 12, color: PipeBuyerColors.muted),
               ),
               const SizedBox(height: 10),
@@ -574,7 +574,7 @@ class ExpRealtyListingRepresentationSection extends StatelessWidget {
                   ),
                   DropdownMenuItem(
                     value: 'Licensed Realtor / Brokerage',
-                    child: Text('Licensed Realtor / eXp Realty Brokerage'),
+                    child: Text('Licensed Realtor / Brokerage Partner'),
                   ),
                 ],
                 onChanged: (val) {
@@ -697,7 +697,7 @@ class _ExpRealtyLeadInquiryCardState extends State<ExpRealtyLeadInquiryCard> {
       PipeFeedback.show(
         context,
         message:
-            'Sign in first to request an eXp Realty commercial/land agent.',
+            'Sign in first to request a licensed commercial or land real estate agent.',
         tone: PipeStatusTone.warning,
       );
       return;
@@ -711,7 +711,7 @@ class _ExpRealtyLeadInquiryCardState extends State<ExpRealtyLeadInquiryCard> {
           context: context,
           builder: (dialogContext) => StatefulBuilder(
             builder: (dialogContext, setModalState) => AlertDialog(
-              title: const Text('Connect with an eXp Realty Agent'),
+              title: const Text('Connect with a Licensed Real Estate Agent'),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -769,7 +769,7 @@ class _ExpRealtyLeadInquiryCardState extends State<ExpRealtyLeadInquiryCard> {
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(dialogContext, true),
-                  child: const Text('Send to eXp Realty Desk'),
+                  child: const Text('Send to Brokerage Desk'),
                 ),
               ],
             ),
@@ -802,7 +802,7 @@ class _ExpRealtyLeadInquiryCardState extends State<ExpRealtyLeadInquiryCard> {
       if (!mounted) return;
       PipeFeedback.show(
         context,
-        message: 'Your eXp Realty agent inquiry has been submitted!',
+        message: 'Your real estate agent inquiry has been submitted!',
         tone: PipeStatusTone.success,
       );
     } catch (error) {
@@ -857,7 +857,7 @@ class _ExpRealtyLeadInquiryCardState extends State<ExpRealtyLeadInquiryCard> {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Connect with a verified eXp Realty Land & Commercial agent for offers, valuation, and closing support.',
+                      'Connect with a verified licensed Land & Commercial real estate agent for offers, valuation, and closing support.',
                       style: TextStyle(
                         fontSize: 12,
                         color: PipeBuyerColors.muted,
@@ -1315,8 +1315,8 @@ class _ExpRealtyAdminControlPanelState
       {
         'ownerUid': applicantUid,
         'active': approve,
-        'brokerageEntityId': data['brokerageEntityId'] ?? 'exp-realty-canada',
-        'brokerageName': data['brokerageName'] ?? 'eXp Realty',
+        'brokerageEntityId': data['brokerageEntityId'] ?? 'other-licensed-brokerage',
+        'brokerageName': data['brokerageName'] ?? 'Licensed Brokerage Partner',
         'jurisdiction': data['jurisdiction'] ?? '',
         'role': data['role'] ?? 'Real Estate Agent',
         'licenseNumber': data['licenseNumber'] ?? '',
@@ -1373,7 +1373,7 @@ class _ExpRealtyAdminControlPanelState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'eXp Realty & Licensed Realtor Integration',
+                            'Real Estate Brokerage & Licensed Agent Integration',
                             style: TextStyle(
                               fontWeight: FontWeight.w900,
                               fontSize: 16,
@@ -1405,7 +1405,7 @@ class _ExpRealtyAdminControlPanelState
                       ? null
                       : (val) => _updateConfig(current: config, enabled: val),
                   title: const Text(
-                    'Enable eXp Realty Agent & Brokerage Program (Master Switch)',
+                    'Enable Real Estate Brokerage & Agent Program (Master Switch)',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   subtitle: const Text(
@@ -1440,7 +1440,7 @@ class _ExpRealtyAdminControlPanelState
                     'Brokerage & MLS® Attribution on Site & Property Listings',
                   ),
                   subtitle: const Text(
-                    'Show eXp Realty brokerage entity, license #, and MLS® fields on property listings.',
+                    'Show licensed brokerage entity, license #, and MLS® fields on property listings.',
                   ),
                 ),
                 SwitchListTile(
@@ -1453,7 +1453,7 @@ class _ExpRealtyAdminControlPanelState
                             buyerAgentLeadRoutingEnabled: val,
                           ),
                   title: const Text(
-                    'Buyer & Seller "Connect with an eXp Realty Agent" Lead Desk',
+                    'Buyer & Seller "Connect with a Licensed Agent" Lead Desk',
                   ),
                   subtitle: const Text(
                     'Allow property buyers and sellers to request representation from a verified eXp agent.',
@@ -1499,7 +1499,7 @@ class _ExpRealtyAdminControlPanelState
                     color: Color(0xFF0878E8),
                   ),
                   title: const Text(
-                    '1. eXp Realty CRM Auto-Lead Sync (BoldTrail / Lofty / Webhook)',
+                    '1. Brokerage CRM Auto-Lead Sync (BoldTrail / Lofty / Webhook)',
                     style:
                         TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                   ),
@@ -1892,7 +1892,7 @@ class _ExpRealtyAdminControlPanelState
                                 : Colors.orange,
                           ),
                           title: Text(
-                            '${d['displayName'] ?? d['email'] ?? doc.id} — ${d['brokerageName'] ?? 'eXp Realty'}',
+                            '${d['displayName'] ?? d['email'] ?? doc.id} — ${d['brokerageName'] ?? 'Licensed Brokerage Partner'}',
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           subtitle: Text(
@@ -1950,7 +1950,7 @@ class _ExpRealtyAdminControlPanelState
                 ),
                 const Divider(height: 24),
                 const Text(
-                  'eXp Realty Buyer & Seller Representation Leads',
+                  'Brokerage Buyer & Seller Representation Leads',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                 ),
                 const SizedBox(height: 8),

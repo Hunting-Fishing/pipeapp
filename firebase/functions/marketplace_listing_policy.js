@@ -46,6 +46,10 @@ const publicListingFields = new Set([
   "netOperatingIncome",
   "annualPropertyTax",
   "leaseDetails",
+  "legalLandDescription",
+  "surfaceLeaseDetails",
+  "wellOrLeaseIdentifiers",
+  "mineralAndRoyaltyRights",
   "propertyFeatures",
   "listingRepresentation",
   "brokerageEntityId",
@@ -117,6 +121,8 @@ const longTextFields = new Set([
   "engineDetails",
   "attachments",
   "leaseDetails",
+  "surfaceLeaseDetails",
+  "mineralAndRoyaltyRights",
 ]);
 
 const dateFields = new Set(["auctionStartAt", "auctionEndAt"]);
@@ -187,6 +193,8 @@ function buildMarketplaceSearchTokens(listing) {
     "zoningOrUse",
     "propertyFeatures",
     "brokerageName",
+    "legalLandDescription",
+    "wellOrLeaseIdentifiers",
     "mlsNumber",
     "condition",
     "publicLocationName",

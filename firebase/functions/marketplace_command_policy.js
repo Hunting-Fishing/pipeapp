@@ -292,8 +292,14 @@ function validateListingDetailsUpdate({listing, actorUid, data}) {
   return {changes, currentRevision, nextRevision: currentRevision + 1};
 }
 
-function validateListingTransition({listing, actorUid, action}) {
-  if (!listing || listing.sellerUid !== actorUid) {
+function validateListingTransition({
+  listing,
+  actorUid,
+  action,
+  isAdmin = false,
+  brokerageVerified = false,
+}) {
+  if (!listing || (listing.sellerUid !== actorUid && !isAdmin)) {
     throw new CommandPolicyError(
         "permission-denied",
         "Only the listing owner can change this listing.",
@@ -307,11 +313,16 @@ function validateListingTransition({listing, actorUid, action}) {
   }
   const transitions = {
     pause: {from: ["active"], to: "paused"},
-    activate: {from: ["paused"], to: "active"},
+    activate: {
+      from: isAdmin || brokerageVerified ?
+        ["paused", "pending_review"] :
+        ["paused"],
+      to: "active",
+    },
     mark_sold: {from: ["active", "pending_sale"], to: "sold"},
     mark_fulfilled: {from: ["active", "paused"], to: "fulfilled"},
     archive: {
-      from: ["active", "paused", "sold", "fulfilled"],
+      from: ["active", "paused", "pending_review", "sold", "fulfilled"],
       to: "archived",
     },
   };

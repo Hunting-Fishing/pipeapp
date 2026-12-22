@@ -154,7 +154,9 @@ test("CREA DDF OAuth2 + OData sync maps commercial properties and archives stale
 
   assert.equal(mapped.docId, "ddf_29481022");
   assert.equal(mapped.payload.category, "Site & Property");
-  assert.equal(mapped.payload.productType, "Shop & Building");
+  assert.equal(mapped.payload.productType, "Industrial Real Estate");
+  assert.equal(mapped.payload.transactionType, "For Sale");
+  assert.equal(mapped.payload.propertyOffering, "Land and buildings");
   assert.equal(mapped.payload.mlsNumber, "E4410992");
   assert.equal(mapped.payload.ddfSynced, true);
   assert.match(mapped.payload.description, /Powered by REALTOR\.ca/u);
@@ -245,4 +247,115 @@ test("buildPublicIntegrationStatus masks secrets and never returns raw tokens", 
   assert.equal(status.loftyConfigured, true);
   assert.equal(status.creaDdfConfigured, true);
   assert.ok(!serialized.includes("super-secret"));
+});
+
+test("CREA DDF maps valid Site & Property types, For Rent leases, brokerage sellerUid, and paginates >100 listings", async () => {
+  const leaseMapped = mapCreaDdfPropertyToListing({
+    ListingKey: "99001122",
+    ListingId: "C4490123",
+    PropertySubType: "Commercial Retail",
+    LeaseAmount: 4800,
+    City: "Red Deer",
+    StateOrProvince: "Alberta",
+    ListOfficeName: "Sample Commercial Brokerage Inc.",
+    ListAgentFullName: "Alex Mercer",
+    ListAgentMlsId: "AB-55100",
+  }, "", {importedByAdminUid: "admin_uid_should_not_be_seller"});
+
+  assert.equal(leaseMapped.payload.productType, "Commercial Property");
+  assert.equal(leaseMapped.payload.transactionType, "For Rent");
+  assert.equal(leaseMapped.payload.propertyOffering, "Lease or tenancy interest");
+  assert.notEqual(leaseMapped.payload.sellerUid, "admin_uid_should_not_be_seller");
+  assert.equal(leaseMapped.payload.sellerUid, "ddf_brokerage_ab-55100");
+  assert.equal(leaseMapped.payload.sellerName, "Alex Mercer — Sample Commercial Brokerage Inc.");
+  assert.equal(leaseMapped.payload.ddfImportedByAdminUid, "admin_uid_should_not_be_seller");
+
+  const farmMapped = mapCreaDdfPropertyToListing({
+    ListingKey: "99001123",
+    ListingId: "A2188011",
+    PropertySubType: "Agricultural Farm",
+    ListPrice: 950000,
+    City: "Lacombe",
+    StateOrProvince: "Alberta",
+  });
+  assert.equal(farmMapped.payload.productType, "Farm & Ranch Land");
+  assert.equal(farmMapped.payload.brokerageName, "Licensed Brokerage (CREA DDF®)");
+
+  // Pagination test: 135 listings across 2 pages via @odata.nextLink
+  const page1 = Array.from({length: 100}, (_, i) => ({
+    ListingKey: `k_${i + 1}`,
+    ListingId: `MLS${i + 1}`,
+    PropertySubType: "Commercial",
+    ListPrice: 500000 + i,
+    City: "Calgary",
+    StateOrProvince: "Alberta",
+  }));
+  const page2 = Array.from({length: 35}, (_, i) => ({
+    ListingKey: `k_${i + 101}`,
+    ListingId: `MLS${i + 101}`,
+    PropertySubType: "Industrial",
+    ListPrice: 800000 + i,
+    City: "Edmonton",
+    StateOrProvince: "Alberta",
+  }));
+  const writes = [];
+  const fakeDb = {
+    batch() {
+      return {
+        set(ref, data) {
+          writes.push({id: ref.id, data});
+        },
+        async commit() {},
+      };
+    },
+    collection() {
+      return {
+        doc(id) {
+          return {id};
+        },
+        where() {
+          return {
+            limit() {
+              return {async get() { return {docs: []}; }};
+            },
+          };
+        },
+      };
+    },
+  };
+  const syncResult = await syncCreaDdfToFirestore({
+    db: fakeDb,
+    FieldValue: {serverTimestamp: () => "TS"},
+    credentials: {
+      creaDdfClientId: "id",
+      creaDdfClientSecret: "sec",
+      creaDdfMaxListings: 250,
+    },
+    actorUid: "admin_operator",
+    fetchImpl: async (url) => {
+      if (url === "https://identity.crea.ca/connect/token") {
+        return {ok: true, status: 200, json: async () => ({access_token: "tok"})};
+      }
+      if (url.includes("page=2")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({"@odata.count": 135, value: page2}),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          "@odata.count": 135,
+          "@odata.nextLink": "https://ddfapi.realtor.ca/odata/v1/Property?page=2",
+          value: page1,
+        }),
+      };
+    },
+  });
+  assert.equal(syncResult.upsertedCount, 135);
+  assert.equal(syncResult.pagesFetched, 2);
+  assert.equal(writes.length, 135);
+  assert.ok(writes.every((w) => w.data.sellerUid !== "admin_operator"));
 });
