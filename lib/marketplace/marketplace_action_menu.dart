@@ -678,7 +678,7 @@ class MarketplaceActionTile extends StatelessWidget {
       action.label,
       textAlign: primary ? TextAlign.start : TextAlign.center,
       style: TextStyle(
-        fontSize: primary && !compact ? 20 : 14,
+        fontSize: compact ? (primary ? 14 : 13) : (primary ? 20 : 14),
         fontWeight: FontWeight.w800,
         color: MarketplaceActionTile.navy,
       ),
@@ -703,7 +703,9 @@ class MarketplaceActionTile extends StatelessWidget {
             constraints: BoxConstraints(
               minHeight: compact ? 48 : (primary ? 70 : 112),
             ),
-            padding: const EdgeInsets.all(8),
+            padding: compact && !primary
+                ? const EdgeInsets.symmetric(horizontal: 5, vertical: 6)
+                : const EdgeInsets.all(8),
             child: primary
                 ? Row(
                     children: [
@@ -724,8 +726,12 @@ class MarketplaceActionTile extends StatelessWidget {
                 : Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox(width: 56, height: 44, child: artwork),
-                      const SizedBox(height: 5),
+                      SizedBox(
+                        width: compact ? 24 : 56,
+                        height: compact ? 24 : 44,
+                        child: artwork,
+                      ),
+                      SizedBox(height: compact ? 3 : 5),
                       label,
                       if (action.trailing != null) action.trailing!,
                     ],

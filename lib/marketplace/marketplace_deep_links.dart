@@ -27,6 +27,7 @@ class MarketplaceDeepLinks {
   static const insuranceProviderApplyRouteName =
       'commercial-insurance-provider-apply';
   static const insuranceAdminRouteName = 'commercial-insurance-admin';
+  static const realEstateHubRouteName = 'real-estate-hub';
   static const shopStoreRouteName = 'pipebuyer-shop-store';
   static const shopVendorApplyRouteName = 'pipebuyer-shop-vendor-apply';
   static const shopVendorApplyAliasRouteName =
@@ -48,6 +49,7 @@ class MarketplaceDeepLinks {
   static const insuranceHubPath = '/insurance';
   static const insuranceProviderApplyPath = '/insurance/list-provider';
   static const insuranceAdminPath = '/admin/insurance';
+  static const realEstateHubPath = '/real-estate';
   static const shopStorePath = '/shop';
   static const shopVendorApplyPath = '/shop/apply';
   static const shopVendorApplyAliasPath = '/shop/vendors/apply';

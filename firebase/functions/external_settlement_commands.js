@@ -93,7 +93,15 @@ function createExternalSettlementCommands(admin) {
             paymentMethod: "external_settlement",
             paymentProvider: "external",
             paymentProviderStatus: "external_agreed",
-            marketplaceFeeStatus: "pending_collection",
+            marketplaceFeeStatus:
+              sale.marketplaceFeeStatus === "exempt_real_estate" ||
+                (sale.marketplaceFeeSnapshot &&
+                  sale.marketplaceFeeSnapshot.feeClass ===
+                    "real_estate_advertising" &&
+                  Number(sale.marketplaceFeeSnapshot.marketplaceFeeMinor || 0) ===
+                    0) ?
+                "exempt_real_estate" :
+                "pending_collection",
             externalSettlementAgreedAt: FieldValue.serverTimestamp(),
           } : {}),
           updatedAt: FieldValue.serverTimestamp(),

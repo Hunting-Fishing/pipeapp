@@ -84,6 +84,25 @@ class AppReleaseNoteEntry {
 const List<AppReleaseNoteEntry> kPipeBuyerReleaseHistory =
     <AppReleaseNoteEntry>[
   AppReleaseNoteEntry(
+    version: '1.0.13',
+    build: 24,
+    dateLabel: 'December 2026',
+    tagLabel: 'IOS REDESIGN & REAL ESTATE HUB',
+    title:
+        'iOS Redesign, 3D Navigation Icons & Real Estate Brokerage Hub',
+    summary:
+        'Merged the full mobile iOS redesign, 12 custom 3D navigation icons, Hybrid More menu, Store Admin & Account polish, and the 0%-commission Real Estate & Brokerage Hub.',
+    screenshotAsset: 'assets/images/marketplace_demo_listing_showcase.jpg',
+    screenshotCaption:
+        'Updated iOS-styled hubs with 3D navigation icons, compact filters, Pipe Buyer wordmark headers, and Real Estate & Brokerage Hub.',
+    highlights: <String>[
+      'Added the Real Estate & Brokerage Hub (/real-estate) with 0%-commission flat-fee plans, MLS sample listings, and brokerage intake.',
+      'Rolled out the unified light iOS design system across Store Admin, Partner With Us, Account Settings, Directory, Insurance, Shop, and admin sub-portals.',
+      'Bundled 12 studio 3D navigation icons across Home Quick Actions, the Hybrid More menu (compact 2×2 Quick Access), and the mobile footer.',
+      'Updated compact mobile headers with the Pipe Buyer wordmark logo, live running version footer, © 2026 Pipe Buyer™ · 366 Industries Group LLC copyright line, and sign-in update checks.',
+    ],
+  ),
+  AppReleaseNoteEntry(
     version: '1.0.12',
     build: 23,
     dateLabel: 'December 2026',

@@ -57,6 +57,7 @@ void main() {
     String? title,
     List<Widget>? phoneActions,
     double keyboardInset = 0,
+    TargetPlatform platform = TargetPlatform.android,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 900);
@@ -67,6 +68,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        theme: ThemeData(platform: platform),
         builder: textScaler == null
             ? null
             : (context, child) => MediaQuery(
@@ -104,6 +106,39 @@ void main() {
     expect(find.byType(NavigationRail), findsNothing);
     expect(find.byTooltip('Open navigation'), findsOneWidget);
   });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('keeps the wordmark beside the page title on $platform', (
+      tester,
+    ) async {
+      int? destination;
+      await pumpShell(
+        tester,
+        width: 320,
+        selectedPageIndex: 7,
+        title: 'Dispatch',
+        textScaler: const TextScaler.linear(1.4),
+        platform: platform,
+        phoneActions: const [
+          IconButton(onPressed: null, icon: Icon(Icons.search)),
+        ],
+        onDestinationSelected: (value) => destination = value,
+      );
+
+      final logo = find.byTooltip('Pipe Buyer home');
+      final title = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Dispatch'),
+      );
+      expect(logo.hitTestable(), findsOneWidget);
+      expect(title.hitTestable(), findsOneWidget);
+      expect(tester.getRect(logo).right, lessThan(tester.getRect(title).left));
+      expect(tester.getSize(logo).height, greaterThanOrEqualTo(48));
+      await tester.tap(logo);
+      expect(destination, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('all five phone tabs are labelled with larger text', (
     tester,

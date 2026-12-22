@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/design/pipe_buyer_components.dart';
 import '../core/design/pipe_buyer_theme.dart';
+import 'marketplace_action_menu.dart';
 import 'marketplace_dispatch_directory.dart';
 import 'marketplace_dispatch_my_requests_page.dart';
 import 'marketplace_dispatch_request_service_page.dart';
@@ -250,26 +251,79 @@ class _MarketplaceDispatchNavigationState
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (constraints.maxWidth < 520) {
+          const gap = 8.0;
+          final largeType = MediaQuery.textScalerOf(context).scale(14) > 19;
+          final width = constraints.maxWidth >= 286 && !largeType
+              ? (constraints.maxWidth - gap) / 2
+              : constraints.maxWidth;
+          final actions = [
+            MarketplaceMenuAction(
+              label: 'Dashboard',
+              icon: Icons.dashboard_outlined,
+              asset: 'pipe_buyer_directory_options.webp',
+              selected: visibleSelection == DispatchSection.dashboard,
+              onTap: () => select(DispatchSection.dashboard),
+            ),
+            MarketplaceMenuAction(
+              label: 'Request Service',
+              icon: Icons.add_road_outlined,
+              asset: 'pipe_buyer_action_dispatch.webp',
+              selected: false,
+              onTap: () => select(DispatchSection.requestService),
+            ),
+            MarketplaceMenuAction(
+              label: 'Directory',
+              icon: Icons.business_outlined,
+              asset: 'pipe_buyer_directory_town.webp',
+              selected: visibleSelection == DispatchSection.directory,
+              onTap: () => select(DispatchSection.directory),
+            ),
+            MarketplaceMenuAction(
+              label: 'Jobs',
+              icon: Icons.work_outline,
+              asset: 'pipe_buyer_directory_sort.webp',
+              selected: visibleSelection == DispatchSection.jobs,
+              onTap: () => select(DispatchSection.jobs),
+            ),
+            MarketplaceMenuAction(
+              label: 'Search for Services',
+              icon: Icons.manage_search_rounded,
+              asset: 'pipe_buyer_action_service_search.webp',
+              selected: false,
+              onTap: () => MarketplaceNavigation.openSearchServices(context),
+            ),
+            MarketplaceMenuAction(
+              label: 'My Requests',
+              icon: Icons.assignment_outlined,
+              asset: 'pipe_buyer_action_wanted.webp',
+              selected: false,
+              onTap: () => _openMyDispatchRequests(context),
+            ),
+            MarketplaceMenuAction(
+              label: widget.accountState.providerActionLabel,
+              icon: Icons.add_business_outlined,
+              asset: 'pipe_buyer_action_list_services.webp',
+              selected: false,
+              onTap: widget.onProviderAction,
+            ),
+          ];
+          return Wrap(spacing: gap, runSpacing: gap, children: [
+            for (final action in actions)
+              SizedBox(
+                  width: width,
+                  child: MarketplaceActionTile(
+                    action: action,
+                    compact: true,
+                  )),
+            roleBadge,
+          ]);
+        }
         if (constraints.maxWidth < 1320) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (constraints.maxWidth < 520)
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final segment in segments)
-                      ChoiceChip(
-                        avatar: segment.icon,
-                        label: segment.label!,
-                        selected: visibleSelection == segment.value,
-                        onSelected: (_) => select(segment.value),
-                      ),
-                  ],
-                )
-              else
-                navigation,
+              navigation,
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,

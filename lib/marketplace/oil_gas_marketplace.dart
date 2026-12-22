@@ -49,6 +49,7 @@ import 'marketplace_account_device_repository.dart';
 import 'marketplace_admin_access.dart';
 import 'marketplace_admin_dashboard.dart';
 import 'marketplace_exp_realty.dart';
+import 'marketplace_real_estate_demo_listings.dart';
 import 'marketplace_avatar_image.dart';
 import 'marketplace_auctions_page.dart';
 import 'marketplace_browse_filters.dart';
@@ -1453,7 +1454,7 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
         },
         title: [
           'Home',
-          'Browse',
+          'Marketplace',
           _createWantedRequested
               ? 'Wanted Ads & RFQs'
               : (_createAuctionRequested ? 'Create Auction' : 'Create Listing'),
@@ -1893,6 +1894,16 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
                   onTap: () {
                     _closeDrawerIfOpen();
                     MarketplaceNavigation.openInsuranceHub(context);
+                  },
+                ),
+                MarketplaceMenuAction(
+                  icon: Icons.real_estate_agent_outlined,
+                  label: 'Real Estate & Brokerages',
+                  subtitle: '0% commission hub',
+                  selected: false,
+                  onTap: () {
+                    _closeDrawerIfOpen();
+                    MarketplaceNavigation.openRealEstateHub(context);
                   },
                 ),
                 MarketplaceMenuAction(
@@ -3949,6 +3960,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                               compact: true,
                               action: MarketplaceMenuAction(
                                 label: widget.category ?? 'All categories',
+                                asset: 'pipe_buyer_action_browse.webp',
                                 icon: Icons.grid_view_rounded,
                                 selected: widget.category != null,
                                 onTap: () => _showCategoryPicker(
@@ -3964,10 +3976,16 @@ class _BrowsePageState extends State<_BrowsePage> {
                               leading: Badge(
                                 isLabelVisible: _filters.activeCount > 0,
                                 label: Text('${_filters.activeCount}'),
-                                child: const Icon(Icons.tune_rounded, size: 23),
+                                child: ExcludeSemantics(
+                                  child: Image.asset(
+                                    'assets/images/pipe_buyer_directory_options.webp',
+                                    errorBuilder: (_, __, ___) => const Icon(Icons.tune_rounded, size: 23),
+                                  ),
+                                ),
                               ),
                               action: MarketplaceMenuAction(
                                 label: 'Filters',
+                                asset: 'pipe_buyer_directory_options.webp',
                                 icon: Icons.tune_rounded,
                                 selected: _filters.activeCount > 0,
                                 onTap: _showFilters,
@@ -3978,6 +3996,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                               compact: true,
                               action: MarketplaceMenuAction(
                                 label: 'Alerts',
+                                asset: 'pipe_buyer_browse_alerts.webp',
                                 icon: Icons.notifications_outlined,
                                 selected: false,
                                 onTap: _openSavedSearchAlertsModal,
@@ -3987,6 +4006,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                               compact: true,
                               action: MarketplaceMenuAction(
                                 label: 'Map',
+                                asset: 'pipe_buyer_browse_map.webp',
                                 icon: Icons.map_outlined,
                                 selected: false,
                                 onTap: () => Navigator.of(context).push(
@@ -4000,6 +4020,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                               compact: true,
                               action: MarketplaceMenuAction(
                                 label: 'Color key',
+                                asset: 'pipe_buyer_browse_color_key.webp',
                                 icon: Icons.info_outline,
                                 selected: false,
                                 onTap: () =>
@@ -4010,6 +4031,7 @@ class _BrowsePageState extends State<_BrowsePage> {
                               compact: true,
                               action: MarketplaceMenuAction(
                                 label: 'List Now',
+                                asset: 'pipe_buyer_action_sell.webp',
                                 icon: Icons.add_box_outlined,
                                 selected: false,
                                 onTap: widget.onList,
@@ -4122,6 +4144,55 @@ class _BrowsePageState extends State<_BrowsePage> {
                 ),
               ],
             ),
+            if (activeNormalizedCategory == 'Site & Property') ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: PipeBuyerIosTokens.border),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.real_estate_agent_outlined,
+                      color: PipeBuyerColors.orange,
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Real Estate & Brokerage Hub (0% Commission)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                              color: PipeBuyerColors.ink,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Preview MLS® sample listings or apply for brokerage listing rights.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: PipeBuyerColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.tonal(
+                      onPressed: () =>
+                          MarketplaceNavigation.openRealEstateHub(context),
+                      child: const Text('Open Hub'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (activeNormalizedCategory == 'Pipe & Tubing' ||
                 _filters.pipeBand != null) ...[
               const SizedBox(height: 8),
@@ -7416,6 +7487,10 @@ class _ListingDetailsState extends State<_ListingDetails> {
       'netOperatingIncome',
       'annualPropertyTax',
       'leaseDetails',
+      'legalLandDescription',
+      'surfaceLeaseDetails',
+      'wellOrLeaseIdentifiers',
+      'mineralAndRoyaltyRights',
       'propertyFeatures',
     ];
     return fields.any((field) {
@@ -7521,6 +7596,14 @@ class _ListingDetailsState extends State<_ListingDetails> {
         suffix: ' / year');
     addRow('Lease / rights details', details['leaseDetails'],
         Icons.description_outlined);
+    addRow('Legal land description', details['legalLandDescription'],
+        Icons.pin_drop_outlined);
+    addRow('Surface lease details', details['surfaceLeaseDetails'],
+        Icons.oil_barrel_outlined);
+    addRow('Well / lease identifiers', details['wellOrLeaseIdentifiers'],
+        Icons.confirmation_number_outlined);
+    addRow('Mineral & royalty rights', details['mineralAndRoyaltyRights'],
+        Icons.layers_outlined);
     addRow('Listed by', details['listingRepresentation'], Icons.badge_outlined);
     addRow('Representing brokerage', details['brokerageName'],
         Icons.business_outlined);
@@ -7588,6 +7671,37 @@ class _ListingDetailsState extends State<_ListingDetails> {
             ),
           ],
           if (listing.category == 'Site & Property') ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.verified_user_outlined,
+                    size: 18,
+                    color: Color(0xFF047857),
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      kRealEstateAdvertisingOnlyDisclosure,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF065F46),
+                        height: 1.38,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             CreaDdfComplianceAttributionNotice(details: details),
             ExpRealtyLeadInquiryCard(
               listingId: listing.id,
@@ -8744,11 +8858,15 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
   final _netOperatingIncome = TextEditingController();
   final _annualPropertyTax = TextEditingController();
   final _leaseDetails = TextEditingController();
+  final _legalLandDescription = TextEditingController();
+  final _surfaceLeaseDetails = TextEditingController();
+  final _wellOrLeaseIdentifiers = TextEditingController();
+  final _mineralAndRoyaltyRights = TextEditingController();
   final _brokerageName = TextEditingController();
   final _agentLicenseNumber = TextEditingController();
   final _mlsNumber = TextEditingController();
   String _listingRepresentation = 'Owner / Principal';
-  String _brokerageEntityId = 'exp-realty-canada';
+  String _brokerageEntityId = 'other-licensed-brokerage';
   String _agentJurisdiction = 'CA-AB (Alberta)';
   DateTime? _auctionStartAt;
   DateTime? _auctionEndAt;
@@ -9473,6 +9591,10 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
     _netOperatingIncome.dispose();
     _annualPropertyTax.dispose();
     _leaseDetails.dispose();
+    _legalLandDescription.dispose();
+    _surfaceLeaseDetails.dispose();
+    _wellOrLeaseIdentifiers.dispose();
+    _mineralAndRoyaltyRights.dispose();
     _brokerageName.dispose();
     _agentLicenseNumber.dispose();
     _mlsNumber.dispose();
@@ -10312,34 +10434,47 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                             fontSize: 24, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 12),
                     MarketplaceMobileHome.tileGrid(context, [
-                      for (final (label, placement, icon) in [
+                      for (final (label, placement, icon, asset) in [
                         (
-                          'I want to sell',
+                          'Sell an item',
                           'Marketplace',
-                          Icons.storefront_outlined
+                          Icons.storefront_outlined,
+                          'pipe_buyer_action_sell.webp',
                         ),
                         (
-                          'I want to rent out equipment',
+                          'Rent out equipment',
                           'For Rent',
-                          Icons.event_available_outlined
+                          Icons.event_available_outlined,
+                          'mobile_home_excavator.webp',
                         ),
                         (
+                          'Request a quote',
                           'Request for Quote',
-                          'Request for Quote',
-                          Icons.request_quote_outlined
+                          Icons.request_quote_outlined,
+                          'pipe_buyer_action_list_services.webp',
                         ),
                         if (widget.auctionsEnabled)
                           (
                             'Timed Buying',
                             'Timed Buying',
-                            Icons.timer_outlined
+                            Icons.timer_outlined,
+                            'pipe_buyer_action_timed_buying.webp',
                           ),
                         if (widget.wantedAdsEnabled)
-                          ('Wanted Ad', 'Wanted Ad', Icons.campaign_outlined),
+                          (
+                            'Post a wanted ad',
+                            'Wanted Ad',
+                            Icons.campaign_outlined,
+                            'pipe_buyer_action_wanted.webp',
+                          ),
                       ])
-                        MobileHomeTile(
+                        MarketplaceActionTile(
+                          compact: true,
+                          action: MarketplaceMenuAction(
                             label: label,
-                            leading: Icon(icon),
+                            icon: icon,
+                            asset: asset,
+                            selected: false,
                             onTap: () {
                               _setPlacement(placement);
                               if (placement == 'For Rent' ||
@@ -10347,7 +10482,9 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
                                 setState(() => _listingType = placement);
                               }
                               _showSellerStage(1);
-                            }),
+                            },
+                          ),
+                        ),
                     ]),
                   ] else if (_sellerStage == 0)
                     _sellerDraft()
@@ -11620,6 +11757,72 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
             ),
             const SizedBox(height: 14),
             const Text(
+              'Oil-lease, surface & land description (optional)',
+              style: TextStyle(fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _legalLandDescription,
+              decoration: const InputDecoration(
+                labelText: 'Legal land description',
+                hintText: 'e.g., NW 14-38-27-W4, Section-Township-Range, or Abstract',
+                prefixIcon: Icon(Icons.pin_drop_outlined),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _surfaceLeaseDetails,
+              minLines: 2,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Surface lease details',
+                hintText: 'Active oil/gas surface lease count and annual rental income',
+                alignLabelWithHint: true,
+                prefixIcon: Icon(Icons.oil_barrel_outlined),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _wellOrLeaseIdentifiers,
+              decoration: const InputDecoration(
+                labelText: 'Well / lease identifiers',
+                hintText: 'e.g., UWI, API number, or RRC / surface lease ID',
+                prefixIcon: Icon(Icons.confirmation_number_outlined),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _mineralAndRoyaltyRights,
+              minLines: 2,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Mineral & royalty rights',
+                hintText: 'Surface rights only vs. mineral / royalty % included',
+                alignLabelWithHint: true,
+                prefixIcon: Icon(Icons.layers_outlined),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
+              ),
+              child: const Text(
+                '0% commission — Site & Property listings are advertising & '
+                'subscription only. Unverified accounts are queued for '
+                'brokerage/compliance review before going live.',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF065F46),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Text(
               'Property features',
               style: TextStyle(fontWeight: FontWeight.w900),
             ),
@@ -12133,6 +12336,14 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
           'netOperatingIncome': marketplaceMoneyValue(_netOperatingIncome.text),
           'annualPropertyTax': marketplaceMoneyValue(_annualPropertyTax.text),
           'leaseDetails': _leaseDetails.text.trim(),
+          if (_legalLandDescription.text.trim().isNotEmpty)
+            'legalLandDescription': _legalLandDescription.text.trim(),
+          if (_surfaceLeaseDetails.text.trim().isNotEmpty)
+            'surfaceLeaseDetails': _surfaceLeaseDetails.text.trim(),
+          if (_wellOrLeaseIdentifiers.text.trim().isNotEmpty)
+            'wellOrLeaseIdentifiers': _wellOrLeaseIdentifiers.text.trim(),
+          if (_mineralAndRoyaltyRights.text.trim().isNotEmpty)
+            'mineralAndRoyaltyRights': _mineralAndRoyaltyRights.text.trim(),
           'propertyFeatures': _propertyFeatures.toList()..sort(),
           'listingRepresentation': _listingRepresentation,
           if (_listingRepresentation == 'Licensed Realtor / Brokerage') ...{
@@ -12285,6 +12496,10 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
       _netOperatingIncome.clear();
       _annualPropertyTax.clear();
       _leaseDetails.clear();
+      _legalLandDescription.clear();
+      _surfaceLeaseDetails.clear();
+      _wellOrLeaseIdentifiers.clear();
+      _mineralAndRoyaltyRights.clear();
       _photos.clear();
       _thumbnailPhotoIndex = null;
       _video = null;

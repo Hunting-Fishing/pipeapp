@@ -272,3 +272,26 @@ test("indexes modelYear and engineDetails in search tokens", () => {
   assert.ok(tokens.includes("x15"));
   assert.ok(tokens.includes("cummins x15"));
 });
+
+test("accepts oil-lease and farmland property fields on Site & Property listings", () => {
+  const result = validateMarketplaceListingInput(validListing({
+    title: "Quarter-Section Farmland with Active Surface Leases",
+    category: "Site & Property",
+    productType: "Farm & Ranch Land",
+    propertyOffering: "Land and buildings",
+    propertyInterest: "Freehold with active lease(s)",
+    legalLandDescription: "NW 14-38-27-W4",
+    surfaceLeaseDetails: "2 active oilfield wellsite surface leases paying $11,400/yr combined.",
+    wellOrLeaseIdentifiers: "100/06-14-038-27W4/00, SL-40921",
+    mineralAndRoyaltyRights: "Surface rights included; freehold mineral rights excluded (Crown minerals).",
+    price: 1490000,
+    priceBasis: "Total property",
+    quantity: 1,
+  }), now, {regulatedListingsEnabled: true});
+  assert.equal(result.legalLandDescription, "NW 14-38-27-W4");
+  assert.match(result.surfaceLeaseDetails, /\$11,400/);
+  assert.equal(result.wellOrLeaseIdentifiers, "100/06-14-038-27W4/00, SL-40921");
+  assert.match(result.mineralAndRoyaltyRights, /Surface rights included/);
+  const tokens = buildMarketplaceSearchTokens(result);
+  assert.ok(tokens.includes("nw 14 38"));
+});

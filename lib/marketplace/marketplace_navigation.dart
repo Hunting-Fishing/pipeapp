@@ -5,6 +5,7 @@ import 'marketplace_scoped_staff_dashboard.dart';
 import 'pipebuyer_contact_center_dashboard.dart';
 import 'pipebuyer_insurance_admin_page.dart';
 import 'pipebuyer_insurance_hub_page.dart';
+import 'pipebuyer_real_estate_hub_page.dart';
 import 'pipebuyer_insurance_provider_apply_page.dart';
 import 'pipebuyer_list_services_page.dart';
 import 'pipebuyer_partner_admin_page.dart';
@@ -205,6 +206,18 @@ class MarketplaceNavigation {
     );
   }
 
+  static Future<void> openRealEstateHub(
+    BuildContext context, {
+    int initialTab = 0,
+    bool replaceCurrent = false,
+  }) {
+    return _pushOrReplace<void>(
+      context,
+      PipeBuyerRealEstateHubPage(initialTab: initialTab),
+      replaceCurrent: replaceCurrent,
+    );
+  }
+
   static Future<void> openInsuranceAdmin(BuildContext context) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -287,28 +300,17 @@ class MarketplaceNavigation {
 /// so users always retain one-click access to every core Pipe Buyer surface.
 class PipeBuyerGlobalHubBar extends StatelessWidget
     implements PreferredSizeWidget {
-  const PipeBuyerGlobalHubBar({
-    super.key,
-    required this.currentHub,
-  });
+  const PipeBuyerGlobalHubBar({super.key, required this.currentHub});
 
   final PipeBuyerGlobalHub currentHub;
 
   @override
-  Size get preferredSize => const Size.fromHeight(42);
+  Size get preferredSize => const Size.fromHeight(48);
 
   @override
   Widget build(BuildContext context) {
-    const items = <({
-      PipeBuyerGlobalHub hub,
-      String label,
-      IconData icon,
-    })>[
-      (
-        hub: PipeBuyerGlobalHub.home,
-        label: 'Home',
-        icon: Icons.home_outlined,
-      ),
+    const items = <({PipeBuyerGlobalHub hub, String label, IconData icon})>[
+      (hub: PipeBuyerGlobalHub.home, label: 'Home', icon: Icons.home_outlined),
       (
         hub: PipeBuyerGlobalHub.browse,
         label: 'Browse Inventory',
@@ -356,8 +358,95 @@ class PipeBuyerGlobalHubBar extends StatelessWidget
       ),
     ];
 
+    if (MediaQuery.sizeOf(context).width < 720) {
+      final colors = Theme.of(context).colorScheme;
+      final quickActions = [
+        (
+          label: 'Home',
+          icon: Icons.home_outlined,
+          hub: PipeBuyerGlobalHub.home,
+        ),
+        (
+          label: 'Market',
+          icon: Icons.storefront_outlined,
+          hub: PipeBuyerGlobalHub.browse,
+        ),
+        (
+          label: 'Dispatch',
+          icon: Icons.local_shipping_outlined,
+          hub: PipeBuyerGlobalHub.dispatch,
+        ),
+        (
+          label: 'Directory',
+          icon: Icons.manage_search_rounded,
+          hub: PipeBuyerGlobalHub.servicesDirectory,
+        ),
+      ];
+      return Material(
+        color: colors.surface,
+        child: Row(
+          children: [
+            for (final action in quickActions)
+              Expanded(
+                child: _CompactHubDestination(
+                  label: action.label,
+                  icon: action.icon,
+                  selected: currentHub == action.hub,
+                  onTap: () => _handleHubTap(context, action.hub),
+                ),
+              ),
+            Expanded(
+              child: _CompactHubDestination(
+                label: 'More',
+                icon: Icons.apps_rounded,
+                selected: !quickActions.any((item) => item.hub == currentHub),
+                onTap: () async {
+                  final destination =
+                      await showModalBottomSheet<PipeBuyerGlobalHub>(
+                        context: context,
+                        useSafeArea: true,
+                        showDragHandle: true,
+                        builder: (sheetContext) => SafeArea(
+                          top: false,
+                          child: ListView(
+                            shrinkWrap: true,
+                            children: [
+                              ListTile(
+                                title: const Text('More destinations'),
+                                trailing: IconButton(
+                                  tooltip: 'Close',
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => Navigator.of(sheetContext).pop(),
+                                ),
+                              ),
+                              for (final item in items)
+                                ListTile(
+                                  leading: Icon(item.icon),
+                                  title: Text(item.label),
+                                  selected: currentHub == item.hub,
+                                  trailing: currentHub == item.hub
+                                      ? const Icon(Icons.check)
+                                      : null,
+                                  onTap: () =>
+                                      Navigator.of(sheetContext).pop(item.hub),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                  if (context.mounted && destination != null) {
+                    _handleHubTap(context, destination);
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
-      height: 42,
+      height: 48,
       width: double.infinity,
       decoration: const BoxDecoration(
         color: Color(0xFFFFFFFF),
@@ -405,10 +494,7 @@ class PipeBuyerGlobalHubBar extends StatelessWidget
       case PipeBuyerGlobalHub.dispatch:
         MarketplaceNavigation.goToDispatch(context);
       case PipeBuyerGlobalHub.servicesDirectory:
-        MarketplaceNavigation.openSearchServices(
-          context,
-          replaceCurrent: true,
-        );
+        MarketplaceNavigation.openSearchServices(context, replaceCurrent: true);
       case PipeBuyerGlobalHub.listServices:
         MarketplaceNavigation.openListServices(context, replaceCurrent: true);
       case PipeBuyerGlobalHub.insurance:
@@ -416,6 +502,55 @@ class PipeBuyerGlobalHubBar extends StatelessWidget
       case PipeBuyerGlobalHub.partnerWithUs:
         MarketplaceNavigation.openPartnerWithUs(context, replaceCurrent: true);
     }
+  }
+}
+
+class _CompactHubDestination extends StatelessWidget {
+  const _CompactHubDestination({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final color = selected ? colors.primary : colors.onSurface;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 48,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 19, color: color),
+              const SizedBox(height: 1),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: color,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

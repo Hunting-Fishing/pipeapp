@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
+import '../core/design/pipe_buyer_brand_title.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_navigation.dart';
 import 'marketplace_action_menu.dart';
@@ -699,6 +700,12 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
       backgroundColor: _kStoreCanvas,
       appBar: buildIosAppBar(
         title: 'Shop Tools & Gear',
+        titleSpacing: 0,
+        titleWidget: PipeBuyerBrandTitle(
+          title: 'Shop Tools',
+          onHome: () => MarketplaceNavigation.goHome(context),
+          onDark: false,
+        ),
         actions: [
           Center(
             child: Padding(

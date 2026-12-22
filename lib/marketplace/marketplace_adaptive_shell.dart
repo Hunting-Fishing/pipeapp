@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/design/pipe_buyer_brand_title.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_adaptive_layout.dart';
 
@@ -343,30 +344,11 @@ class MarketplaceAdaptiveShell extends StatelessWidget {
       automaticallyImplyLeading: false,
       iconTheme: IconThemeData(color: colors.onSurface),
       actionsIconTheme: IconThemeData(color: colors.onSurface),
-      title: selectedPageIndex == 0
-          ? InkWell(
-              key: const Key('pipe-buyer-header-logo'),
-              onTap: () => onDestinationSelected(0),
-              borderRadius: BorderRadius.circular(10),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                child: Image.asset(
-                  'assets/images/pipe_buyer_logo_transparent.png',
-                  height: 32,
-                  fit: BoxFit.contain,
-                  semanticLabel: 'Pipe Buyer',
-                ),
-              ),
-            )
-          : Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: colors.onSurface,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+      title: PipeBuyerBrandTitle(
+        title: title,
+        onHome: () => onDestinationSelected(0),
+        onDark: theme.brightness == Brightness.dark,
+      ),
       actions: phoneActions ?? actions,
     );
   }

@@ -1038,7 +1038,9 @@ class IosHeaderPrimaryPill extends StatelessWidget {
 
 /// Builds a crisp light iOS AppBar with hairline bottom divider and never-truncated title.
 PreferredSizeWidget buildIosAppBar({
-  required String title,
+  String title = '',
+  Widget? titleWidget,
+  double? titleSpacing,
   List<Widget>? actions,
   Widget? leading,
   PreferredSizeWidget? bottom,
@@ -1050,17 +1052,18 @@ PreferredSizeWidget buildIosAppBar({
     elevation: 0,
     scrolledUnderElevation: 0,
     leading: leading,
-    titleSpacing: leading == null ? 16 : 4,
-    title: Text(
-      title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        color: PipeBuyerIosTokens.navy,
-        fontSize: 18,
-        fontWeight: FontWeight.w800,
-      ),
-    ),
+    titleSpacing: titleSpacing ?? (leading == null ? 16 : 4),
+    title: titleWidget ??
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: PipeBuyerIosTokens.navy,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
     actions: actions,
     bottom: PreferredSize(
       preferredSize: Size.fromHeight((bottom?.preferredSize.height ?? 0) + 1),
@@ -1084,7 +1087,7 @@ PreferredSizeWidget buildIosAppBar({
 const String kPipeBuyerCopyrightLine =
     '© 2026 Pipe Buyer™ · 366 Industries Group LLC';
 
-/// Formats the running app version cleanly (`v1.0.12 (23)`).
+/// Formats the running app version cleanly (`v1.0.13 (24)`).
 String formatPipeBuyerRunningVersion() {
   final raw = PublicReleaseConfiguration.appVersion.trim();
   if (raw.isEmpty) return 'v1.0';

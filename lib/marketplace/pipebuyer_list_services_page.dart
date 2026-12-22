@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
+import '../core/design/pipe_buyer_brand_title.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_auth_page.dart';
 import 'marketplace_navigation.dart';
@@ -354,6 +355,14 @@ class _PipeBuyerListServicesPageState extends State<PipeBuyerListServicesPage> {
         title: isCompactScreen
             ? 'List Services'
             : 'List Services — Oilfield Directory',
+        titleSpacing: isCompactScreen ? 0 : null,
+        titleWidget: isCompactScreen
+            ? PipeBuyerBrandTitle(
+                title: 'List Services',
+                onHome: () => MarketplaceNavigation.goHome(context),
+                onDark: false,
+              )
+            : null,
         bottom: const PipeBuyerGlobalHubBar(
           currentHub: PipeBuyerGlobalHub.listServices,
         ),

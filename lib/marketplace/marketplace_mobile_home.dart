@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
+import 'marketplace_action_menu.dart';
 import 'marketplace_navigation.dart';
 
 const _navy = Color(0xff10283e);
@@ -152,43 +153,61 @@ class MarketplaceMobileHome extends StatelessWidget {
                 const SizedBox(height: 10),
               ],
               tileGrid(context, [
-                MobileHomeTile(
+                _hubTile(
                   label: 'Services Directory',
-                  leading: const Icon(Icons.groups_outlined, color: _orange),
-                  onTap: () =>
-                      MarketplaceNavigation.openSearchServices(context),
+                  artwork: 'pipe_buyer_action_service_search.webp',
+                  icon: Icons.groups_outlined,
+                  onTap: () => MarketplaceNavigation.openSearchServices(context),
                 ),
-                MobileHomeTile(
+                _hubTile(
                   label: 'Shop Tools & Gear',
-                  leading:
-                      const Icon(Icons.shopping_bag_outlined, color: _orange),
+                  artwork: 'pipe_buyer_action_shop.webp',
+                  icon: Icons.shopping_bag_outlined,
                   onTap: () => MarketplaceNavigation.openShopStore(context),
                 ),
-                MobileHomeTile(
+                _hubTile(
                   label: 'Insurance',
-                  leading: const Icon(Icons.shield_outlined,
-                      color: Color(0xff145c94)),
+                  artwork: 'pipe_buyer_action_insurance.webp',
+                  icon: Icons.shield_outlined,
                   onTap: () => MarketplaceNavigation.openInsuranceHub(context),
                 ),
                 if (dispatchEnabled)
-                  MobileHomeTile(
+                  _hubTile(
                     label: 'Dispatch',
-                    leading: const Icon(Icons.local_shipping_outlined,
-                        color: _orange),
+                    artwork: 'pipe_buyer_action_dispatch.webp',
+                    icon: Icons.local_shipping_outlined,
                     onTap: onDispatch,
                   ),
+                _hubTile(
+                  label: 'Partner With Us',
+                  artwork: 'pipe_buyer_action_partnerships.webp',
+                  icon: Icons.handshake_outlined,
+                  onTap: () => MarketplaceNavigation.openPartnerWithUs(context),
+                ),
               ]),
-              TextButton(
-                onPressed: () =>
-                    MarketplaceNavigation.openPartnerWithUs(context),
-                child: const Text('Partner With Us'),
-              ),
             ],
           ),
         ),
       ],
     );
   }
+
+  Widget _hubTile({
+    required String label,
+    required String artwork,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) =>
+      MarketplaceActionTile(
+        compact: true,
+        action: MarketplaceMenuAction(
+          label: label,
+          asset: artwork,
+          icon: icon,
+          selected: false,
+          onTap: onTap,
+        ),
+      );
 
   Widget _category(int index, String artwork) {
     final label = featuredCategories[index];

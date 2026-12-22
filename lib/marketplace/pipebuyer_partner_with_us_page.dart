@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
+import '../core/design/pipe_buyer_brand_title.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_navigation.dart';
 import 'pipebuyer_business_logo_uploader.dart';
@@ -277,6 +278,14 @@ class _PipeBuyerPartnerWithUsPageState
       backgroundColor: PipeBuyerIosTokens.canvas,
       appBar: buildIosAppBar(
         title: 'Partner With Us',
+        titleSpacing: MediaQuery.sizeOf(context).width < 680 ? 0 : null,
+        titleWidget: MediaQuery.sizeOf(context).width < 680
+            ? PipeBuyerBrandTitle(
+                title: 'Partner With Us',
+                onHome: () => MarketplaceNavigation.goHome(context),
+                onDark: false,
+              )
+            : null,
         leading: IconButton(
           tooltip: 'Back to Pipe Buyer',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
