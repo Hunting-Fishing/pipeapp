@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
+import '../core/config/phase1_feature_flags.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_deep_links.dart';
 import 'marketplace_exp_realty.dart';
@@ -780,56 +781,72 @@ class _PipeBuyerRealEstateHubPageState
         const SizedBox(height: 8),
         _buildPricingSection(),
         const SizedBox(height: 14),
-        _iosSectionLabel('VERIFIED LIVE SITE & PROPERTY LISTINGS'),
-        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
-              .collection('public_listings')
-              .where('category', isEqualTo: 'Site & Property')
-              .where('status', isEqualTo: 'active')
-              .limit(12)
-              .snapshots(),
-          builder: (context, snap) {
-            final docs = snap.data?.docs ?? const [];
-            if (docs.isEmpty) {
-              return _iosCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Founding Brokerage Spots Open',
-                      style: TextStyle(
-                        color: _iosInk,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Verified brokerage listings appear here automatically '
-                      'once approved. Apply now to claim 6 months free under '
-                      'the Founding Partner Offer.',
-                      style: TextStyle(
-                        color: _iosMuted,
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton.tonalIcon(
-                      onPressed: () => setState(() => _selectedTab = 1),
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                      label: const Text('Apply for Listing Rights'),
-                    ),
-                  ],
-                ),
-              );
+        StreamBuilder<Phase1FeatureFlags>(
+          stream: Phase1FeatureFlagRepository().watch(),
+          builder: (context, featureSnap) {
+            // Fail closed until the remote regulated-listings flag resolves.
+            final regulatedListingsEnabled =
+                featureSnap.data?.regulatedListings ?? false;
+            if (!regulatedListingsEnabled) {
+              return const SizedBox.shrink();
             }
             return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final doc in docs) ...[
-                  _buildLivePropertySummaryCard(doc.id, doc.data()),
-                  const SizedBox(height: 10),
-                ],
+            _iosSectionLabel('VERIFIED LIVE SITE & PROPERTY LISTINGS'),
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('public_listings')
+                  .where('category', isEqualTo: 'Site & Property')
+                  .where('status', isEqualTo: 'active')
+                  .limit(12)
+                  .snapshots(),
+              builder: (context, snap) {
+                final docs = snap.data?.docs ?? const [];
+                if (docs.isEmpty) {
+                  return _iosCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Founding Brokerage Spots Open',
+                          style: TextStyle(
+                            color: _iosInk,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Verified brokerage listings appear here automatically '
+                          'once approved. Apply now to claim 6 months free under '
+                          'the Founding Partner Offer.',
+                          style: TextStyle(
+                            color: _iosMuted,
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.tonalIcon(
+                          onPressed: () => setState(() => _selectedTab = 1),
+                          icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                          label: const Text('Apply for Listing Rights'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final doc in docs) ...[
+                      _buildLivePropertySummaryCard(doc.id, doc.data()),
+                      const SizedBox(height: 10),
+                    ],
+                  ],
+                );
+              },
+            ),
               ],
             );
           },
