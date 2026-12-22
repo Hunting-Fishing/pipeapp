@@ -180,6 +180,16 @@ function Add-BrowserEvent {
   }
 }
 
+function Test-PipeStartupSurfacePresent {
+  param([Parameter(Mandatory = $true)]$Socket)
+  $evaluation = Invoke-CdpCommand -Socket $Socket -Method 'Runtime.evaluate' `
+    -Parameters @{
+      expression = "Boolean(document.getElementById('pipe-startup'))"
+      returnByValue = $true
+    }
+  return [bool]$evaluation.result.value
+}
+
 function Invoke-CdpCommand {
   param(
     [Parameter(Mandatory = $true)]$Socket,
@@ -347,12 +357,12 @@ try {
     [DateTime]::UtcNow -lt $renderDeadline
   )
 
-  # Flutter's router intentionally retains its branded splash for three
-  # seconds. Enable its accessibility tree and capture the usable page after
-  # that transition, not the splash.
-  Invoke-CdpCommand -Socket $socket -Method 'Runtime.evaluate' `
-    -Parameters @{
-      expression = @'
+  # Flutter's router intentionally retains its branded splash for a few
+  # seconds, and the HTML startup surface always has text, so the render wait
+  # above can finish before Flutter has created its accessibility placeholder.
+  # Keep retrying the accessibility opt-in until the expected route text is
+  # readable (or the timeout expires) instead of clicking only once.
+  $enableAccessibilityExpression = @'
 (() => {
   const queue = [document];
   let placeholder = null;
@@ -370,24 +380,58 @@ try {
   return true;
 })()
 '@
-      returnByValue = $true
-    } | Out-Null
-  Start-Sleep -Seconds $StabilizationSeconds
-  $finalEvaluation = Invoke-CdpCommand -Socket $socket -Method 'Runtime.evaluate' `
-    -Parameters @{
-      expression = $pageStateExpression
-      returnByValue = $true
-    }
-  if ($finalEvaluation.result.value) {
-    $pageState = $finalEvaluation.result.value | ConvertFrom-Json
+  $getAccessibilityTreeText = {
+    $tree = Invoke-CdpCommand -Socket $socket `
+      -Method 'Accessibility.getFullAXTree'
+    @(
+      $tree.nodes |
+        Where-Object { -not $_.ignored -and $_.name.value } |
+        ForEach-Object { [string]$_.name.value }
+    ) -join ' '
   }
-  $accessibilityTree = Invoke-CdpCommand -Socket $socket `
-    -Method 'Accessibility.getFullAXTree'
-  $accessibilityTreeText = @(
-    $accessibilityTree.nodes |
-      Where-Object { -not $_.ignored -and $_.name.value } |
-      ForEach-Object { [string]$_.name.value }
-  ) -join ' '
+  $accessibilityTreeText = ''
+  $settleDeadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+  $stableSince = $null
+  while ($true) {
+    # Clicking the placeholder returns true as soon as the element exists;
+    # keep retrying while it is still present in case an early click was
+    # ignored by the engine.
+    $enableResult = Invoke-CdpCommand -Socket $socket `
+      -Method 'Runtime.evaluate' `
+      -Parameters @{
+        expression = $enableAccessibilityExpression
+        returnByValue = $true
+      }
+    $finalEvaluation = Invoke-CdpCommand -Socket $socket `
+      -Method 'Runtime.evaluate' `
+      -Parameters @{
+        expression = $pageStateExpression
+        returnByValue = $true
+      }
+    if ($finalEvaluation.result.value) {
+      $pageState = $finalEvaluation.result.value | ConvertFrom-Json
+    }
+    $accessibilityTreeText = & $getAccessibilityTreeText
+    $settledText = (
+      "$($pageState.text) $($pageState.accessibilityText) $accessibilityTreeText"
+    ).Trim()
+    $expectedTextVisible =
+      [string]::IsNullOrWhiteSpace($ExpectedTextPattern) -or
+      $settledText -match $ExpectedTextPattern
+    $startupSurfaceGone =
+      -not (Test-PipeStartupSurfacePresent -Socket $socket)
+    if ($expectedTextVisible -and $startupSurfaceGone) {
+      if (-not $stableSince) { $stableSince = [DateTime]::UtcNow }
+      if (([DateTime]::UtcNow - $stableSince).TotalSeconds -ge
+          $StabilizationSeconds) {
+        break
+      }
+    } else {
+      $stableSince = $null
+    }
+    if ([DateTime]::UtcNow -ge $settleDeadline) { break }
+    Start-Sleep -Milliseconds 500
+  }
 
   $capture = Invoke-CdpCommand -Socket $socket -Method 'Page.captureScreenshot' `
     -Parameters @{
