@@ -64,6 +64,8 @@ const APPLE_COMPONENTS = Object.freeze([
   {"/": "/partner/*"},
   {"/": "/insurance"},
   {"/": "/insurance/*"},
+  {"/": "/real-estate"},
+  {"/": "/real-estate/*"},
   {"/": "/shop"},
   {"/": "/shop/*"},
   {"/": "/auth/action"},

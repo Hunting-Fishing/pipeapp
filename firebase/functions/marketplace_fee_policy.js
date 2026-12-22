@@ -106,6 +106,72 @@ const launchMarketplaceFeeSchedule = Object.freeze({
       OMR: 1925000,
     }),
   }),
+  realEstateAdvertising: Object.freeze({
+    commissionBps: 0,
+    currency: "USD",
+    foundingFreeMonths: 6,
+    payPerListingFlatMinor: 4900,
+    payPerListingDurationDays: 90,
+    featuredBoostFlatMinor: 9900,
+    featuredBoostDurationDays: 30,
+    feedSyncAddonMonthlyMinor: 19900,
+    plans: Object.freeze({
+      pay_per_listing: Object.freeze({
+        id: "pay_per_listing",
+        label: "Pay-Per-Listing (Fixed Flat Fee)",
+        billingScope: "listing",
+        flatFeeMinor: 4900,
+        durationDays: 90,
+        activeListingCap: 1,
+        foundingFreeMonths: 0,
+      }),
+      agent_basic: Object.freeze({
+        id: "agent_basic",
+        label: "Agent Basic",
+        billingScope: "individual_agent",
+        monthlyMinor: 0,
+        yearlyMinor: 0,
+        activeListingCap: 1,
+        agentSeatCap: 1,
+        foundingFreeMonths: 0,
+      }),
+      agent_pro: Object.freeze({
+        id: "agent_pro",
+        label: "Agent Pro",
+        billingScope: "individual_agent",
+        monthlyMinor: 4900,
+        yearlyMinor: 49000,
+        activeListingCap: 10,
+        agentSeatCap: 1,
+        foundingFreeMonths: 6,
+      }),
+      brokerage_branch: Object.freeze({
+        id: "brokerage_branch",
+        label: "Brokerage Branch / Office",
+        billingScope: "brokerage_branch",
+        monthlyMinor: 19900,
+        yearlyMinor: 199000,
+        activeListingCap: 50,
+        agentSeatCap: 10,
+        includedBranches: 1,
+        recommended: true,
+        foundingFreeMonths: 6,
+      }),
+      multi_branch_firm: Object.freeze({
+        id: "multi_branch_firm",
+        label: "Multi-Branch Firm / Division",
+        billingScope: "multi_branch_firm",
+        monthlyMinor: 49900,
+        yearlyMinor: 499000,
+        additionalBranchMonthlyMinor: 9900,
+        additionalBranchYearlyMinor: 99000,
+        includedBranches: 3,
+        agentSeatCap: 30,
+        activeListingCap: null,
+        foundingFreeMonths: 6,
+      }),
+    }),
+  }),
   equipment: Object.freeze({
     minimumFeeMinorByCurrency: Object.freeze({
       CAD: 2500,
@@ -255,12 +321,65 @@ function calculateRealEstateAdvertisingFee() {
     feeClass: "real_estate_advertising",
     feeBps: 0,
     minimumFeeMinor: 0,
+    billingModel: "fixed_listing_or_branch_subscription",
     feeExemptReason: "real_estate_advertising_only",
     feeDisclosure:
-      "Real estate and Site & Property listings are advertising and " +
-      "subscription only. Pipe Buyer never charges a real estate commission " +
-      "or holds transaction deposits.",
+      "Real estate and Site & Property listings are billed strictly via flat " +
+      "listing fees ($49) or monthly/annual Agent, Brokerage Branch/Office, " +
+      "or Multi-Branch Firm advertising subscriptions. Pipe Buyer charges 0% " +
+      "commission, takes $0 referral splits, and never holds deposits.",
   };
+}
+
+function calculateRealEstatePlanEstimate({
+  planId,
+  branchCount = 1,
+  billingCycle = "yearly",
+  includeFeedSync = false,
+  schedule = launchMarketplaceFeeSchedule.realEstateAdvertising,
+}) {
+  const plan = schedule && schedule.plans && schedule.plans[planId];
+  if (!plan) {
+    invalid("Unknown real estate advertising plan.");
+  }
+  const branches = Math.max(1, Math.floor(Number(branchCount) || 1));
+  const cycle = billingCycle === "monthly" ? "monthly" : "yearly";
+  if (planId === "pay_per_listing") {
+    return Object.freeze({
+      planId,
+      billingCycle: "one_time",
+      branchCount: 1,
+      commissionBps: 0,
+      amountMinor: plan.flatFeeMinor,
+      currency: schedule.currency,
+      foundingFreeMonths: 0,
+    });
+  }
+  let baseMinor = cycle === "monthly" ? plan.monthlyMinor : plan.yearlyMinor;
+  if (planId === "multi_branch_firm" && branches > plan.includedBranches) {
+    const extraBranches = branches - plan.includedBranches;
+    baseMinor += extraBranches * (
+      cycle === "monthly" ?
+        plan.additionalBranchMonthlyMinor :
+        plan.additionalBranchYearlyMinor
+    );
+  } else if (planId === "brokerage_branch" && branches > 1) {
+    baseMinor *= branches;
+  }
+  const feedAddonMinor = includeFeedSync ?
+    branches * schedule.feedSyncAddonMonthlyMinor * (cycle === "yearly" ? 12 : 1) :
+    0;
+  return Object.freeze({
+    planId,
+    billingCycle: cycle,
+    branchCount: branches,
+    commissionBps: 0,
+    baseAmountMinor: baseMinor,
+    feedAddonMinor,
+    amountMinor: baseMinor + feedAddonMinor,
+    currency: schedule.currency,
+    foundingFreeMonths: plan.foundingFreeMonths || 0,
+  });
 }
 
 function calculateEquipmentFee({agreedTotalMinor, currency, schedule}) {
@@ -342,6 +461,7 @@ module.exports = {
   BASIS_POINTS,
   MarketplaceFeePolicyError,
   calculateMarketplaceFeeSnapshot,
+  calculateRealEstatePlanEstimate,
   fromMinorUnits,
   inferMarketplaceFeeClass,
   launchMarketplaceFeeSchedule,

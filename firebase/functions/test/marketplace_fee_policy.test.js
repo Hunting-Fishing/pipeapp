@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   calculateMarketplaceFeeSnapshot,
+  calculateRealEstatePlanEstimate,
   inferMarketplaceFeeClass,
 } = require("../marketplace_fee_policy");
 
@@ -111,6 +112,32 @@ test("excludes Site & Property real estate listings from percentage seller fees"
     assert.equal(fee.feeBps, 0);
     assert.equal(fee.affiliateCommissionMinor, 0);
     assert.equal(fee.sellerProceedsBeforeTaxMinor, 125000000);
-    assert.match(fee.feeDisclosure, /advertising and subscription only/iu);
+    assert.match(fee.feeDisclosure, /0%\s+commission/iu);
   }
+});
+
+test("calculates flat-fee listing, branch/office, and multi-branch firm real estate pricing with 0% commission", () => {
+  const flatListing = calculateRealEstatePlanEstimate({
+    planId: "pay_per_listing",
+  });
+  assert.equal(flatListing.amountMinor, 4900);
+  assert.equal(flatListing.commissionBps, 0);
+
+  const singleBranchYearly = calculateRealEstatePlanEstimate({
+    planId: "brokerage_branch",
+    branchCount: 1,
+    billingCycle: "yearly",
+  });
+  assert.equal(singleBranchYearly.amountMinor, 199000);
+  assert.equal(singleBranchYearly.foundingFreeMonths, 6);
+  assert.equal(singleBranchYearly.commissionBps, 0);
+
+  const fiveBranchFirmMonthly = calculateRealEstatePlanEstimate({
+    planId: "multi_branch_firm",
+    branchCount: 5,
+    billingCycle: "monthly",
+  });
+  assert.equal(fiveBranchFirmMonthly.amountMinor, 69700);
+  assert.equal(fiveBranchFirmMonthly.commissionBps, 0);
+  assert.equal(fiveBranchFirmMonthly.foundingFreeMonths, 6);
 });

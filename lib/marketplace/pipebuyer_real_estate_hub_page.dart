@@ -10,8 +10,10 @@ import 'marketplace_real_estate_demo_listings.dart';
 /// Mobile iOS-styled Real Estate & Brokerage Program Hub (/real-estate).
 ///
 /// Gives commercial, industrial, and rural oil-lease brokerages a single place
-/// to inspect MLS-format sample listings, browse verified live Site & Property
-/// inventory, and apply for Brokerage Office or Individual Agent listing rights.
+/// to inspect MLS-format sample listings, review 0%-commission flat-fee and
+/// branch/firm advertising pricing, browse verified live Site & Property
+/// inventory, and apply for Brokerage Branch, Firm, or Individual Agent
+/// listing rights.
 class PipeBuyerRealEstateHubPage extends StatefulWidget {
   const PipeBuyerRealEstateHubPage({
     super.key,
@@ -26,6 +28,28 @@ class PipeBuyerRealEstateHubPage extends StatefulWidget {
       _PipeBuyerRealEstateHubPageState();
 }
 
+class _RealEstatePricingTier {
+  const _RealEstatePricingTier({
+    required this.id,
+    required this.name,
+    required this.priceHeadline,
+    required this.billingSubtext,
+    required this.scopeLabel,
+    required this.highlights,
+    this.recommended = false,
+    this.foundingSixMonthsFree = false,
+  });
+
+  final String id;
+  final String name;
+  final String priceHeadline;
+  final String billingSubtext;
+  final String scopeLabel;
+  final List<String> highlights;
+  final bool recommended;
+  final bool foundingSixMonthsFree;
+}
+
 class _PipeBuyerRealEstateHubPageState
     extends State<PipeBuyerRealEstateHubPage> {
   static const _iosCanvas = Color(0xFFF3F5F8);
@@ -36,13 +60,19 @@ class _PipeBuyerRealEstateHubPageState
   late int _selectedTab;
   bool _showDemoListings = kShowSampleRealEstateDemoListings;
 
-  String _applicantType = 'brokerage_office';
+  // Billing / Account Scope:
+  // 'individual_agent' | 'brokerage_branch' | 'multi_branch_firm'
+  String _applicantType = 'brokerage_branch';
+  String _preferredPlanId = 'brokerage_branch';
   final _brokerageNameController = TextEditingController();
+  final _branchNameController = TextEditingController();
   final _licenseNumberController = TextEditingController();
   final _boardOrMlsController = TextEditingController();
   final _contactEmailController = TextEditingController();
   final _contactPhoneController = TextEditingController();
+  final _estimatedBranchesController = TextEditingController(text: '1');
   final _officeSeatCountController = TextEditingController(text: '10');
+  final _estimatedListingsController = TextEditingController(text: '15');
   String _jurisdiction = 'CA-AB (Alberta)';
   final Set<String> _selectedDivisions = <String>{
     'Commercial',
@@ -50,6 +80,75 @@ class _PipeBuyerRealEstateHubPageState
   };
   final Set<String> _selectedCrmFeeds = <String>{};
   bool _submittingApplication = false;
+
+  static const _pricingTiers = <_RealEstatePricingTier>[
+    _RealEstatePricingTier(
+      id: 'pay_per_listing',
+      name: 'Pay-Per-Listing (Flat Fee)',
+      priceHeadline: r'$49 flat',
+      billingSubtext: r'90 days live • Optional $99 / 30d Featured Boost',
+      scopeLabel: 'No subscription required',
+      highlights: <String>[
+        'Single commercial, yard, or oil-lease farmland listing',
+        'Full MLS®-format specs, oil-lease & mineral fields',
+        'Direct buyer inquiries — 0% commission',
+      ],
+    ),
+    _RealEstatePricingTier(
+      id: 'agent_basic',
+      name: 'Agent Basic',
+      priceHeadline: r'$0 / mo',
+      billingSubtext: 'Free forever • Verified agent profile',
+      scopeLabel: 'Individual Agent',
+      highlights: <String>[
+        'Verified licensed agent profile & licence badge',
+        '1 active Site & Property listing included',
+        'Direct buyer messaging',
+      ],
+    ),
+    _RealEstatePricingTier(
+      id: 'agent_pro',
+      name: 'Agent Pro',
+      priceHeadline: r'$49 / mo',
+      billingSubtext: r'or $490 / yr • 6 months free for Founding Partners',
+      scopeLabel: 'Individual Agent',
+      foundingSixMonthsFree: true,
+      highlights: <String>[
+        'Up to 10 active listings + verified agent badge',
+        'Dedicated lead inbox + CRM / webhook delivery',
+        '0% commission, $0 referral split',
+      ],
+    ),
+    _RealEstatePricingTier(
+      id: 'brokerage_branch',
+      name: 'Brokerage Branch / Office',
+      priceHeadline: r'$199 / mo',
+      billingSubtext:
+          r'or $1,990 / yr per licensed branch • 6 months free Founding',
+      scopeLabel: 'Per Branch / Office',
+      recommended: true,
+      foundingSixMonthsFree: true,
+      highlights: <String>[
+        'Up to 10 licensed agents & 50 active listings per branch',
+        'Dedicated branch profile & regional lead routing',
+        'Optional $199/mo CREA DDF® / MLS® feed sync readiness',
+      ],
+    ),
+    _RealEstatePricingTier(
+      id: 'multi_branch_firm',
+      name: 'Multi-Branch Firm / Division',
+      priceHeadline: r'$499 / mo',
+      billingSubtext:
+          r'or $4,990 / yr • +$99/mo per extra branch • 6 months free Founding',
+      scopeLabel: 'Multi-Branch Enterprise',
+      foundingSixMonthsFree: true,
+      highlights: <String>[
+        'Covers up to 3 branches, 30 agents & unlimited active listings',
+        'Consolidated HQ / regional division billing on one invoice',
+        'Priority feed onboarding & custom CRM webhook routing',
+      ],
+    ),
+  ];
 
   static const _divisionOptions = <String>[
     'Commercial',
@@ -88,12 +187,43 @@ class _PipeBuyerRealEstateHubPageState
   @override
   void dispose() {
     _brokerageNameController.dispose();
+    _branchNameController.dispose();
     _licenseNumberController.dispose();
     _boardOrMlsController.dispose();
     _contactEmailController.dispose();
     _contactPhoneController.dispose();
+    _estimatedBranchesController.dispose();
     _officeSeatCountController.dispose();
+    _estimatedListingsController.dispose();
     super.dispose();
+  }
+
+  String _planLabelForId(String id) {
+    for (final tier in _pricingTiers) {
+      if (tier.id == id) return '${tier.name} (${tier.priceHeadline})';
+    }
+    return id;
+  }
+
+  void _selectScope(String scope) {
+    setState(() {
+      _applicantType = scope;
+      if (scope == 'individual_agent' &&
+          (_preferredPlanId == 'brokerage_branch' ||
+              _preferredPlanId == 'multi_branch_firm')) {
+        _preferredPlanId = 'agent_pro';
+      } else if (scope == 'brokerage_branch') {
+        _preferredPlanId = 'brokerage_branch';
+        if ((int.tryParse(_estimatedBranchesController.text.trim()) ?? 0) < 1) {
+          _estimatedBranchesController.text = '1';
+        }
+      } else if (scope == 'multi_branch_firm') {
+        _preferredPlanId = 'multi_branch_firm';
+        if ((int.tryParse(_estimatedBranchesController.text.trim()) ?? 0) < 2) {
+          _estimatedBranchesController.text = '3';
+        }
+      }
+    });
   }
 
   Future<void> _submitBrokerageApplication() async {
@@ -108,6 +238,7 @@ class _PipeBuyerRealEstateHubPageState
     }
 
     final brokerageName = _brokerageNameController.text.trim();
+    final branchName = _branchNameController.text.trim();
     final licenseNumber = _licenseNumberController.text.trim();
     final contactEmail = _contactEmailController.text.trim();
 
@@ -141,6 +272,14 @@ class _PipeBuyerRealEstateHubPageState
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-+|-+$'), '');
 
+    final isBranchOrFirm = _applicantType == 'brokerage_branch' ||
+        _applicantType == 'multi_branch_firm';
+    final roleLabel = switch (_applicantType) {
+      'multi_branch_firm' => 'Multi-Branch Firm / Division Admin',
+      'brokerage_branch' => 'Brokerage Branch / Managing Broker',
+      _ => 'Licensed Real Estate Agent',
+    };
+
     setState(() => _submittingApplication = true);
     try {
       await FirebaseFirestore.instance
@@ -149,24 +288,31 @@ class _PipeBuyerRealEstateHubPageState
           .set({
         'ownerUid': user.uid,
         'applicantType': _applicantType,
-        'role': _applicantType == 'brokerage_office'
-            ? 'Brokerage Office / Managing Broker'
-            : 'Licensed Real Estate Agent',
+        'role': roleLabel,
         'email': contactEmail.isNotEmpty ? contactEmail : (user.email ?? ''),
         'displayName': user.displayName ?? '',
         'brokerageEntityId': normalizedEntityId.isNotEmpty
             ? normalizedEntityId
             : 'licensed-brokerage',
         'brokerageName': brokerageName,
+        if (isBranchOrFirm && branchName.isNotEmpty) 'branchName': branchName,
         'jurisdiction': _jurisdiction,
         'licenseNumber': licenseNumber,
         'boardOrMls': _boardOrMlsController.text.trim(),
         'phone': _contactPhoneController.text.trim(),
         'divisions': _selectedDivisions.toList()..sort(),
         'crmOrFeedInterest': _selectedCrmFeeds.toList()..sort(),
-        if (_applicantType == 'brokerage_office')
+        'preferredPlanId': _preferredPlanId,
+        'preferredPlanLabel': _planLabelForId(_preferredPlanId),
+        if (isBranchOrFirm) ...{
+          'estimatedBranches':
+              int.tryParse(_estimatedBranchesController.text.trim()) ??
+                  (_applicantType == 'multi_branch_firm' ? 3 : 1),
           'officeSeatCount':
               int.tryParse(_officeSeatCountController.text.trim()) ?? 10,
+          'estimatedActiveListings':
+              int.tryParse(_estimatedListingsController.text.trim()) ?? 15,
+        },
         'status': 'pending',
         'submittedAt': FieldValue.serverTimestamp(),
       });
@@ -175,7 +321,8 @@ class _PipeBuyerRealEstateHubPageState
         context,
         message:
             'Listing-rights application submitted! Our compliance team will '
-            'verify your brokerage license and follow up shortly.',
+            'verify your brokerage license and follow up with your Founding '
+            'Partner setup.',
         tone: PipeStatusTone.success,
       );
     } catch (error) {
@@ -436,7 +583,7 @@ class _PipeBuyerRealEstateHubPageState
               ),
               _pillBadge(
                 icon: Icons.gavel_outlined,
-                label: '0% Commission • Advertising Only',
+                label: '0% Commission • Flat Fee or Branch Plan',
                 bg: const Color(0xFF059669).withValues(alpha: 0.22),
                 fg: const Color(0xFF6EE7B7),
               ),
@@ -455,7 +602,7 @@ class _PipeBuyerRealEstateHubPageState
           ),
           const SizedBox(height: 8),
           const Text(
-            'Built for licensed commercial brokerages, industrial yard specialists, '
+            'Built for licensed commercial brokerages, regional branch offices, '
             'and farm & ranch agents marketing properties with active oil & gas '
             'surface leases or mineral rights across North America.',
             style: TextStyle(
@@ -494,7 +641,7 @@ class _PipeBuyerRealEstateHubPageState
                   ),
                 ),
                 icon: const Icon(Icons.visibility_outlined, size: 18),
-                label: const Text('Preview MLS® Demo Listings'),
+                label: const Text('Preview MLS® Demos & Pricing'),
               ),
             ],
           ),
@@ -516,7 +663,7 @@ class _PipeBuyerRealEstateHubPageState
             child: _segmentButton(
               index: 0,
               icon: Icons.apartment_rounded,
-              label: 'Listings & MLS® Demos',
+              label: 'Demos & Branch Pricing',
             ),
           ),
           Expanded(
@@ -629,6 +776,8 @@ class _PipeBuyerRealEstateHubPageState
             ),
           ),
         const SizedBox(height: 8),
+        _buildPricingSection(),
+        const SizedBox(height: 14),
         _iosSectionLabel('VERIFIED LIVE SITE & PROPERTY LISTINGS'),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance
@@ -656,7 +805,7 @@ class _PipeBuyerRealEstateHubPageState
                     const Text(
                       'Verified brokerage listings appear here automatically '
                       'once approved. Apply now to claim 6 months free under '
-                      'the Founding Brokerage Pilot.',
+                      'the Founding Partner Offer.',
                       style: TextStyle(
                         color: _iosMuted,
                         fontSize: 13,
@@ -684,6 +833,218 @@ class _PipeBuyerRealEstateHubPageState
           },
         ),
       ],
+    );
+  }
+
+  Widget _buildPricingSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _iosSectionLabel(
+          'FIXED-FEE & BRANCH / FIRM ADVERTISING PRICING (0% COMMISSION)',
+        ),
+        _iosCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              Text(
+                'Why We Bill by Branch / Office (Not Percentage Commission)',
+                style: TextStyle(
+                  color: _iosInk,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              SizedBox(height: 5),
+              Text(
+                'Regional brokerage offices operate with their own managing '
+                'brokers, budgets, and provincial/state licences. Start a '
+                'single branch immediately—or roll up multiple branches under '
+                'one Multi-Branch Firm invoice. Founding Partners receive 6 '
+                'months free on Agent Pro, Branch/Office, or Firm plans (with '
+                'card on file, auto-renewing yearly).',
+                style: TextStyle(
+                  color: _iosMuted,
+                  fontSize: 12.5,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        for (final tier in _pricingTiers) ...[
+          _buildPricingTierCard(tier),
+          const SizedBox(height: 10),
+        ],
+        _iosCard(
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.sync_rounded,
+                color: PipeBuyerColors.industrialBlue,
+                size: 20,
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  r'Optional Feed Sync Add-On: $199 / mo per branch/office '
+                  '(CREA DDF® / MLS® feed sync once data agreements are signed). '
+                  'Stripe checkout activates upon brokerage approval — strictly '
+                  'flat advertising & software fees, 0% commission, $0 referral '
+                  'split, and $0 deposit handling.',
+                  style: TextStyle(
+                    color: _iosMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    height: 1.42,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPricingTierCard(_RealEstatePricingTier tier) {
+    final borderColor = tier.recommended ? PipeBuyerColors.orange : _iosBorder;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: borderColor,
+          width: tier.recommended ? 1.8 : 1,
+        ),
+      ),
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  tier.name,
+                  style: const TextStyle(
+                    color: _iosInk,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              if (tier.recommended)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: PipeBuyerColors.orangeSoft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text(
+                    'RECOMMENDED',
+                    style: TextStyle(
+                      color: PipeBuyerColors.orangePressed,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  tier.scopeLabel,
+                  style: const TextStyle(
+                    color: _iosMuted,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                tier.priceHeadline,
+                style: PipeBuyerTypography.tabularPrice(
+                  fontSize: 21,
+                  color: tier.recommended ? PipeBuyerColors.orange : _iosInk,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  tier.billingSubtext,
+                  style: const TextStyle(
+                    color: _iosMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (final point in tier.highlights)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 16,
+                    color: PipeBuyerColors.success,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      point,
+                      style: const TextStyle(
+                        color: _iosInk,
+                        fontSize: 12.5,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () {
+                setState(() {
+                  _preferredPlanId = tier.id;
+                  if (tier.id == 'brokerage_branch') {
+                    _applicantType = 'brokerage_branch';
+                  } else if (tier.id == 'multi_branch_firm') {
+                    _applicantType = 'multi_branch_firm';
+                  } else if (tier.id == 'agent_basic' ||
+                      tier.id == 'agent_pro') {
+                    _applicantType = 'individual_agent';
+                  }
+                  _selectedTab = 1;
+                });
+              },
+              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+              label: Text(
+                'Select ${tier.name}',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -864,6 +1225,8 @@ class _PipeBuyerRealEstateHubPageState
 
   Widget _buildApplyTab() {
     final user = FirebaseAuth.instance.currentUser;
+    final isBranchOrFirm = _applicantType == 'brokerage_branch' ||
+        _applicantType == 'multi_branch_firm';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -872,7 +1235,7 @@ class _PipeBuyerRealEstateHubPageState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Founding Brokerage Pilot — 6 Months Free',
+                'Founding Partner Launch Offer — 6 Months Free',
                 style: TextStyle(
                   color: _iosInk,
                   fontSize: 16,
@@ -881,17 +1244,23 @@ class _PipeBuyerRealEstateHubPageState
               ),
               SizedBox(height: 6),
               Text(
-                r'• Agent Basic: Free (verified profile + 1 listing)'
+                r'• Pay-Per-Listing: $49 flat / 90 days (+ optional $99 / 30d Featured)'
                 '\n'
-                r'• Agent Pro: 6 months free, then $49/mo or $490/yr'
+                r'• Agent Basic: Free ($0/mo — verified profile + 1 listing)'
                 '\n'
-                r'• Brokerage Office: 6 months free, then $299/mo or $2,990/yr '
-                '(10 agent seats, 50 listings)\n'
-                '• 0% commission — Pipe Buyer is strictly an advertising & lead '
-                'platform and never holds deposits.',
+                r'• Agent Pro: 6 months free, then $49/mo or $490/yr (10 listings)'
+                '\n'
+                r'• Brokerage Branch / Office (Recommended): 6 months free, then '
+                r'$199/mo or $1,990/yr per branch (10 agents, 50 listings)'
+                '\n'
+                r'• Multi-Branch Firm / Division: 6 months free, then $499/mo or '
+                r'$4,990/yr (up to 3 branches / 30 agents / unlimited listings; '
+                r'+$99/mo per extra branch)'
+                '\n'
+                r'• Strictly 0% commission, $0 referral split, $0 deposit handling.',
                 style: TextStyle(
                   color: _iosMuted,
-                  fontSize: 13,
+                  fontSize: 12.5,
                   height: 1.48,
                 ),
               ),
@@ -920,29 +1289,65 @@ class _PipeBuyerRealEstateHubPageState
             ),
           )
         else ...[
-          _iosSectionLabel('1. ACCOUNT TYPE'),
+          _iosSectionLabel('1. BILLING / ACCOUNT SCOPE'),
           _iosCard(
-            child: SegmentedButton<String>(
-              segments: const [
-                ButtonSegment<String>(
-                  value: 'brokerage_office',
-                  icon: Icon(Icons.business_outlined),
-                  label: Text('Brokerage Office'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      selected: _applicantType == 'individual_agent',
+                      avatar: const Icon(Icons.badge_outlined, size: 17),
+                      label: const Text('Individual Agent'),
+                      onSelected: (_) => _selectScope('individual_agent'),
+                    ),
+                    ChoiceChip(
+                      selected: _applicantType == 'brokerage_branch',
+                      avatar: const Icon(Icons.business_outlined, size: 17),
+                      label: const Text('Brokerage Branch / Office'),
+                      onSelected: (_) => _selectScope('brokerage_branch'),
+                    ),
+                    ChoiceChip(
+                      selected: _applicantType == 'multi_branch_firm',
+                      avatar: const Icon(Icons.domain_rounded, size: 17),
+                      label: const Text('Multi-Branch Firm / Division'),
+                      onSelected: (_) => _selectScope('multi_branch_firm'),
+                    ),
+                  ],
                 ),
-                ButtonSegment<String>(
-                  value: 'individual_agent',
-                  icon: Icon(Icons.badge_outlined),
-                  label: Text('Individual Agent'),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _preferredPlanId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Preferred Advertising Plan (0% Commission) *',
+                    prefixIcon: Icon(Icons.receipt_long_outlined),
+                  ),
+                  items: _pricingTiers
+                      .map(
+                        (tier) => DropdownMenuItem<String>(
+                          value: tier.id,
+                          child: Text(
+                            '${tier.name} — ${tier.priceHeadline}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _preferredPlanId = value);
+                    }
+                  },
                 ),
               ],
-              selected: <String>{_applicantType},
-              onSelectionChanged: (selection) => setState(
-                () => _applicantType = selection.first,
-              ),
             ),
           ),
           const SizedBox(height: 14),
-          _iosSectionLabel('2. BROKERAGE & LICENCE DETAILS'),
+          _iosSectionLabel('2. BROKERAGE, BRANCH & LICENCE DETAILS'),
           _iosCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -975,6 +1380,18 @@ class _PipeBuyerRealEstateHubPageState
                       )
                       .toList(),
                 ),
+                if (isBranchOrFirm) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _branchNameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Branch / Regional Office Name',
+                      hintText:
+                          'e.g., Calgary Commercial Branch, Midland Land Office',
+                      prefixIcon: Icon(Icons.location_city_outlined),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _jurisdiction,
@@ -1014,16 +1431,48 @@ class _PipeBuyerRealEstateHubPageState
                     prefixIcon: Icon(Icons.tag_outlined),
                   ),
                 ),
-                if (_applicantType == 'brokerage_office') ...[
+                if (isBranchOrFirm) ...[
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _officeSeatCountController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Estimated Agent Seats',
-                      hintText: 'e.g., 10',
-                      prefixIcon: Icon(Icons.groups_outlined),
-                    ),
+                  Row(
+                    children: [
+                      if (_applicantType == 'multi_branch_firm') ...[
+                        Expanded(
+                          child: TextField(
+                            controller: _estimatedBranchesController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Est. Branches',
+                              hintText: 'e.g., 3',
+                              prefixIcon: Icon(Icons.account_tree_outlined),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        child: TextField(
+                          controller: _officeSeatCountController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Est. Agents',
+                            hintText: 'e.g., 10',
+                            prefixIcon: Icon(Icons.groups_outlined),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: _estimatedListingsController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Est. Listings',
+                            hintText: 'e.g., 15',
+                            prefixIcon: Icon(Icons.home_work_outlined),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
                 const SizedBox(height: 12),
