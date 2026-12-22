@@ -11,6 +11,7 @@ import 'marketplace_subscription_billing_policy.dart';
 import 'pipebuyer_business_logo_uploader.dart';
 import 'pipebuyer_business_logo_widgets.dart';
 import 'pipebuyer_country_flag_icon.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_site_footer.dart';
 import 'pipebuyer_yellow_pages_client.dart';
 import 'pipebuyer_yellow_pages_taxonomy.dart';
@@ -340,22 +341,19 @@ class _PipeBuyerListServicesPageState extends State<PipeBuyerListServicesPage> {
     final isCompactScreen = MediaQuery.sizeOf(context).width < 600;
 
     return Scaffold(
-      appBar: AppBar(
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
         leading:
             !Navigator.of(context).canPop() && GoRouter.maybeOf(context) != null
                 ? IconButton(
                     tooltip: 'Back to Search Services',
-                    icon: const Icon(Icons.arrow_back_rounded),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
                     onPressed: () => GoRouter.of(context).go('/services'),
                   )
                 : null,
-        title: Text(
-          isCompactScreen
-              ? 'LIST SERVICES'
-              : 'LIST SERVICES — OILFIELD DIRECTORY',
-          style:
-              const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.5),
-        ),
+        title: isCompactScreen
+            ? 'List Services'
+            : 'List Services — Oilfield Directory',
         bottom: const PipeBuyerGlobalHubBar(
           currentHub: PipeBuyerGlobalHub.listServices,
         ),

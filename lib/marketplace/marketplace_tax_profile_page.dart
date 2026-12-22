@@ -8,6 +8,7 @@ import '../core/design/pipe_buyer_components.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_data_state.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplaceTaxProfilePage extends StatefulWidget {
   const MarketplaceTaxProfilePage({super.key});
@@ -283,7 +284,8 @@ class _MarketplaceTaxProfilePageState extends State<MarketplaceTaxProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Business Tax & Exemptions')),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(title: 'Business Tax & Exemptions'),
       body: _loading
           ? const MarketplaceDataStateView.loading(
               title: 'Loading private tax profile',

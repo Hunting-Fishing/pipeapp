@@ -9,6 +9,7 @@ import 'marketplace_dispatch_request_service_page.dart';
 import 'marketplace_navigation.dart';
 import 'pipebuyer_business_logo_widgets.dart';
 import 'pipebuyer_country_flag_icon.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_list_services_page.dart';
 import 'pipebuyer_site_footer.dart';
 import 'pipebuyer_yellow_pages_client.dart';
@@ -478,52 +479,37 @@ class _PipeBuyerYellowPagesDirectoryPageState
     final compactAppBar = screenWidth < 680;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F6FA),
-      appBar: AppBar(
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: compactAppBar
+            ? 'Directory'
+            : 'Pipe Buyer Oilfield Directory',
         leading:
             !Navigator.of(context).canPop() && GoRouter.maybeOf(context) != null
                 ? IconButton(
                     tooltip: 'Back to Pipe Buyer',
-                    icon: const Icon(Icons.arrow_back_rounded),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
                     onPressed: () => GoRouter.of(context).go('/'),
                   )
                 : null,
-        title: Text(
-          compactAppBar
-              ? 'OILFIELD DIRECTORY'
-              : 'PIPEBUYER OILFIELD DIRECTORY • SEARCH SERVICES',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.4,
-            fontSize: compactAppBar ? 15 : 18,
-          ),
-        ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                visualDensity: compactAppBar
-                    ? VisualDensity.compact
-                    : VisualDensity.standard,
-                padding: EdgeInsets.symmetric(
-                  horizontal: compactAppBar ? 10 : 14,
-                ),
-              ),
+          Center(
+            child: IosHeaderPrimaryPill(
+              label: compactAppBar ? 'List a Service' : 'List Services',
+              icon: Icons.workspace_premium_outlined,
               onPressed: _openListServices,
-              icon: const Icon(Icons.workspace_premium_outlined, size: 17),
-              label: Text(
-                compactAppBar ? 'List' : 'List Services',
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
             ),
           ),
-          IconButton(
-            tooltip: 'Refresh directory',
-            onPressed: _loading ? null : () => _load(reset: true),
-            icon: const Icon(Icons.refresh),
+          const SizedBox(width: 6),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IosHeaderIconButton(
+                icon: Icons.refresh_rounded,
+                tooltip: 'Refresh directory',
+                onPressed: _loading ? null : () => _load(reset: true),
+              ),
+            ),
           ),
         ],
         bottom: const PipeBuyerGlobalHubBar(

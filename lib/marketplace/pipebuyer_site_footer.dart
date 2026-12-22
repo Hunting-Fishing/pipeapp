@@ -5,6 +5,7 @@ import 'marketplace_about_page.dart';
 import 'marketplace_navigation.dart';
 import 'marketplace_mobile_home.dart';
 import 'marketplace_public_information.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_partner_with_us_page.dart';
 
 enum PipeBuyerFooterSurface {
@@ -78,6 +79,9 @@ class PipeBuyerSiteFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (mobileGrid) {
+      return _buildIosMobileFooter(context);
+    }
     return Semantics(
       container: true,
       label: 'Pipe Buyer site footer',
@@ -353,12 +357,16 @@ class PipeBuyerSiteFooter extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   const Text(
-                    '© 2026 Pipe Buyer. Built for oilfield, fleet, and industrial commerce.',
+                    kPipeBuyerCopyrightLine,
                     style: TextStyle(
                       color: Colors.white60,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                     ),
+                  ),
+                  const IosVersionFooter(
+                    dark: true,
+                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   ),
                   InkWell(
                     onTap: () => _openPartner(context),
@@ -377,6 +385,294 @@ class PipeBuyerSiteFooter extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  Widget _buildIosMobileFooter(BuildContext context) {
+    Widget navRow({
+      Key? key,
+      required String label,
+      required IconData icon,
+      String? asset,
+      Color iconColor = PipeBuyerIosTokens.navy,
+      Color iconBg = PipeBuyerIosTokens.slateSoft,
+      required VoidCallback onTap,
+    }) {
+      return Semantics(
+        button: true,
+        child: Material(
+          key: key,
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    clipBehavior: Clip.antiAlias,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: PipeBuyerIosTokens.border),
+                    ),
+                    child: asset != null
+                        ? Image.asset(
+                            asset,
+                            width: 34,
+                            height: 34,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                Icon(icon, size: 18, color: iconColor),
+                          )
+                        : Icon(icon, size: 18, color: iconColor),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        color: PipeBuyerIosTokens.navy,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 19,
+                    color: Color(0xFF94A3B8),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      container: true,
+      label: 'Pipe Buyer site footer',
+      child: Container(
+        key: const Key('pipebuyer-site-footer'),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+        color: PipeBuyerIosTokens.canvas,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MarketplaceMobileHome.tileGrid(context, [
+              MobileHomeTile(
+                label: 'Partner With Us',
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    'assets/images/nav_icons/partner_with_us.png',
+                    width: 32,
+                    height: 32,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                        const Icon(Icons.handshake_outlined),
+                  ),
+                ),
+                onTap: () => _openPartner(
+                  context,
+                  section: PartnerPageSection.apply,
+                ),
+              ),
+              MobileHomeTile(
+                label: 'View Oilfield Deals',
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    'assets/images/nav_icons/shop_tools.png',
+                    width: 32,
+                    height: 32,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                        const Icon(Icons.local_offer_outlined),
+                  ),
+                ),
+                onTap: () => _openPartner(
+                  context,
+                  section: PartnerPageSection.showcase,
+                ),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            const IosSectionHeader(title: 'Partner With Us'),
+            IosGroupedCard.divided(
+              dividerIndent: 57,
+              children: [
+                navRow(
+                  key: const Key('footer-link-partner-with-us'),
+                  label: 'Partner With Us',
+                  icon: Icons.handshake_outlined,
+                  asset: 'assets/images/nav_icons/partner_with_us.png',
+                  onTap: () => _openPartner(context),
+                ),
+                navRow(
+                  label: 'OEM Fleet & Crew Trucks',
+                  icon: Icons.directions_car_filled_outlined,
+                  iconColor: PipeBuyerIosTokens.orange,
+                  iconBg: PipeBuyerIosTokens.orangeSoft,
+                  onTap: () => _openPartner(
+                    context,
+                    section: PartnerPageSection.showcase,
+                    categoryFilter: 'oem_fleet_crew_trucks',
+                  ),
+                ),
+                navRow(
+                  label: 'Oilfield Deals & Discounts',
+                  icon: Icons.local_offer_outlined,
+                  iconColor: PipeBuyerIosTokens.orange,
+                  iconBg: PipeBuyerIosTokens.orangeSoft,
+                  onTap: () => _openPartner(
+                    context,
+                    section: PartnerPageSection.showcase,
+                  ),
+                ),
+                navRow(
+                  label: 'Advertise & Sell Products',
+                  icon: Icons.campaign_outlined,
+                  iconColor: PipeBuyerIosTokens.blue,
+                  iconBg: PipeBuyerIosTokens.blueSoft,
+                  onTap: () => _openPartner(
+                    context,
+                    section: PartnerPageSection.apply,
+                  ),
+                ),
+                navRow(
+                  key: const Key('footer-link-shop-vendor-apply'),
+                  label: 'Store Vendor & Brand Portal',
+                  icon: Icons.store_mall_directory_outlined,
+                  asset: 'assets/images/nav_icons/vendor_portal.png',
+                  onTap: () =>
+                      MarketplaceNavigation.openShopVendorApply(context),
+                ),
+                navRow(
+                  key: const Key('footer-link-insurance-carrier-apply'),
+                  label: 'Insurance Carrier Onboarding',
+                  icon: Icons.domain_add_outlined,
+                  asset: 'assets/images/nav_icons/insurance.png',
+                  onTap: () =>
+                      MarketplaceNavigation.openInsuranceProviderApply(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            const IosSectionHeader(title: 'Marketplace & Directory'),
+            IosGroupedCard.divided(
+              dividerIndent: 57,
+              children: [
+                navRow(
+                  label: 'Browse Marketplace',
+                  icon: Icons.storefront_outlined,
+                  asset: 'assets/images/nav_icons/saved_listings.png',
+                  onTap: () => MarketplaceNavigation.goToBrowse(context),
+                ),
+                navRow(
+                  key: const Key('footer-link-shop-store'),
+                  label: 'Shop Tools & Gear',
+                  icon: Icons.shopping_bag_outlined,
+                  asset: 'assets/images/nav_icons/shop_tools.png',
+                  onTap: () => MarketplaceNavigation.openShopStore(context),
+                ),
+                navRow(
+                  label: 'Oilfield Directory',
+                  icon: Icons.manage_search_rounded,
+                  asset: 'assets/images/nav_icons/services_directory.png',
+                  onTap: () =>
+                      MarketplaceNavigation.openSearchServices(context),
+                ),
+                navRow(
+                  label: 'List Services',
+                  icon: Icons.workspace_premium_outlined,
+                  asset: 'assets/images/nav_icons/list_a_service.png',
+                  onTap: () => MarketplaceNavigation.openListServices(context),
+                ),
+                navRow(
+                  key: const Key('footer-link-commercial-insurance'),
+                  label: 'Commercial Insurance',
+                  icon: Icons.shield_outlined,
+                  asset: 'assets/images/nav_icons/insurance.png',
+                  onTap: () => MarketplaceNavigation.openInsuranceHub(context),
+                ),
+                navRow(
+                  label: 'Dispatch & Hauling',
+                  icon: Icons.local_shipping_outlined,
+                  asset: 'assets/images/nav_icons/dispatch.png',
+                  onTap: () => MarketplaceNavigation.goToDispatch(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            const IosSectionHeader(title: 'Company & Trust'),
+            IosGroupedCard.divided(
+              dividerIndent: 57,
+              children: [
+                if (currentSurface != PipeBuyerFooterSurface.about)
+                  navRow(
+                    label: 'About',
+                    icon: Icons.info_outline_rounded,
+                    iconColor: PipeBuyerIosTokens.slate,
+                    iconBg: PipeBuyerIosTokens.neutralSoft,
+                    onTap: () => _openAbout(context),
+                  ),
+                navRow(
+                  label: 'Privacy',
+                  icon: Icons.privacy_tip_outlined,
+                  asset: 'assets/images/nav_icons/account_admin.png',
+                  onTap: () => _openPublicInfo(
+                    context,
+                    MarketplacePublicInformationKind.privacy,
+                  ),
+                ),
+                navRow(
+                  label: 'Terms',
+                  icon: Icons.description_outlined,
+                  iconColor: PipeBuyerIosTokens.navy,
+                  iconBg: PipeBuyerIosTokens.slateSoft,
+                  onTap: () => _openPublicInfo(
+                    context,
+                    MarketplacePublicInformationKind.terms,
+                  ),
+                ),
+                navRow(
+                  label: 'Help & Support',
+                  icon: Icons.support_agent_outlined,
+                  iconColor: PipeBuyerIosTokens.green,
+                  iconBg: PipeBuyerIosTokens.greenSoft,
+                  onTap: () => _openPublicInfo(
+                    context,
+                    MarketplacePublicInformationKind.support,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            const Column(
+              children: [
+                Text(
+                  kPipeBuyerCopyrightLine,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: PipeBuyerIosTokens.slate,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: 2),
+                IosVersionFooter(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                ),
+              ],
             ),
           ],
         ),

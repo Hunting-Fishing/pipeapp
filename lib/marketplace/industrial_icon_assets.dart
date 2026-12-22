@@ -479,7 +479,10 @@ abstract final class IndustrialIconAssets {
     final label = value?.trim().toLowerCase() ?? '';
     if (label.isEmpty) return null;
 
-    if (label == 'pipe, tubing & materials') return pipeBundle;
+    if (label == 'pipe & tubing' || label == 'pipe, tubing & materials') {
+      return pipeBundle;
+    }
+    if (label == 'materials & others') return steelPlate;
     if (label == 'transport & hauling') return dumpTruck;
     if (label == 'oil & gas equipment') return pumpjack;
     if (label == 'oilfield & drilling') return drillingRig;
@@ -631,7 +634,13 @@ abstract final class IndustrialIconAssets {
     if (_containsAny(label, ['line pipe'])) return linePipe;
     if (_containsAny(label, ['octg'])) return octgBundle;
     if (_containsAny(label, ['culvert'])) return culvert;
-    if (_containsAny(label, ['steel plate'])) return steelPlate;
+    if (_containsAny(label, ['steel plate', 'structural steel'])) {
+      return steelPlate;
+    }
+    if (_containsAny(label, ['rig mat'])) return materialCage;
+    if (_containsAny(label, ['surplus materials', 'other materials'])) {
+      return fittingsAssortment;
+    }
 
     if (_containsAny(label, ['buffalo', 'bison panel'])) return bisonPanel;
     if (_containsAny(label, ['windbreak panel'])) return windbreakPanel;

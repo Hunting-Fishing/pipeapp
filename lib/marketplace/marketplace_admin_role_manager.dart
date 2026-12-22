@@ -4,6 +4,7 @@ import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_components.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_command_client.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplaceAdminRoleManager extends StatefulWidget {
   const MarketplaceAdminRoleManager({super.key});
@@ -145,9 +146,10 @@ class _MarketplaceAdminRoleManagerState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Administrator access')),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(title: 'Administrator access'),
       body: ListView(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(14),
         children: [
           const PipeBuyerPageHeader(
             eyebrow: 'PRIMARY ADMINISTRATOR CONTROL',

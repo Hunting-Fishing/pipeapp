@@ -42,16 +42,18 @@ void main() {
       ],
       'Oil & Gas Equipment': ['Generator'],
       'Oilfield & Drilling': ['Derrick', 'Drill Rig'],
-      'Pipe, Tubing & Materials': [
+      'Pipe & Tubing': [
         'Casing',
         'Drill Pipe',
         'Drill Stem',
-        'Fittings',
-        'Flanges',
         'Line Pipe',
         'OCTG',
-        'Steel Plate',
         'Sucker Rod',
+      ],
+      'Materials & Others': [
+        'Fittings',
+        'Flanges',
+        'Steel Plate',
       ],
       'Farm & Ranch Products': [
         'Bale Feeder',

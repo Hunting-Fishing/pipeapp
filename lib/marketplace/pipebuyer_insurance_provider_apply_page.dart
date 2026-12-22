@@ -7,6 +7,7 @@ import 'pipebuyer_business_logo_uploader.dart';
 import 'pipebuyer_business_logo_widgets.dart';
 import 'pipebuyer_insurance_client.dart';
 import 'pipebuyer_insurance_taxonomy.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_site_footer.dart';
 
 class PipeBuyerInsuranceProviderApplyPage extends StatefulWidget {
@@ -174,11 +175,9 @@ class _PipeBuyerInsuranceProviderApplyPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PipeBuyerColors.canvas,
-      appBar: AppBar(
-        backgroundColor: PipeBuyerColors.ink,
-        foregroundColor: Colors.white,
-        title: const Text('LIST YOUR INSURANCE COMPANY'),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'List Insurance Company',
         bottom: const PipeBuyerGlobalHubBar(
           currentHub: PipeBuyerGlobalHub.insurance,
         ),

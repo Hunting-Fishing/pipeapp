@@ -23,6 +23,7 @@ import 'marketplace_listing_status.dart';
 import 'marketplace_listing_specs.dart';
 import 'marketplace_money.dart';
 import 'marketplace_pipe_bands.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'marketplace_timed_buying_presentation.dart';
 import 'marketplace_timed_buying_engagement.dart';
 import 'marketplace_timed_buying_trust.dart';
@@ -999,9 +1000,9 @@ class _AuctionDetailsState extends State<_AuctionDetails> {
                     ];
 
               return Scaffold(
-                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                appBar: AppBar(
-                  title: const Text('Timed Buying'),
+                backgroundColor: PipeBuyerIosTokens.canvas,
+                appBar: buildIosAppBar(
+                  title: 'Timed Buying',
                   actions: [
                     IconButton(
                       tooltip: 'Marketplace home',

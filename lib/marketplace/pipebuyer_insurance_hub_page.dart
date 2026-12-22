@@ -11,6 +11,7 @@ import 'pipebuyer_business_logo_widgets.dart';
 import 'pipebuyer_insurance_client.dart';
 import 'pipebuyer_insurance_provider_apply_page.dart';
 import 'pipebuyer_insurance_taxonomy.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_site_footer.dart';
 
 enum InsuranceHubTab {
@@ -430,26 +431,19 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PipeBuyerColors.canvas,
-      appBar: AppBar(
-        backgroundColor: PipeBuyerColors.ink,
-        foregroundColor: Colors.white,
-        title: const Text('COMMERCIAL & OILFIELD INSURANCE'),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Insurance Hub',
         actions: [
           if (MediaQuery.sizeOf(context).width >= 720)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: TextButton.icon(
-                onPressed: _openProviderOnboarding,
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.white,
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: IosHeaderPrimaryPill(
+                  label: 'List Insurance Company',
+                  icon: Icons.domain_add_outlined,
+                  onPressed: _openProviderOnboarding,
                 ),
-                icon: const Icon(
-                  Icons.domain_add_outlined,
-                  size: 18,
-                  color: PipeBuyerColors.orange,
-                ),
-                label: const Text('List Insurance Company'),
               ),
             ),
         ],

@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_theme.dart';
+import 'pipebuyer_ios_kit.dart';
 
 const _navy = Color(0xFF0A2136);
 const _orange = Color(0xFFC74A00);
@@ -68,12 +69,36 @@ class MarketplaceMobileWelcome extends StatelessWidget {
                               _content(context, width, compact),
                             ],
                           ),
+                          const SizedBox(height: 6),
                           Padding(
-                            padding: const EdgeInsets.only(top: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(
+                              children: const [
+                                Text(
+                                  kPipeBuyerCopyrightLine,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Color(0xFF64748B),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                SizedBox(height: 1),
+                                IosVersionFooter(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
                             child: SizedBox(
-                              height: (width * .16).clamp(
+                              height: (width * .14).clamp(
                                 MediaQuery.paddingOf(context).bottom + 12,
-                                84.0,
+                                72.0,
                               ),
                               width: width,
                               child: SvgPicture.asset(

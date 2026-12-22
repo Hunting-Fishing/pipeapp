@@ -13,6 +13,8 @@ import 'marketplace_account_security_page.dart';
 import 'marketplace_admin_role_manager.dart';
 import 'marketplace_admin_user_permissions_panel.dart';
 import 'marketplace_auth_page.dart';
+import 'marketplace_navigation.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_shop_client.dart';
 import 'pipebuyer_shop_csv_helper.dart';
 import 'pipebuyer_shop_file_transfer.dart';
@@ -44,6 +46,7 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
     with TickerProviderStateMixin {
   late PipeBuyerShopClient _client;
   late TabController _tabController;
+  int _activeTabIndex = 0;
 
   bool _checkingAccess = true;
   PipeBuyerShopRoleSession _session =
@@ -143,26 +146,37 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
       if (_tabController.index != desiredIndex) {
         _tabController.index = desiredIndex;
       }
+      _activeTabIndex = desiredIndex;
       return;
     }
     final old = _tabController;
+    old.removeListener(_syncActiveTab);
     _tabController = TabController(
       length: targetLength,
       initialIndex: desiredIndex,
       vsync: this,
     );
+    _tabController.addListener(_syncActiveTab);
+    _activeTabIndex = desiredIndex;
     old.dispose();
+  }
+
+  void _syncActiveTab() {
+    if (!mounted || _activeTabIndex == _tabController.index) return;
+    setState(() => _activeTabIndex = _tabController.index);
   }
 
   @override
   void initState() {
     super.initState();
     _client = widget.client ?? PipeBuyerShopClient();
+    _activeTabIndex = widget.initialTabIndex.clamp(0, 6);
     _tabController = TabController(
       length: 7,
-      initialIndex: widget.initialTabIndex.clamp(0, 6),
+      initialIndex: _activeTabIndex,
       vsync: this,
     );
+    _tabController.addListener(_syncActiveTab);
     _checkAdminAndLoad();
   }
 
@@ -828,39 +842,150 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
     final pendingSuggestionsCount =
         _suggestions.where((s) => s.isPending).length;
 
-    final tabs = <Widget>[
-      const Tab(
-        icon: Icon(Icons.insights_rounded, size: 18),
-        text: 'Overview & Clicks',
+    final sectionOptions = <IosSectionOption>[
+      const IosSectionOption(
+        index: 0,
+        label: 'Overview & Clicks',
+        icon: Icons.insights_rounded,
+        subtitle: 'Revenue clicks, top tools & quick actions',
       ),
-      Tab(
-        icon: const Icon(Icons.inventory_2_outlined, size: 18),
-        text: 'Affiliate Links (${catalogItems.length})',
+      IosSectionOption(
+        index: 1,
+        label: 'Affiliate Links (${catalogItems.length})',
+        icon: Icons.inventory_2_outlined,
+        svgIcon: PipeBuyerIosIcons.affiliateTags,
+        subtitle: 'Manage products, categories & CSV import',
       ),
-      Tab(
-        icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
-        text: 'Suggestions ($pendingSuggestionsCount)',
+      IosSectionOption(
+        index: 2,
+        label: 'Suggestions ($pendingSuggestionsCount)',
+        icon: Icons.lightbulb_outline_rounded,
+        subtitle: 'Community tool & gear requests',
       ),
-      const Tab(
-        icon: Icon(Icons.public_rounded, size: 18),
-        text: 'Passive Income Platforms (25+)',
+      const IosSectionOption(
+        index: 3,
+        label: 'Passive Income Platforms (25+)',
+        icon: Icons.public_rounded,
+        subtitle: 'Affiliate programs & partner networks',
       ),
       if (canSettingsAndRoles)
-        const Tab(
-          icon: Icon(Icons.link_rounded, size: 18),
-          text: 'Amazon & Affiliate Tags',
+        IosSectionOption(
+          index: 4,
+          label: 'Amazon & Affiliate Tags',
+          icon: Icons.link_rounded,
+          svgIcon: PipeBuyerIosIcons.affiliateTags,
+          subtitle: 'Regional tracking tags & link tester',
         ),
       if (canVendors)
-        Tab(
-          icon: const Icon(Icons.handshake_outlined, size: 18),
-          text: 'Vendor Applications (${_applications.length})',
+        IosSectionOption(
+          index: canSettingsAndRoles ? 5 : 4,
+          label: 'Vendor Applications (${_applications.length})',
+          icon: Icons.handshake_outlined,
+          svgIcon: PipeBuyerIosIcons.vendorApps,
+          subtitle: 'OEM, brand & distributor requests',
+          badgeText: _applications.isEmpty ? null : '${_applications.length}',
         ),
       if (canSettingsAndRoles)
-        const Tab(
-          icon: Icon(Icons.verified_user_outlined, size: 18),
-          text: 'Roles & Access',
+        const IosSectionOption(
+          index: 6,
+          label: 'Roles & Access',
+          icon: Icons.verified_user_outlined,
+          svgIcon: PipeBuyerIosIcons.rolesAccess,
+          subtitle: 'Store managers & catalog editors',
         ),
     ];
+
+    final helperCaption = <String>[
+      'Overview',
+      'Links',
+      'Ideas',
+      'Platforms',
+      if (canSettingsAndRoles) 'Tags',
+      if (canVendors) 'Vendors',
+      if (canSettingsAndRoles) 'Roles',
+    ].join(' · ');
+
+    Widget buildSectionSwitcher() {
+      final safeIdx = _activeTabIndex.clamp(0, sectionOptions.length - 1);
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= 760) {
+            return Container(
+              width: double.infinity,
+              color: PipeBuyerIosTokens.card,
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < sectionOptions.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Material(
+                        color: i == safeIdx
+                            ? PipeBuyerIosTokens.orangeSoft
+                            : PipeBuyerIosTokens.canvas,
+                        shape: StadiumBorder(
+                          side: BorderSide(
+                            color: i == safeIdx
+                                ? PipeBuyerIosTokens.orange
+                                : PipeBuyerIosTokens.border,
+                          ),
+                        ),
+                        child: InkWell(
+                          customBorder: const StadiumBorder(),
+                          onTap: () => _tabController.animateTo(i),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  sectionOptions[i].icon,
+                                  size: 16,
+                                  color: i == safeIdx
+                                      ? PipeBuyerIosTokens.orange
+                                      : PipeBuyerIosTokens.slate,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  sectionOptions[i].label,
+                                  style: TextStyle(
+                                    color: i == safeIdx
+                                        ? PipeBuyerIosTokens.orange
+                                        : PipeBuyerIosTokens.navy,
+                                    fontSize: 12.5,
+                                    fontWeight: i == safeIdx
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+            child: IosSectionPickerCard(
+              options: sectionOptions,
+              selectedIndex: safeIdx,
+              sheetTitle: 'Store Admin Sections',
+              helperCaption: helperCaption,
+              onSelected: (index) => _tabController.animateTo(index),
+            ),
+          );
+        },
+      );
+    }
 
     final bodyContent = _loading
         ? const Center(child: CircularProgressIndicator())
@@ -868,20 +993,23 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _loadError!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: PipeBuyerColors.danger),
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: _reloadDashboard,
-                        child: const Text('Retry'),
-                      ),
-                    ],
+                  child: IosGroupedCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _loadError!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: PipeBuyerColors.danger),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: _reloadDashboard,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )
@@ -900,75 +1028,52 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
 
     if (widget.embedded) {
       return ColoredBox(
-        color: PipeBuyerColors.canvas,
+        color: PipeBuyerIosTokens.canvas,
         child: Column(
           children: [
-            Material(
-              color: PipeBuyerColors.ink,
-              child: Column(
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+              decoration: const BoxDecoration(
+                color: PipeBuyerIosTokens.card,
+                border: Border(
+                  bottom: BorderSide(color: PipeBuyerIosTokens.border),
+                ),
+              ),
+              child: Row(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 12, 4),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.shopping_bag_outlined,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Store & Affiliate Workspace',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: 'Refresh Store Admin',
-                              onPressed: _loading ? null : _reloadDashboard,
-                              icon: const Icon(
-                                Icons.refresh_rounded,
-                                color: Colors.white,
-                              ),
-                            ),
-                            FilledButton.icon(
-                              onPressed: () => _openProductEditor(),
-                              icon: const Icon(
-                                Icons.add_link_rounded,
-                                size: 18,
-                              ),
-                              label: const Text('Add Affiliate Link'),
-                            ),
-                          ],
-                        ),
-                      ],
+                  const IosIconTile(
+                    svgIcon: PipeBuyerIosIcons.storeTools,
+                    color: PipeBuyerIosTokens.orange,
+                    background: PipeBuyerIosTokens.orangeSoft,
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Store Admin',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: PipeBuyerIosTokens.navy,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
-                  TabBar(
-                    controller: _tabController,
-                    isScrollable: true,
-                    indicatorColor: PipeBuyerColors.orange,
-                    labelColor: Colors.white,
-                    unselectedLabelColor: Colors.white70,
-                    tabs: tabs,
+                  IosHeaderIconButton(
+                    icon: Icons.refresh_rounded,
+                    tooltip: 'Refresh Store Admin',
+                    onPressed: _loading ? null : _reloadDashboard,
+                  ),
+                  const SizedBox(width: 8),
+                  IosHeaderPrimaryPill(
+                    label: 'Add Link',
+                    icon: Icons.add_link_rounded,
+                    onPressed: () => _openProductEditor(),
                   ),
                 ],
               ),
             ),
+            buildSectionSwitcher(),
             Expanded(child: bodyContent),
           ],
         ),
@@ -976,36 +1081,48 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
     }
 
     return Scaffold(
-      backgroundColor: PipeBuyerColors.canvas,
-      appBar: AppBar(
-        backgroundColor: PipeBuyerColors.ink,
-        foregroundColor: Colors.white,
-        title: const Text('Store & Affiliate Revenue Control'),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Store Admin',
+        leading: IconButton(
+          tooltip: 'Back to Pipe Buyer',
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              MarketplaceNavigation.goToAccount(context);
+            }
+          },
+        ),
         actions: [
-          IconButton(
-            tooltip: 'Refresh Store Admin',
-            onPressed: _loading ? null : _reloadDashboard,
-            icon: const Icon(Icons.refresh_rounded),
+          Center(
+            child: IosHeaderIconButton(
+              icon: Icons.refresh_rounded,
+              tooltip: 'Refresh Store Admin',
+              onPressed: _loading ? null : _reloadDashboard,
+            ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
-              onPressed: () => _openProductEditor(),
-              icon: const Icon(Icons.add_link_rounded, size: 18),
-              label: const Text('Add Affiliate Link'),
+          const SizedBox(width: 8),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: IosHeaderPrimaryPill(
+                label: 'Add Link',
+                icon: Icons.add_link_rounded,
+                onPressed: () => _openProductEditor(),
+              ),
             ),
           ),
         ],
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          indicatorColor: PipeBuyerColors.orange,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          tabs: tabs,
-        ),
       ),
-      body: bodyContent,
+      bottomNavigationBar: const IosQuickNavBar(activeRoute: 'shop'),
+      body: Column(
+        children: [
+          buildSectionSwitcher(),
+          Expanded(child: bodyContent),
+        ],
+      ),
     );
   }
 
@@ -1620,29 +1737,46 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
           ),
         _buildDemoStarterNoticeBanner(),
         const SizedBox(height: 6),
-        const Text(
-          '1-CLICK ADD BY AFFILIATE PROGRAM',
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.0,
-            color: PipeBuyerColors.slate,
-          ),
+        const IosSectionHeader(
+          title: '1-Click Add by Affiliate Program',
+          subtitle:
+              'Tap a platform to open the product studio pre-set for that network.',
         ),
-        const SizedBox(height: 4),
-        const Text(
-          'Choose a platform below to open the visual product studio pre-set for that affiliate network (or paste any link directly).',
-          style: TextStyle(fontSize: 12, color: PipeBuyerColors.muted),
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            final cols = width >= 1080
-                ? 4
-                : width >= 680
-                    ? 2
-                    : 1;
+            if (width < 680) {
+              return IosGroupedCard.divided(
+                dividerIndent: 58,
+                children: quickLaunchPlatforms.map((spec) {
+                  return IosGroupedRow(
+                    icon: spec.icon,
+                    iconColor: spec.accent,
+                    iconBackground: spec.accent.withValues(alpha: 0.11),
+                    title: spec.title,
+                    subtitle: '${spec.regions} · ${spec.subtitle}',
+                    trailing: const Text(
+                      'Add',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: PipeBuyerIosTokens.orange,
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    onTap: () => _openProductEditor(
+                      initialSourceType: spec.sourceType,
+                      initialVendorName: spec.vendorName,
+                    ),
+                  );
+                }).toList(growable: false),
+              );
+            }
+            final cols = width >= 1080 ? 4 : 2;
             const gap = 10.0;
             final cardW = (width - (gap * (cols - 1))) / cols;
             return Wrap(
@@ -2704,568 +2838,726 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
       return haystack.contains(query);
     }).toList(growable: false);
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+    Widget metaRow(String label, String value, {Color? valueColor, bool bold = false}) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 92,
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: PipeBuyerIosTokens.slate,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                value,
+                style: TextStyle(
+                  color: valueColor ?? PipeBuyerIosTokens.navy,
+                  fontSize: 12.2,
+                  fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+                  height: 1.32,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ColoredBox(
+      color: PipeBuyerIosTokens.canvas,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 96),
+        children: [
+          IosGroupedCard(
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'OEM, Brand & Distributor Listing Requests',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Review Caterpillar, Brandt Tractor, Milwaukee, Snap-on & authorized partner submissions. Approving creates a verified partner record and notifies the applicant.',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: PipeBuyerColors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _reloadDashboard,
-                      icon: const Icon(Icons.refresh_rounded, size: 17),
-                      label: const Text('Refresh'),
-                    ),
-                  ],
+                const Text(
+                  'OEM, Brand & Distributor Listing Requests',
+                  style: TextStyle(
+                    color: PipeBuyerIosTokens.navy,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 2),
+                const Text(
+                  'Review Caterpillar, Brandt Tractor, Milwaukee, Snap-on & authorized partner submissions.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: PipeBuyerIosTokens.slate,
+                  ),
+                ),
+                const SizedBox(height: 10),
                 TextField(
-                  decoration: const InputDecoration(
-                    labelText:
-                        'Search company, brand, contact, territory, or reference ID',
-                    prefixIcon: Icon(Icons.search_rounded),
+                  decoration: InputDecoration(
+                    hintText: 'Search company, brand, contact, or ID...',
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      size: 19,
+                      color: PipeBuyerIosTokens.slate,
+                    ),
                     isDense: true,
+                    filled: true,
+                    fillColor: PipeBuyerIosTokens.canvas,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide:
+                          const BorderSide(color: PipeBuyerIosTokens.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide:
+                          const BorderSide(color: PipeBuyerIosTokens.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide:
+                          const BorderSide(color: PipeBuyerIosTokens.orange),
+                    ),
                   ),
                   onChanged: (v) => setState(() => _applicationQuery = v),
                 ),
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <({String key, String label})>[
-                    (
-                      key: 'all',
-                      label: 'All (${_applications.length})',
-                    ),
+                IosFilterPillBar(
+                  selectedKey: _applicationStatusFilter,
+                  onSelected: (k) =>
+                      setState(() => _applicationStatusFilter = k),
+                  items: <({String key, String label})>[
+                    (key: 'all', label: 'All (${_applications.length})'),
                     (key: 'pending', label: 'Pending ($pendingCount)'),
-                    (
-                      key: 'under_review',
-                      label: 'Under Review ($underReviewCount)',
-                    ),
-                    (
-                      key: 'approved',
-                      label: 'Approved ($approvedCount)',
-                    ),
-                    (
-                      key: 'waitlisted',
-                      label: 'Waitlisted ($waitlistedCount)',
-                    ),
-                    (
-                      key: 'declined',
-                      label: 'Declined ($declinedCount)',
-                    ),
-                  ].map((chip) {
-                    final selected = _applicationStatusFilter == chip.key;
-                    return ChoiceChip(
-                      label: Text(chip.label),
-                      selected: selected,
-                      onSelected: (_) => setState(
-                        () => _applicationStatusFilter = chip.key,
-                      ),
-                    );
-                  }).toList(growable: false),
+                    (key: 'under_review', label: 'Review ($underReviewCount)'),
+                    (key: 'approved', label: 'Approved ($approvedCount)'),
+                    (key: 'waitlisted', label: 'Waitlist ($waitlistedCount)'),
+                    (key: 'declined', label: 'Declined ($declinedCount)'),
+                  ],
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        if (_applications.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
+          const SizedBox(height: 14),
+          IosSectionHeader(
+            title: _applicationStatusFilter == 'all'
+                ? 'Requests · ${filtered.length}'
+                : '${_applicationStatusFilter.replaceAll('_', ' ')} requests · ${filtered.length}',
+          ),
+          if (_applications.isEmpty)
+            const IosGroupedCard(
+              padding: EdgeInsets.all(22),
               child: Center(
                 child: Text(
                   'No distributor, brand, or business vendor applications submitted yet.',
-                  style: TextStyle(color: PipeBuyerColors.muted),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: PipeBuyerIosTokens.slate),
                 ),
               ),
-            ),
-          )
-        else if (filtered.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
+            )
+          else if (filtered.isEmpty)
+            const IosGroupedCard(
+              padding: EdgeInsets.all(22),
               child: Center(
                 child: Text(
                   'No partner requests match the current filter.',
-                  style: TextStyle(color: PipeBuyerColors.muted),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: PipeBuyerIosTokens.slate),
                 ),
               ),
-            ),
-          )
-        else
-          ...filtered.map((app) {
-            final id = app['id']?.toString() ?? '';
-            final companyName = app['companyName']?.toString() ?? 'Applicant';
-            final status =
-                (app['status']?.toString() ?? 'pending').toLowerCase();
-            final trackCode = app['partnershipTrack']?.toString() ?? '';
-            final trackLabel = PipeBuyerShopTaxonomy.vendorTrackLabel(
-              trackCode,
-            );
-            final authLevel = app['authorizationLevel']?.toString() ?? '';
-            final authLabel = authLevel.isNotEmpty
-                ? PipeBuyerShopTaxonomy.vendorAuthLevelLabel(authLevel)
-                : '';
-            final contactName = app['contactName']?.toString() ?? '';
-            final contactTitle = app['contactTitle']?.toString() ?? '';
-            final email = app['email']?.toString() ?? '';
-            final phone = app['phone']?.toString() ?? '';
-            final hq = app['headquartersLocation']?.toString() ?? '';
-            final websiteUrl = app['websiteUrl']?.toString() ?? '';
-            final sampleCatalogUrl = app['sampleCatalogUrl']?.toString() ?? '';
-            final brandsList = (app['brandsCarried'] is Iterable)
-                ? (app['brandsCarried'] as Iterable)
-                    .map((e) => e.toString())
-                    .where((s) => s.isNotEmpty)
-                    .toList(growable: false)
-                : const <String>[];
-            final rawCategories = (app['categories'] is Iterable)
-                ? (app['categories'] as Iterable)
-                    .map((e) => e.toString())
-                    .where((s) => s.isNotEmpty)
-                    .toList(growable: false)
-                : const <String>[];
-            final categoryLabels = rawCategories
-                .map(PipeBuyerShopTaxonomy.vendorCategoryLabel)
-                .join(', ');
-            final placements = (app['requestedPlacements'] is Iterable)
-                ? (app['requestedPlacements'] as Iterable)
-                    .map(
-                      (e) => PipeBuyerShopTaxonomy.vendorPlacementLabel(
-                        e.toString(),
-                      ),
-                    )
-                    .where((s) => s.isNotEmpty)
-                    .toList(growable: false)
-                : const <String>[];
-            final regions = (app['fulfillmentRegions'] is Iterable)
-                ? (app['fulfillmentRegions'] as Iterable)
-                    .map((e) => e.toString())
-                    .where((s) => s.isNotEmpty)
-                    .join(', ')
-                : '';
-            final integrationCode =
-                app['catalogIntegrationMethod']?.toString() ?? '';
-            final integrationLabel = integrationCode.isNotEmpty
-                ? PipeBuyerShopTaxonomy.vendorIntegrationLabel(integrationCode)
-                : '';
-            final estimatedSku = app['estimatedSkuCount']?.toString() ?? '';
-            final affiliateDetails =
-                app['affiliateProgramDetails']?.toString() ?? '';
-            final catalogNotes = app['catalogNotes']?.toString() ?? '';
-            final reviewNotes = app['reviewNotes']?.toString() ?? '';
-            final notifSummary = app['notificationSummary'] is Map
-                ? Map<String, dynamic>.from(app['notificationSummary'] as Map)
-                : const <String, dynamic>{};
-            final adminAlertsCount =
-                (notifSummary['inAppNotifiedCount'] as num?)?.toInt() ?? 0;
-            final emailAlertsCount =
-                (notifSummary['adminEmailSentCount'] as num?)?.toInt() ?? 0;
-
-            Color badgeBg;
-            Color badgeFg;
-            if (status == 'approved') {
-              badgeBg = PipeBuyerColors.success.withValues(alpha: .15);
-              badgeFg = PipeBuyerColors.success;
-            } else if (status == 'declined') {
-              badgeBg = PipeBuyerColors.danger.withValues(alpha: .12);
-              badgeFg = PipeBuyerColors.danger;
-            } else if (status == 'under_review') {
-              badgeBg = PipeBuyerColors.industrialBlue.withValues(alpha: .14);
-              badgeFg = PipeBuyerColors.industrialBlue;
-            } else {
-              badgeBg = PipeBuyerColors.orangeSoft;
-              badgeFg = PipeBuyerColors.orange;
-            }
-
-            String? firstStoreCategory;
-            for (final code in rawCategories) {
-              if (PipeBuyerShopTaxonomy.categoryByCode(code) != null) {
-                firstStoreCategory = code;
-                break;
-              }
-            }
-            firstStoreCategory ??= rawCategories.contains('heavy_equipment_oem')
-                ? 'hydraulics_fleet_shop'
-                : 'power_hand_tools';
-
-            final initialSource = trackCode == 'industrial_distributor'
-                ? PipeBuyerShopSourceType.distributorAffiliate
-                : (trackCode == 'verified_business_vendor'
-                    ? PipeBuyerShopSourceType.vendorCatalog
-                    : PipeBuyerShopSourceType.brandPartner);
-
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.domain_verification_outlined,
-                                size: 20,
-                                color: PipeBuyerColors.industrialBlue,
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  companyName,
-                                  style: const TextStyle(
-                                    fontSize: 16.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (id.isNotEmpty)
-                                ActionChip(
-                                  avatar: const Icon(
-                                    Icons.copy_rounded,
-                                    size: 14,
-                                  ),
-                                  label: Text(
-                                    'Ref: ${id.length > 10 ? id.substring(0, 10) : id}',
-                                    style: const TextStyle(fontSize: 11.5),
-                                  ),
-                                  onPressed: () async {
-                                    await Clipboard.setData(
-                                      ClipboardData(text: id),
-                                    );
-                                    if (!mounted) return;
-                                    PipeFeedback.show(
-                                      context,
-                                      message:
-                                          'Copied application ID $id to clipboard.',
-                                      tone: PipeStatusTone.info,
-                                    );
-                                  },
-                                ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: badgeBg,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  status.replaceAll('_', ' ').toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: badgeFg,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        [
-                          'Track: $trackLabel',
-                          if (authLabel.isNotEmpty) authLabel,
-                          if (regions.isNotEmpty) 'Regions: $regions',
-                        ].join(' • '),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: PipeBuyerColors.industrialBlue,
+            )
+          else
+            ...filtered.map((app) {
+              final id = app['id']?.toString() ?? '';
+              final companyName = app['companyName']?.toString() ?? 'Applicant';
+              final status =
+                  (app['status']?.toString() ?? 'pending').toLowerCase();
+              final trackCode = app['partnershipTrack']?.toString() ?? '';
+              final trackLabel = PipeBuyerShopTaxonomy.vendorTrackLabel(
+                trackCode,
+              );
+              final authLevel = app['authorizationLevel']?.toString() ?? '';
+              final authLabel = authLevel.isNotEmpty
+                  ? PipeBuyerShopTaxonomy.vendorAuthLevelLabel(authLevel)
+                  : '';
+              final contactName = app['contactName']?.toString() ?? '';
+              final contactTitle = app['contactTitle']?.toString() ?? '';
+              final email = app['email']?.toString() ?? '';
+              final phone = app['phone']?.toString() ?? '';
+              final hq = app['headquartersLocation']?.toString() ?? '';
+              final websiteUrl = app['websiteUrl']?.toString() ?? '';
+              final sampleCatalogUrl = app['sampleCatalogUrl']?.toString() ?? '';
+              final brandsList = (app['brandsCarried'] is Iterable)
+                  ? (app['brandsCarried'] as Iterable)
+                      .map((e) => e.toString())
+                      .where((s) => s.isNotEmpty)
+                      .toList(growable: false)
+                  : const <String>[];
+              final rawCategories = (app['categories'] is Iterable)
+                  ? (app['categories'] as Iterable)
+                      .map((e) => e.toString())
+                      .where((s) => s.isNotEmpty)
+                      .toList(growable: false)
+                  : const <String>[];
+              final categoryLabels = rawCategories
+                  .map(PipeBuyerShopTaxonomy.vendorCategoryLabel)
+                  .join(', ');
+              final placements = (app['requestedPlacements'] is Iterable)
+                  ? (app['requestedPlacements'] as Iterable)
+                      .map(
+                        (e) => PipeBuyerShopTaxonomy.vendorPlacementLabel(
+                          e.toString(),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        [
-                          'Contact: $contactName${contactTitle.isNotEmpty ? ' ($contactTitle)' : ''}',
-                          if (email.isNotEmpty) email,
-                          if (phone.isNotEmpty) phone,
-                          if (hq.isNotEmpty) 'Territory/HQ: $hq',
-                        ].join(' • '),
-                        style: const TextStyle(fontSize: 12.5),
-                      ),
-                      if (websiteUrl.isNotEmpty ||
-                          sampleCatalogUrl.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 14,
-                          runSpacing: 4,
+                      )
+                      .where((s) => s.isNotEmpty)
+                      .toList(growable: false)
+                  : const <String>[];
+              final regions = (app['fulfillmentRegions'] is Iterable)
+                  ? (app['fulfillmentRegions'] as Iterable)
+                      .map((e) => e.toString())
+                      .where((s) => s.isNotEmpty)
+                      .join(', ')
+                  : '';
+              final integrationCode =
+                  app['catalogIntegrationMethod']?.toString() ?? '';
+              final integrationLabel = integrationCode.isNotEmpty
+                  ? PipeBuyerShopTaxonomy.vendorIntegrationLabel(integrationCode)
+                  : '';
+              final estimatedSku = app['estimatedSkuCount']?.toString() ?? '';
+              final affiliateDetails =
+                  app['affiliateProgramDetails']?.toString() ?? '';
+              final catalogNotes = app['catalogNotes']?.toString() ?? '';
+              final reviewNotes = app['reviewNotes']?.toString() ?? '';
+              final notifSummary = app['notificationSummary'] is Map
+                  ? Map<String, dynamic>.from(app['notificationSummary'] as Map)
+                  : const <String, dynamic>{};
+              final adminAlertsCount =
+                  (notifSummary['inAppNotifiedCount'] as num?)?.toInt() ?? 0;
+              final emailAlertsCount =
+                  (notifSummary['adminEmailSentCount'] as num?)?.toInt() ?? 0;
+
+              String? firstStoreCategory;
+              for (final code in rawCategories) {
+                if (PipeBuyerShopTaxonomy.categoryByCode(code) != null) {
+                  firstStoreCategory = code;
+                  break;
+                }
+              }
+              firstStoreCategory ??=
+                  rawCategories.contains('heavy_equipment_oem')
+                      ? 'hydraulics_fleet_shop'
+                      : 'power_hand_tools';
+
+              final initialSource = trackCode == 'industrial_distributor'
+                  ? PipeBuyerShopSourceType.distributorAffiliate
+                  : (trackCode == 'verified_business_vendor'
+                      ? PipeBuyerShopSourceType.vendorCatalog
+                      : PipeBuyerShopSourceType.brandPartner);
+
+              final hasExtraDetails = websiteUrl.isNotEmpty ||
+                  sampleCatalogUrl.isNotEmpty ||
+                  brandsList.isNotEmpty ||
+                  integrationLabel.isNotEmpty ||
+                  placements.isNotEmpty ||
+                  catalogNotes.isNotEmpty ||
+                  reviewNotes.isNotEmpty ||
+                  adminAlertsCount > 0 ||
+                  emailAlertsCount > 0;
+
+              final contactLine = <String>[
+                if (contactName.isNotEmpty)
+                  '$contactName${contactTitle.isNotEmpty ? ' ($contactTitle)' : ''}',
+                if (email.isNotEmpty) email,
+                if (phone.isNotEmpty) phone,
+                if (hq.isNotEmpty) 'HQ: $hq',
+              ].join(' · ');
+
+              final trackValue = <String>[
+                trackLabel,
+                if (authLabel.isNotEmpty) authLabel,
+                if (regions.isNotEmpty) 'Regions: $regions',
+              ].join(' · ');
+
+              final sizeAndProgram = <String>[
+                if (estimatedSku.isNotEmpty) estimatedSku,
+                if (affiliateDetails.isNotEmpty)
+                  'Affiliate / Dealer Program: $affiliateDetails',
+              ].join('  •  ');
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: IosGroupedCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (websiteUrl.isNotEmpty)
-                              InkWell(
-                                onTap: PipeBuyerShopUrlBuilder.isSafeHttpsUrl(
-                                  websiteUrl,
-                                )
-                                    ? () => launchUrl(
-                                          Uri.parse(websiteUrl),
-                                          mode: LaunchMode.externalApplication,
-                                        )
-                                    : null,
-                                child: Text(
-                                  'Website: $websiteUrl',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: PipeBuyerColors.industrialBlue,
-                                    decoration: TextDecoration.underline,
-                                    fontWeight: FontWeight.w600,
+                            const IosIconTile(
+                              icon: Icons.storefront_outlined,
+                              color: PipeBuyerIosTokens.blue,
+                              background: PipeBuyerIosTokens.blueSoft,
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    companyName,
+                                    style: const TextStyle(
+                                      color: PipeBuyerIosTokens.navy,
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
-                                ),
+                                  if (id.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () async {
+                                        await Clipboard.setData(
+                                          ClipboardData(text: id),
+                                        );
+                                        if (!mounted) return;
+                                        PipeFeedback.show(
+                                          context,
+                                          message:
+                                              'Copied application ID $id to clipboard.',
+                                          tone: PipeStatusTone.info,
+                                        );
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: PipeBuyerIosTokens.neutralSoft,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              'Ref: ${id.length > 10 ? id.substring(0, 10) : id}',
+                                              style: const TextStyle(
+                                                color: PipeBuyerIosTokens.slate,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            const Icon(
+                                              Icons.copy_rounded,
+                                              size: 12,
+                                              color: PipeBuyerIosTokens.slate,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
-                            if (sampleCatalogUrl.isNotEmpty)
-                              InkWell(
-                                onTap: PipeBuyerShopUrlBuilder.isSafeHttpsUrl(
-                                  sampleCatalogUrl,
-                                )
-                                    ? () => launchUrl(
-                                          Uri.parse(sampleCatalogUrl),
-                                          mode: LaunchMode.externalApplication,
-                                        )
-                                    : null,
-                                child: Text(
-                                  'Sample Inventory / Catalog: $sampleCatalogUrl',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: PipeBuyerColors.industrialBlue,
-                                    decoration: TextDecoration.underline,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IosStatusPill.forStatus(status),
                           ],
                         ),
-                      ],
-                      if (brandsList.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            'Brands: ${brandsList.join(', ')}',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
+                      ),
+                      const Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: PipeBuyerIosTokens.divider,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            metaRow(
+                              'Track:',
+                              trackValue,
+                              valueColor: PipeBuyerIosTokens.blue,
+                              bold: true,
                             ),
-                          ),
+                            if (contactLine.isNotEmpty)
+                              metaRow('Contact:', contactLine),
+                            if (categoryLabels.isNotEmpty)
+                              metaRow('Categories:', categoryLabels),
+                            if (sizeAndProgram.isNotEmpty)
+                              metaRow('Size & Prog:', sizeAndProgram),
+                          ],
                         ),
-                      if (categoryLabels.isNotEmpty ||
-                          estimatedSku.isNotEmpty ||
-                          integrationLabel.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Text(
-                            [
-                              if (categoryLabels.isNotEmpty)
-                                'Categories: $categoryLabels',
-                              if (estimatedSku.isNotEmpty)
-                                'Size: $estimatedSku',
-                              if (integrationLabel.isNotEmpty)
-                                'Onboarding: $integrationLabel',
-                            ].join(' • '),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: PipeBuyerColors.muted,
-                            ),
-                          ),
+                      ),
+                      if (hasExtraDetails) ...[
+                        const Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: PipeBuyerIosTokens.divider,
                         ),
-                      if (placements.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: placements
-                              .map(
-                                (label) => Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: PipeBuyerColors.surfaceMuted,
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: PipeBuyerColors.line,
+                        IosDisclosureRow(
+                          label: 'Website, catalog links & notes',
+                          collapsedBackground: const Color(0xFFFAFBFD),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (websiteUrl.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: InkWell(
+                                      onTap: PipeBuyerShopUrlBuilder
+                                              .isSafeHttpsUrl(websiteUrl)
+                                          ? () => launchUrl(
+                                                Uri.parse(websiteUrl),
+                                                mode: LaunchMode
+                                                    .externalApplication,
+                                              )
+                                          : null,
+                                      child: Text(
+                                        'Website: $websiteUrl',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: PipeBuyerIosTokens.blue,
+                                          decoration: TextDecoration.underline,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                  child: Text(
-                                    label,
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
+                                if (sampleCatalogUrl.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: InkWell(
+                                      onTap: PipeBuyerShopUrlBuilder
+                                              .isSafeHttpsUrl(sampleCatalogUrl)
+                                          ? () => launchUrl(
+                                                Uri.parse(sampleCatalogUrl),
+                                                mode: LaunchMode
+                                                    .externalApplication,
+                                              )
+                                          : null,
+                                      child: Text(
+                                        'Sample Inventory / Catalog: $sampleCatalogUrl',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: PipeBuyerIosTokens.blue,
+                                          decoration: TextDecoration.underline,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                if (brandsList.isNotEmpty)
+                                  metaRow(
+                                    'Brands:',
+                                    brandsList.join(', '),
+                                    bold: true,
+                                  ),
+                                if (integrationLabel.isNotEmpty)
+                                  metaRow('Onboarding:', integrationLabel),
+                                if (placements.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: 2,
+                                      bottom: 6,
+                                    ),
+                                    child: Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: placements
+                                          .map(
+                                            (label) => IosStatusPill(
+                                              label: label,
+                                              background: PipeBuyerIosTokens
+                                                  .neutralSoft,
+                                              foreground:
+                                                  PipeBuyerIosTokens.navy,
+                                              borderColor:
+                                                  PipeBuyerIosTokens.border,
+                                            ),
+                                          )
+                                          .toList(growable: false),
+                                    ),
+                                  ),
+                                if (catalogNotes.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: Text(
+                                      catalogNotes,
+                                      style: const TextStyle(
+                                        fontSize: 12.2,
+                                        color: PipeBuyerIosTokens.navy,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+                                if (adminAlertsCount > 0 ||
+                                    emailAlertsCount > 0)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: Text(
+                                      'Admin Alerts Dispatched: $adminAlertsCount in-app/push${emailAlertsCount > 0 ? ' • $emailAlertsCount email(s)' : ''}',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: PipeBuyerIosTokens.green,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                if (reviewNotes.isNotEmpty)
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: PipeBuyerIosTokens.canvas,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: PipeBuyerIosTokens.border,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Admin Decision Notes: $reviewNotes',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: PipeBuyerIosTokens.navy,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                      const Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: PipeBuyerIosTokens.divider,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: FilledButton.icon(
+                                key: Key('vendor_approve_$id'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: PipeBuyerIosTokens.orange,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 10,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                onPressed: status == 'approved'
+                                    ? null
+                                    : () => _reviewApplication(id, 'approved'),
+                                icon: const Icon(Icons.check_rounded, size: 17),
+                                label: const Text(
+                                  'Approve Partner',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 4,
+                              child: OutlinedButton(
+                                key: Key('vendor_under_review_$id'),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: PipeBuyerIosTokens.blueSoft,
+                                  foregroundColor: PipeBuyerIosTokens.blue,
+                                  side: const BorderSide(
+                                    color: PipeBuyerIosTokens.blueBorder,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 10,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12.2,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                onPressed: status == 'under_review'
+                                    ? null
+                                    : () => _reviewApplication(
+                                          id,
+                                          'under_review',
+                                        ),
+                                child: const Text(
+                                  'Under Review',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            PopupMenuButton<String>(
+                              key: Key('vendor_more_$id'),
+                              tooltip: 'More vendor actions',
+                              onSelected: (action) {
+                                switch (action) {
+                                  case 'review_dialog':
+                                    _openReviewApplicationDialog(
+                                      app,
+                                      initialDecision: status == 'pending'
+                                          ? 'approved'
+                                          : status,
+                                    );
+                                    break;
+                                  case 'add_product':
+                                    _openProductEditor(
+                                      initialSourceType: initialSource,
+                                      initialVendorName: companyName,
+                                      initialSuggestedTitle:
+                                          brandsList.isNotEmpty
+                                              ? '${brandsList.first} '
+                                              : '',
+                                      initialSuggestedUrl:
+                                          sampleCatalogUrl.isNotEmpty
+                                              ? sampleCatalogUrl
+                                              : websiteUrl,
+                                      initialCategoryCode: firstStoreCategory,
+                                      initialSuggestionNotes: catalogNotes,
+                                    );
+                                    break;
+                                  case 'waitlist':
+                                    _reviewApplication(id, 'waitlisted');
+                                    break;
+                                  case 'decline':
+                                    _reviewApplication(id, 'declined');
+                                    break;
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                  value: 'review_dialog',
+                                  child: ListTile(
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Icon(
+                                      Icons.mark_email_read_outlined,
+                                      size: 18,
+                                    ),
+                                    title: Text('Review & Message'),
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'add_product',
+                                  child: ListTile(
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Icon(
+                                      Icons.add_link_rounded,
+                                      size: 18,
+                                    ),
+                                    title: Text('+ Add Brand Product'),
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'waitlist',
+                                  child: ListTile(
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Icon(
+                                      Icons.schedule_rounded,
+                                      size: 18,
+                                    ),
+                                    title: Text('Waitlist'),
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'decline',
+                                  child: ListTile(
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Icon(
+                                      Icons.block_rounded,
+                                      size: 18,
+                                      color: PipeBuyerIosTokens.red,
+                                    ),
+                                    title: Text(
+                                      'Decline',
+                                      style: TextStyle(
+                                        color: PipeBuyerIosTokens.red,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              )
-                              .toList(growable: false),
+                              ],
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 9.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: PipeBuyerIosTokens.card,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: PipeBuyerIosTokens.border,
+                                  ),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'More',
+                                      style: TextStyle(
+                                        color: PipeBuyerIosTokens.navy,
+                                        fontSize: 12.2,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    SizedBox(width: 2),
+                                    Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      size: 16,
+                                      color: PipeBuyerIosTokens.slate,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                      if (affiliateDetails.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            'Affiliate / Dealer Program: $affiliateDetails',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: PipeBuyerColors.slate,
-                            ),
-                          ),
-                        ),
-                      if (catalogNotes.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            catalogNotes,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              height: 1.35,
-                            ),
-                          ),
-                        ),
-                      if (adminAlertsCount > 0 || emailAlertsCount > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            'Admin Alerts Dispatched: $adminAlertsCount in-app/push${emailAlertsCount > 0 ? ' • $emailAlertsCount email(s)' : ''}',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: PipeBuyerColors.success,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      if (reviewNotes.isNotEmpty)
-                        Container(
-                          margin: const EdgeInsets.only(top: 8),
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: PipeBuyerColors.surfaceMuted,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: PipeBuyerColors.line),
-                          ),
-                          child: Text(
-                            'Admin Decision Notes: $reviewNotes',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          FilledButton.icon(
-                            key: Key('vendor_approve_$id'),
-                            onPressed: status == 'approved'
-                                ? null
-                                : () => _reviewApplication(id, 'approved'),
-                            icon: const Icon(Icons.check_rounded, size: 18),
-                            label: const Text('Approve Partner'),
-                          ),
-                          FilledButton.tonalIcon(
-                            key: Key('vendor_under_review_$id'),
-                            onPressed: status == 'under_review'
-                                ? null
-                                : () => _reviewApplication(id, 'under_review'),
-                            icon: const Icon(
-                              Icons.manage_search_rounded,
-                              size: 18,
-                            ),
-                            label: const Text('Under Review'),
-                          ),
-                          OutlinedButton.icon(
-                            key: Key('vendor_dialog_$id'),
-                            onPressed: () => _openReviewApplicationDialog(
-                              app,
-                              initialDecision:
-                                  status == 'pending' ? 'approved' : status,
-                            ),
-                            icon: const Icon(
-                              Icons.mark_email_read_outlined,
-                              size: 17,
-                            ),
-                            label: const Text('Review & Message'),
-                          ),
-                          OutlinedButton.icon(
-                            key: Key('vendor_add_product_$id'),
-                            onPressed: () => _openProductEditor(
-                              initialSourceType: initialSource,
-                              initialVendorName: companyName,
-                              initialSuggestedTitle: brandsList.isNotEmpty
-                                  ? '${brandsList.first} '
-                                  : '',
-                              initialSuggestedUrl: sampleCatalogUrl.isNotEmpty
-                                  ? sampleCatalogUrl
-                                  : websiteUrl,
-                              initialCategoryCode: firstStoreCategory,
-                              initialSuggestionNotes: catalogNotes,
-                            ),
-                            icon: const Icon(Icons.add_link_rounded, size: 17),
-                            label: const Text('+ Add Brand Product'),
-                          ),
-                          OutlinedButton(
-                            onPressed: () =>
-                                _reviewApplication(id, 'waitlisted'),
-                            child: const Text('Waitlist'),
-                          ),
-                          TextButton(
-                            onPressed: () => _reviewApplication(id, 'declined'),
-                            child: const Text('Decline'),
-                          ),
-                        ],
                       ),
                     ],
                   ),
                 ),
-              ),
-            );
-          }),
-      ],
+              );
+            }),
+        ],
+      ),
     );
   }
 

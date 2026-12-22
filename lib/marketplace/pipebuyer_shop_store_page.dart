@@ -7,6 +7,7 @@ import 'marketplace_navigation.dart';
 import 'marketplace_action_menu.dart';
 import 'marketplace_adaptive_layout.dart';
 import 'marketplace_mobile_home.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_shop_client.dart';
 import 'pipebuyer_shop_directory.dart';
 import 'pipebuyer_shop_taxonomy.dart';
@@ -15,7 +16,7 @@ import 'pipebuyer_site_footer.dart';
 
 const Color _kShopeeOrange = Color(0xFFEE4D2D);
 const Color _kShopeeOrangeDark = Color(0xFFD73211);
-const Color _kStoreCanvas = Color(0xFFF5F5F7);
+const Color _kStoreCanvas = PipeBuyerIosTokens.canvas;
 
 class PipeBuyerShopStorePage extends StatefulWidget {
   const PipeBuyerShopStorePage({
@@ -696,21 +697,22 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
     final category = _mobileShopCategory(_selectedCategoryCode);
     return Scaffold(
       backgroundColor: _kStoreCanvas,
-      appBar: AppBar(
-        title: const Text('Shop Tools'),
-        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(color: MarketplaceActionTile.navy,fontWeight: FontWeight.w800),
-        iconTheme: const IconThemeData(color: MarketplaceActionTile.navy),
-        actionsIconTheme: const IconThemeData(color: MarketplaceActionTile.navy),
-        backgroundColor: Colors.white,
-        foregroundColor: MarketplaceActionTile.navy,
+      appBar: buildIosAppBar(
+        title: 'Shop Tools & Gear',
         actions: [
-          IconButton(
-            tooltip: 'Filters',
-            onPressed: _openMobileFilters,
-            icon: const Icon(Icons.tune),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IosHeaderIconButton(
+                icon: Icons.tune_rounded,
+                tooltip: 'Filters',
+                onPressed: _openMobileFilters,
+              ),
+            ),
           ),
         ],
-        leading: BackButton(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
           onPressed: () {
             if (Navigator.canPop(context)) {
               Navigator.pop(context);

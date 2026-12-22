@@ -294,7 +294,7 @@ void main() {
     expect(find.text('AliExpress Portals Affiliate Program'), findsOneWidget);
 
     // Publish a Shopee affiliate product via Quick-Paste
-    await tester.tap(find.text('Add Affiliate Link').first);
+    await tester.tap(find.text('Add Link').first);
     await tester.pumpAndSettle();
 
     await tester.enterText(

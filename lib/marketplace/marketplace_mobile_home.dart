@@ -19,7 +19,7 @@ class MarketplaceMobileHome extends StatelessWidget {
   });
 
   static const featuredCategories = [
-    'Pipe, Tubing & Materials',
+    'Pipe & Tubing',
     'Heavy Equipment',
     'Oil & Gas Equipment',
   ];

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/design/pipe_buyer_theme.dart';
 import 'pipebuyer_country_flag_icon.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_yellow_pages_client.dart';
 import 'pipebuyer_yellow_pages_taxonomy.dart';
 
@@ -487,39 +488,47 @@ class _PipeBuyerContactCenterDashboardState
   Widget build(BuildContext context) {
     final access = _access;
     return Scaffold(
-      backgroundColor: PipeBuyerColors.canvas,
-      appBar: AppBar(
-        backgroundColor: PipeBuyerColors.ink,
-        foregroundColor: Colors.white,
-        title: const Text('Oilfield Directory Admin & Contact Center'),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Directory Admin',
         actions: [
-          if (access != null && access.isManager)
-            TextButton.icon(
-              onPressed: () => _openUpsertCompanyDialog(),
-              icon: const Icon(Icons.add_business_outlined,
-                  color: Colors.white, size: 18),
-              label: const Text(
-                'Add Company',
-                style:
-                    TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+          if (access != null && access.isManager) ...[
+            Center(
+              child: IosHeaderPrimaryPill(
+                label: 'Company',
+                icon: Icons.add_business_outlined,
+                onPressed: () => _openUpsertCompanyDialog(),
               ),
             ),
-          if (access != null && access.isManager)
-            IconButton(
-              tooltip: 'Blocked / Prohibited Phone Numbers',
-              onPressed: _openBlockedNumbersDialog,
-              icon: const Icon(Icons.phone_locked_outlined),
+            const SizedBox(width: 6),
+            Center(
+              child: IosHeaderIconButton(
+                icon: Icons.phone_locked_outlined,
+                tooltip: 'Blocked / Prohibited Phone Numbers',
+                onPressed: _openBlockedNumbersDialog,
+              ),
             ),
-          if (access != null && access.isAdministrator)
-            IconButton(
-              tooltip: 'Manage Contact Center Employees (MFA)',
-              onPressed: _openStaffDialog,
-              icon: const Icon(Icons.badge_outlined),
+            const SizedBox(width: 6),
+          ],
+          if (access != null && access.isAdministrator) ...[
+            Center(
+              child: IosHeaderIconButton(
+                icon: Icons.badge_outlined,
+                tooltip: 'Manage Contact Center Employees (MFA)',
+                onPressed: _openStaffDialog,
+              ),
             ),
-          IconButton(
-            tooltip: 'Refresh',
-            onPressed: _loading ? null : _refreshData,
-            icon: const Icon(Icons.refresh),
+            const SizedBox(width: 6),
+          ],
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IosHeaderIconButton(
+                icon: Icons.refresh_rounded,
+                tooltip: 'Refresh',
+                onPressed: _loading ? null : _refreshData,
+              ),
+            ),
           ),
         ],
       ),

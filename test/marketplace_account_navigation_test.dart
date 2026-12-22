@@ -72,17 +72,26 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilledButton, 'Account sections'));
     await tester.pumpAndSettle();
-    final selected = find.widgetWithText(MarketplaceActionTile, 'Settings');
+    final selected = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text('Settings'),
+    );
     final sectionList = find.descendant(
       of: find.byType(BottomSheet),
       matching: find.byType(Scrollable),
     );
     await tester.scrollUntilVisible(selected, 100, scrollable: sectionList);
     expect(
-      tester.widget<MarketplaceActionTile>(selected).action.selected,
-      isTrue,
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byIcon(Icons.check_circle_rounded),
+      ),
+      findsOneWidget,
     );
-    final profile = find.widgetWithText(MarketplaceActionTile, 'Profile');
+    final profile = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text('Profile'),
+    );
     await tester.scrollUntilVisible(profile, -100, scrollable: sectionList);
     await tester.tap(profile);
     await tester.pumpAndSettle();

@@ -8,6 +8,7 @@ import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_components.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_command_client.dart';
+import 'pipebuyer_ios_kit.dart';
 
 const requiredMarketplacePolicyIds = <String>[
   'terms_of_service',
@@ -123,7 +124,8 @@ class _MarketplacePolicyCenterPageState
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Policies and agreements')),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(title: 'Policies and agreements'),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
             .collection('platform_policies')

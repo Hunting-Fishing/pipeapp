@@ -65,13 +65,57 @@ const Set<String> kTubularBandProductTypes = <String>{
   'Tubing',
   'Line Pipe',
   'OCTG',
-  'Culverts',
+  'Sucker Rod',
 };
 
+const Set<String> kMaterialsAndOthersProductTypes = <String>{
+  'Steel Plate',
+  'Structural Steel',
+  'Fittings',
+  'Flanges',
+  'Culverts',
+  'Valves',
+  'Pipe Nipples',
+  'Pipe Reducers',
+  'Pipe Tees',
+  'Pipe Caps',
+  'Pipe Rack',
+  'Rig Mat',
+  'Surplus Materials',
+};
+
+/// Normalizes legacy `'Pipe, Tubing & Materials'` records into either
+/// `'Pipe & Tubing'` (tubulars) or `'Materials & Others'` (fittings, plate,
+/// culverts, flanges, rig mats, and general materials) so existing live
+/// Firestore inventory routes cleanly without losing backward compatibility.
+String normalizeMarketplaceCategory(
+  String? category, {
+  String? productType,
+}) {
+  final cleanCategory = (category ?? '').trim();
+  final cleanType = (productType ?? '').trim();
+  if (cleanCategory == 'Pipe, Tubing & Materials') {
+    if (cleanType.isNotEmpty &&
+        kMaterialsAndOthersProductTypes.any(
+          (item) => item.toLowerCase() == cleanType.toLowerCase(),
+        )) {
+      return 'Materials & Others';
+    }
+    return 'Pipe & Tubing';
+  }
+  return cleanCategory;
+}
+
 bool isPipeOrTubularListing({String? category, String? productType}) {
-  if (category == 'Pipe, Tubing & Materials') return true;
+  final normalized = normalizeMarketplaceCategory(
+    category,
+    productType: productType,
+  );
+  if (normalized == 'Pipe & Tubing') return true;
   if (productType != null &&
-      kTubularBandProductTypes.contains(productType.trim())) {
+      kTubularBandProductTypes.any(
+        (item) => item.toLowerCase() == productType.trim().toLowerCase(),
+      )) {
     return true;
   }
   return false;
@@ -444,17 +488,130 @@ PipeBandPreset? resolvePipeBandPreset(String? rawValue) {
   );
 }
 
+/// Maps a pipe condition string to one of the 5 canonical Pipe Color-Band
+/// families (White, Yellow, Blue, Green, Red) when a pipe listing does not yet
+/// carry an explicit `pipeBand` field, ensuring every Pipe & Tubing card on
+/// Browse uses cohesive color coordination instead of clashing generic borders.
+PipeBandPreset? inferPipeColorTierFromCondition(String? rawCondition) {
+  final lower = (rawCondition ?? '').trim().toLowerCase();
+  if (lower.isEmpty) return null;
+  if (lower.contains('new')) {
+    return kPipeBandPresets
+        .firstWhere((p) => p.storageValue == 'White band');
+  }
+  if (lower.contains('premium') ||
+      lower.contains('like new') ||
+      lower.contains('excellent')) {
+    return kPipeBandPresets
+        .firstWhere((p) => p.storageValue == 'Yellow band');
+  }
+  if (lower.contains('class 2')) {
+    return kPipeBandPresets
+        .firstWhere((p) => p.storageValue == 'Blue band');
+  }
+  if (lower.contains('structural') ||
+      lower.contains('farm') ||
+      lower.contains('reject') ||
+      lower.contains('salvage') ||
+      lower.contains('scrap') ||
+      lower.contains('poor') ||
+      lower.contains('corrosion')) {
+    return kPipeBandPresets
+        .firstWhere((p) => p.storageValue == 'Red band / structural');
+  }
+  if (lower.contains('serviceable') || lower == 'good') {
+    return kPipeBandPresets
+        .firstWhere((p) => p.storageValue == 'Green band');
+  }
+  return null;
+}
+
+@immutable
+class PipeColorCoordination {
+  const PipeColorCoordination({
+    required this.preset,
+    required this.isExplicitPaintedBand,
+  });
+
+  final PipeBandPreset preset;
+  final bool isExplicitPaintedBand;
+
+  Color get cardBorderColor => switch (preset.family) {
+        PipeBandFamily.white => const Color(0xFF64748B),
+        PipeBandFamily.yellow => const Color(0xFFEAB308),
+        PipeBandFamily.blue => const Color(0xFF2563EB),
+        PipeBandFamily.green => const Color(0xFF16A34A),
+        PipeBandFamily.red => const Color(0xFFDC2626),
+        PipeBandFamily.orange => const Color(0xFFEA580C),
+        PipeBandFamily.multiple => const Color(0xFF7C3AED),
+        _ => preset.badgeBorder,
+      };
+
+  Color get topAccentBarColor => switch (preset.family) {
+        PipeBandFamily.white => const Color(0xFFE2E8F0),
+        PipeBandFamily.yellow => const Color(0xFFFACC15),
+        PipeBandFamily.blue => const Color(0xFF2563EB),
+        PipeBandFamily.green => const Color(0xFF16A34A),
+        PipeBandFamily.red => const Color(0xFFDC2626),
+        PipeBandFamily.orange => const Color(0xFFEA580C),
+        PipeBandFamily.multiple => const Color(0xFF7C3AED),
+        _ => preset.stripeColor,
+      };
+
+  String get cardPillLabel {
+    if (isExplicitPaintedBand) return preset.shortBadgeLabel;
+    return switch (preset.family) {
+      PipeBandFamily.white => 'WHITE • NEW / SURPLUS',
+      PipeBandFamily.yellow => 'YELLOW • PREMIUM',
+      PipeBandFamily.blue => 'BLUE • CLASS 2',
+      PipeBandFamily.green => 'GREEN • SERVICEABLE',
+      PipeBandFamily.red => 'RED • STRUCTURAL',
+      _ => preset.shortBadgeLabel,
+    };
+  }
+}
+
+PipeColorCoordination? resolvePipeColorCoordination({
+  required String? category,
+  required String? productType,
+  required String? rawPipeBand,
+  String? condition,
+}) {
+  final explicit = resolvePipeBandPreset(rawPipeBand);
+  if (explicit != null) {
+    return PipeColorCoordination(
+      preset: explicit,
+      isExplicitPaintedBand: true,
+    );
+  }
+  if (!isPipeOrTubularListing(category: category, productType: productType)) {
+    return null;
+  }
+  final inferred = inferPipeColorTierFromCondition(condition);
+  if (inferred == null) return null;
+  return PipeColorCoordination(
+    preset: inferred,
+    isExplicitPaintedBand: false,
+  );
+}
+
 /// Checks whether a listing's `pipeBand` matches a selected filter value by
 /// comparing band color families (so filtering by "Yellow band" matches both
 /// single and double yellow bands, and "Red band / structural" matches any red
-/// band marking).
+/// band marking). When [fallbackCondition] is provided on Pipe & Tubing browse
+/// queries, unbanded legacy pipe listings also match by their canonical color
+/// tier.
 bool matchesPipeBandFilter({
   required String? listingPipeBand,
   required String? filterPipeBand,
+  String? fallbackCondition,
 }) {
   if (filterPipeBand == null || filterPipeBand.trim().isEmpty) return true;
   final target = resolvePipeBandPreset(filterPipeBand);
-  final actual = resolvePipeBandPreset(listingPipeBand);
+  final actual = resolvePipeBandPreset(listingPipeBand) ??
+      (fallbackCondition != null
+          ? inferPipeColorTierFromCondition(fallbackCondition)
+          : null);
   if (target == null || actual == null) return false;
   return actual.family == target.family;
 }
@@ -615,18 +772,27 @@ class PipeBandPillBadge extends StatelessWidget {
   const PipeBandPillBadge({
     super.key,
     required this.rawPipeBand,
+    this.fallbackCondition,
+    this.isPipeContext = false,
     this.onDarkImage = false,
     this.showWallLossHint = false,
   });
 
   final String? rawPipeBand;
+  final String? fallbackCondition;
+  final bool isPipeContext;
   final bool onDarkImage;
   final bool showWallLossHint;
 
   @override
   Widget build(BuildContext context) {
-    final preset = resolvePipeBandPreset(rawPipeBand);
+    final explicit = resolvePipeBandPreset(rawPipeBand);
+    final preset = explicit ??
+        (isPipeContext
+            ? inferPipeColorTierFromCondition(fallbackCondition)
+            : null);
     if (preset == null) return const SizedBox.shrink();
+    final isExplicit = explicit != null;
 
     final background =
         onDarkImage ? const Color(0xEB0F172A) : preset.badgeBackground;
@@ -636,6 +802,12 @@ class PipeBandPillBadge extends StatelessWidget {
             ? Colors.white70
             : preset.stripeColor.withValues(alpha: 0.9))
         : preset.badgeBorder;
+    final baseLabel = isExplicit
+        ? preset.shortBadgeLabel
+        : PipeColorCoordination(
+            preset: preset,
+            isExplicitPaintedBand: false,
+          ).cardPillLabel;
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -645,7 +817,7 @@ class PipeBandPillBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: borderColor, width: 1.1),
+        border: Border.all(color: borderColor, width: 1.15),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -659,10 +831,11 @@ class PipeBandPillBadge extends StatelessWidget {
           Flexible(
             child: Text(
               showWallLossHint &&
+                      isExplicit &&
                       preset.family != PipeBandFamily.custom &&
                       preset.family != PipeBandFamily.multiple
-                  ? '${preset.shortBadgeLabel} • ${preset.typicalWallLoss}'
-                  : preset.shortBadgeLabel,
+                  ? '$baseLabel • ${preset.typicalWallLoss}'
+                  : baseLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -674,6 +847,263 @@ class PipeBandPillBadge extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// High-contrast 5-color Pipe Band quick-filter bar (White, Yellow, Blue,
+/// Green, Red + Inspected + Band Key) displayed when browsing Pipe & Tubing.
+class PipeBandQuickFilterBar extends StatelessWidget {
+  const PipeBandQuickFilterBar({
+    super.key,
+    required this.selectedPipeBand,
+    required this.inspectedOnly,
+    required this.onSelectPipeBand,
+    required this.onToggleInspected,
+    required this.onOpenGuide,
+  });
+
+  final String? selectedPipeBand;
+  final bool inspectedOnly;
+  final ValueChanged<String?> onSelectPipeBand;
+  final ValueChanged<bool> onToggleInspected;
+  final VoidCallback onOpenGuide;
+
+  static const List<PipeBandFamily> _primaryFive = <PipeBandFamily>[
+    PipeBandFamily.white,
+    PipeBandFamily.yellow,
+    PipeBandFamily.blue,
+    PipeBandFamily.green,
+    PipeBandFamily.red,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryPresets = _primaryFive
+        .map(
+          (family) =>
+              kPipeBandFilterOptions.firstWhere((opt) => opt.family == family),
+        )
+        .toList(growable: false);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFD8E0E9)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.palette_outlined,
+                size: 15,
+                color: PipeBuyerColors.ink,
+              ),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'PIPE COLOR BANDS (WHITE • YELLOW • BLUE • GREEN • RED)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.45,
+                    color: PipeBuyerColors.ink,
+                  ),
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: onOpenGuide,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.help_outline_rounded,
+                        size: 14,
+                        color: PipeBuyerColors.industrialBlue,
+                      ),
+                      SizedBox(width: 3),
+                      Text(
+                        'Band Key',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: PipeBuyerColors.industrialBlue,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final bandOption in primaryPresets)
+                _ColorCoordinatedBandChip(
+                  key: ValueKey('browse-pipe-band-${bandOption.family.name}'),
+                  preset: bandOption,
+                  selected: selectedPipeBand != null &&
+                      matchesPipeBandFilter(
+                        listingPipeBand: bandOption.storageValue,
+                        filterPipeBand: selectedPipeBand,
+                      ),
+                  onTap: () {
+                    final alreadySelected = selectedPipeBand != null &&
+                        matchesPipeBandFilter(
+                          listingPipeBand: bandOption.storageValue,
+                          filterPipeBand: selectedPipeBand,
+                        );
+                    onSelectPipeBand(
+                      alreadySelected ? null : bandOption.storageValue,
+                    );
+                  },
+                ),
+              Material(
+                color: inspectedOnly
+                    ? const Color(0xFFECFDF5)
+                    : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(9),
+                child: InkWell(
+                  key: const ValueKey('browse-pipe-inspected-chip'),
+                  borderRadius: BorderRadius.circular(9),
+                  onTap: () => onToggleInspected(!inspectedOnly),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(
+                        color: inspectedOnly
+                            ? const Color(0xFF059669)
+                            : const Color(0xFFCBD5E1),
+                        width: inspectedOnly ? 1.7 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 14,
+                          color: inspectedOnly
+                              ? const Color(0xFF047857)
+                              : const Color(0xFF059669),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Inspected',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: inspectedOnly
+                                ? FontWeight.w900
+                                : FontWeight.w800,
+                            color: inspectedOnly
+                                ? const Color(0xFF065F46)
+                                : PipeBuyerColors.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ColorCoordinatedBandChip extends StatelessWidget {
+  const _ColorCoordinatedBandChip({
+    super.key,
+    required this.preset,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PipeBandPreset preset;
+  final bool selected;
+  final VoidCallback onTap;
+
+  String get _shortName => switch (preset.family) {
+        PipeBandFamily.white => 'White • New',
+        PipeBandFamily.yellow => 'Yellow • Prem',
+        PipeBandFamily.blue => 'Blue • Cl.2',
+        PipeBandFamily.green => 'Green • Insp',
+        PipeBandFamily.red => 'Red • Struct',
+        _ => preset.shortBadgeLabel,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final borderColor = selected
+        ? (preset.family == PipeBandFamily.white
+            ? const Color(0xFF1E293B)
+            : preset.badgeForeground)
+        : preset.badgeBorder;
+    return Material(
+      color: selected
+          ? preset.badgeBackground
+          : preset.badgeBackground.withValues(alpha: 0.55),
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8.5, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: borderColor,
+              width: selected ? 1.85 : 1.15,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PipeBandSwatch(
+                preset: preset,
+                width: 19,
+                height: 11.5,
+              ),
+              const SizedBox(width: 5.5),
+              Text(
+                _shortName,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w900 : FontWeight.w800,
+                  color: preset.badgeForeground,
+                ),
+              ),
+              if (selected) ...[
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 13,
+                  color: preset.badgeForeground,
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

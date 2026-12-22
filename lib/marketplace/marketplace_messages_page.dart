@@ -23,6 +23,7 @@ import 'marketplace_command_client.dart';
 import 'marketplace_navigation.dart';
 import 'marketplace_avatar_image.dart';
 import 'marketplace_offer_schedule.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'marketplace_account_hub.dart';
 import 'marketplace_trucking_plan.dart';
 import 'marketplace_location.dart';
@@ -3110,8 +3111,9 @@ class _MarketplaceChatPageState extends State<MarketplaceChatPage> {
         : suppliedParticipant;
     final blocked = _blockedByMe || _blockedMe;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Messages'),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Messages',
         actions: [
           if (widget.openedFromListing)
             IconButton(

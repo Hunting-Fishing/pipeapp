@@ -833,7 +833,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Store & Affiliate Revenue Control'), findsOneWidget);
+      expect(find.text('Store Admin'), findsOneWidget);
       expect(find.text('Outbound Affiliate Clicks'), findsOneWidget);
       expect(find.text('48'), findsOneWidget);
     },
@@ -1441,8 +1441,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Affiliate Links (0)'), findsOneWidget);
 
-      // Open Add Affiliate Link dialog and paste a Shopee PH shortlink
-      await tester.tap(find.text('Add Affiliate Link').first);
+      // Open Add Link dialog and paste a Shopee PH shortlink
+      await tester.tap(find.text('Add Link').first);
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -1741,8 +1741,11 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Midwest Milwaukee & Rigging Supply'), findsOneWidget);
+      // Expand collapsible disclosure row to verify full vendor metadata is preserved
+      await tester.tap(find.text('Website, catalog links & notes'));
+      await tester.pumpAndSettle();
       expect(
-        find.textContaining('Brands: Brandt Tractor, Caterpillar, Milwaukee'),
+        find.textContaining('Brandt Tractor, Caterpillar, Milwaukee'),
         findsOneWidget,
       );
       expect(
@@ -1750,8 +1753,10 @@ void main() {
         findsOneWidget,
       );
 
-      // Open Review & Message dialog and approve with onboarding instructions
-      await tester.tap(find.byKey(const Key('vendor_dialog_app_1')));
+      // Open More actions menu -> Review & Message dialog and approve with onboarding instructions
+      await tester.tap(find.byKey(const Key('vendor_more_app_1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review & Message'));
       await tester.pumpAndSettle();
 
       expect(

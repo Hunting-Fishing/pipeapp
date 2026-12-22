@@ -186,4 +186,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(selectedCondition, 'Used — structural / farm use only');
   });
+
+  test('normalizeMarketplaceCategory splits legacy Pipe, Tubing & Materials cleanly',
+      () {
+    expect(
+      normalizeMarketplaceCategory(
+        'Pipe, Tubing & Materials',
+        productType: 'Tubing',
+      ),
+      'Pipe & Tubing',
+    );
+    expect(
+      normalizeMarketplaceCategory(
+        'Pipe, Tubing & Materials',
+        productType: 'Steel Plate',
+      ),
+      'Materials & Others',
+    );
+    expect(
+      normalizeMarketplaceCategory(
+        'Pipe, Tubing & Materials',
+        productType: 'Fittings',
+      ),
+      'Materials & Others',
+    );
+    expect(
+      isPipeOrTubularListing(
+        category: 'Materials & Others',
+        productType: 'Steel Plate',
+      ),
+      isFalse,
+    );
+    expect(
+      isPipeOrTubularListing(
+        category: 'Pipe & Tubing',
+        productType: 'Casing',
+      ),
+      isTrue,
+    );
+  });
+
+  test('resolvePipeColorCoordination coordinates White, Yellow, Blue, Green, Red tiers',
+      () {
+    final white = resolvePipeColorCoordination(
+      category: 'Pipe & Tubing',
+      productType: 'Tubing',
+      rawPipeBand: '',
+      condition: 'New surplus',
+    )!;
+    expect(white.preset.family, PipeBandFamily.white);
+    expect(white.isExplicitPaintedBand, isFalse);
+
+    final green = resolvePipeColorCoordination(
+      category: 'Pipe & Tubing',
+      productType: 'Tubing',
+      rawPipeBand: 'No band / unknown',
+      condition: 'Used — serviceable, class unknown',
+    )!;
+    expect(green.preset.family, PipeBandFamily.green);
+
+    final red = resolvePipeColorCoordination(
+      category: 'Pipe & Tubing',
+      productType: 'Casing',
+      rawPipeBand: 'Red band / structural',
+      condition: 'New',
+    )!;
+    expect(red.preset.family, PipeBandFamily.red);
+    expect(red.isExplicitPaintedBand, isTrue);
+
+    expect(
+      resolvePipeColorCoordination(
+        category: 'Materials & Others',
+        productType: 'Steel Plate',
+        rawPipeBand: '',
+        condition: 'New surplus',
+      ),
+      isNull,
+    );
+  });
 }

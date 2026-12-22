@@ -8,6 +8,7 @@ import '../core/design/pipe_buyer_components.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_data_state.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class _SupportCategory {
   const _SupportCategory(
@@ -59,28 +60,42 @@ const _supportCategories = <_SupportCategory>[
       'Within 48 hours'),
 ];
 
-class MarketplaceSupportPage extends StatelessWidget {
+class MarketplaceSupportPage extends StatefulWidget {
   const MarketplaceSupportPage({super.key});
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 2,
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Help & Support'),
-            bottom: const TabBar(
-              tabs: [
-                Tab(icon: Icon(Icons.add_comment_outlined), text: 'New case'),
-                Tab(icon: Icon(Icons.history_outlined), text: 'My cases'),
-              ],
+  State<MarketplaceSupportPage> createState() => _MarketplaceSupportPageState();
+}
+
+class _MarketplaceSupportPageState extends State<MarketplaceSupportPage> {
+  String _section = 'new';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Help & Support'),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: IosFilterPillBar(
+                  selectedKey: _section,
+                  onSelected: (k) => setState(() => _section = k),
+                  items: const [
+                    (key: 'new', label: 'New case'),
+                    (key: 'history', label: 'My cases'),
+                  ],
+                ),
+              ),
             ),
-          ),
-          body: const TabBarView(
-            children: [
-              _NewSupportCaseForm(),
-              _MySupportCases(),
-            ],
-          ),
+            Expanded(
+              child: _section == 'new'
+                  ? const _NewSupportCaseForm()
+                  : const _MySupportCases(),
+            ),
+          ],
         ),
       );
 }

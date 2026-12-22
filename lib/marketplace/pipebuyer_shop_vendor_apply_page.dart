@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_navigation.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_shop_client.dart';
 import 'pipebuyer_shop_directory.dart';
 import 'pipebuyer_shop_taxonomy.dart';
@@ -279,15 +280,9 @@ class _PipeBuyerShopVendorApplyPageState
   Widget build(BuildContext context) {
     final mobile = MediaQuery.sizeOf(context).width < 600;
     return Scaffold(
-      backgroundColor: PipeBuyerColors.canvas,
-      appBar: AppBar(
-        backgroundColor: mobile ? Colors.white : PipeBuyerColors.ink,
-        titleTextStyle: mobile ? Theme.of(context).textTheme.titleLarge?.copyWith(color: PipeBuyerColors.ink,fontWeight: FontWeight.w800) : null,
-        iconTheme: mobile ? const IconThemeData(color: PipeBuyerColors.ink) : null,
-        foregroundColor: mobile ? PipeBuyerColors.ink : Colors.white,
-        title: Text(
-          mobile ? 'Sell in Shop Tools' : 'Vendor, Distributor & Brand Portal',
-        ),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: mobile ? 'Sell in Shop Tools' : 'Vendor & Brand Portal',
         bottom: mobile
             ? null
             : const PipeBuyerGlobalHubBar(

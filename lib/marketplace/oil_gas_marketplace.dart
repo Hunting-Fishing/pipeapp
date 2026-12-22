@@ -34,6 +34,8 @@ import 'marketplace_messages_page.dart';
 import 'marketplace_account_hub.dart';
 import 'marketplace_account_menu.dart';
 import 'marketplace_action_menu.dart';
+import 'pipebuyer_ios_kit.dart';
+import 'pipebuyer_release_updates.dart';
 import 'pipebuyer_version_status_line.dart';
 import 'marketplace_grouped_navigation.dart';
 import 'marketplace_home_welcome.dart';
@@ -112,9 +114,14 @@ Future<void> openMarketplaceListingDetails(
 const _otherCatalogValue = 'Other / not listed';
 
 List<String> marketplaceConditionsFor(String? category, String? productType) {
-  if (category == 'Pipe, Tubing & Materials' ||
+  final normalized = normalizeMarketplaceCategory(
+    category,
+    productType: productType,
+  );
+  if (normalized == 'Pipe & Tubing' ||
       const {
         'Drill Pipe',
+        'Drill Stem',
         'Casing',
         'Tubing',
         'Line Pipe',
@@ -133,7 +140,17 @@ List<String> marketplaceConditionsFor(String? category, String? productType) {
       'Reject / salvage / scrap',
     ];
   }
-  if (category == 'Tanks & Containers') {
+  if (normalized == 'Materials & Others') {
+    return const [
+      'New',
+      'New surplus',
+      'Like new',
+      'Good',
+      'Fair — wear or corrosion present',
+      'Salvage / scrap',
+    ];
+  }
+  if (normalized == 'Tanks & Containers') {
     return const [
       'New',
       'Like new',
@@ -227,22 +244,33 @@ const marketplaceCategories = <MarketplaceCategory>[
       ],
       'Production, processing, pressure-control and field equipment.'),
   MarketplaceCategory(
-      'Pipe, Tubing & Materials',
+      'Pipe & Tubing',
       Icons.horizontal_rule,
       [
+        'Tubing',
+        'Casing',
         'Drill Pipe',
         'Drill Stem',
-        'Casing',
-        'Tubing',
-        'Sucker Rod',
         'Line Pipe',
         'OCTG',
-        'Culverts',
+        'Sucker Rod',
+      ],
+      'Tubing, casing, drill pipe, line pipe, OCTG and sucker rod.'),
+  MarketplaceCategory(
+      'Materials & Others',
+      Icons.layers_outlined,
+      [
+        'Steel Plate',
+        'Structural Steel',
         'Fittings',
         'Flanges',
-        'Steel Plate'
+        'Culverts',
+        'Valves',
+        'Pipe Nipples',
+        'Rig Mat',
+        'Surplus Materials',
       ],
-      'Pipe, OCTG, fittings, steel products and surplus materials.'),
+      'Steel plate, structural steel, fittings, flanges, culverts and surplus materials.'),
   MarketplaceCategory(
       'Farm & Ranch Products',
       Icons.fence,
@@ -376,8 +404,11 @@ String marketplaceProductTypeDescription(
   switch (category.name) {
     case 'Heavy Equipment':
       return 'Include year, hours, operating condition and attachments.';
+    case 'Pipe & Tubing':
     case 'Pipe, Tubing & Materials':
-      return 'Include size, grade, length, inspection and available quantity.';
+      return 'Include OD size, wall/weight, steel grade, color band, inspection and joint count.';
+    case 'Materials & Others':
+      return 'Include dimensions, material rating, mill cert/inspection and available quantity.';
     case 'Farm & Ranch Products':
       return 'Include dimensions, material, quantity and intended use.';
     case 'Oil & Gas Equipment':
@@ -907,10 +938,15 @@ class MarketplaceListing {
     final basis = '${data['priceBasis'] ?? ''}';
     final transactionType = '${data['transactionType'] ?? 'For Sale'}';
     final isWanted = transactionType == 'Wanted / Seeking';
+    final rawCategory = '${data['category'] ?? 'Other'}';
+    final rawProductType = '${data['productType'] ?? ''}';
     return MarketplaceListing(
       documentId: document.id,
       title: '${data['title'] ?? 'Untitled listing'}',
-      category: '${data['category'] ?? 'Other'}',
+      category: normalizeMarketplaceCategory(
+        rawCategory,
+        productType: rawProductType,
+      ),
       location:
           '${data['publicLocationName'] ?? data['nearestTown'] ?? 'Location by request'}',
       price: price == null
@@ -1765,6 +1801,48 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
             ),
         ],
         drawer: MarketplaceActionMenu(
+          quickGridActions: [
+            MarketplaceMenuAction(
+              icon: Icons.manage_search_rounded,
+              asset: 'assets/images/nav_icons/services_directory.png',
+              label: 'Services Directory',
+              subtitle: 'Find yards & pros',
+              selected: false,
+              onTap: () {
+                _closeDrawerIfOpen();
+                MarketplaceNavigation.openSearchServices(context);
+              },
+            ),
+            MarketplaceMenuAction(
+              icon: Icons.shopping_bag_outlined,
+              asset: 'assets/images/nav_icons/shop_tools.png',
+              label: 'Shop Tools & Gear',
+              subtitle: 'Tools & PPE',
+              selected: false,
+              onTap: () {
+                _closeDrawerIfOpen();
+                MarketplaceNavigation.openShopStore(context);
+              },
+            ),
+            if (_features.dispatch)
+              MarketplaceMenuAction(
+                icon: Icons.local_shipping_outlined,
+                asset: 'assets/images/nav_icons/dispatch.png',
+                label: 'Dispatch',
+                subtitle: 'Freight & loads',
+                selected: _tab == 7,
+                onTap: () => _selectTab(7),
+              ),
+            if (_features.auctions)
+              MarketplaceMenuAction(
+                icon: Icons.gavel_outlined,
+                asset: 'assets/images/nav_icons/timed_buying.png',
+                label: 'Timed Buying',
+                subtitle: 'Live auctions',
+                selected: _tab == 6,
+                onTap: () => _selectTab(6),
+              ),
+          ],
           sections: [
             MarketplaceMenuSection(
               title: 'Marketplace',
@@ -1772,44 +1850,34 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
                 if (_features.marketplace)
                   MarketplaceMenuAction(
                     icon: Icons.bookmark_border_rounded,
+                    asset: 'assets/images/nav_icons/saved_listings.png',
                     label: 'Saved Listings',
+                    subtitle: 'Bookmarked pipe & gear',
                     selected: _tab == 3,
                     onTap: () => _selectTab(3),
                   ),
                 if (_features.marketplace)
                   MarketplaceMenuAction(
                     icon: Icons.request_quote_outlined,
+                    asset: 'assets/images/nav_icons/ask_for_price.png',
                     label: 'Ask for a Price',
+                    subtitle: 'Post a wanted RFQ',
                     selected: _tab == 2 && _createWantedRequested,
                     onTap: () {
                       _closeDrawerIfOpen();
                       _openCreate(wanted: true);
                     },
                   ),
-                if (_features.auctions)
-                  MarketplaceMenuAction(
-                    icon: Icons.gavel_outlined,
-                    label: 'Timed Buying',
-                    selected: _tab == 6,
-                    onTap: () => _selectTab(6),
-                  ),
               ],
             ),
             MarketplaceMenuSection(
-              title: 'Services & Directory',
+              title: 'Services & Business',
               actions: [
                 MarketplaceMenuAction(
-                  icon: Icons.manage_search_rounded,
-                  label: 'Services Directory',
-                  selected: false,
-                  onTap: () {
-                    _closeDrawerIfOpen();
-                    MarketplaceNavigation.openSearchServices(context);
-                  },
-                ),
-                MarketplaceMenuAction(
                   icon: Icons.workspace_premium_outlined,
+                  asset: 'assets/images/nav_icons/list_a_service.png',
                   label: 'List a Service',
+                  subtitle: 'Add your company',
                   selected: false,
                   onTap: () {
                     _closeDrawerIfOpen();
@@ -1818,60 +1886,74 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
                 ),
                 MarketplaceMenuAction(
                   icon: Icons.shield_outlined,
+                  asset: 'assets/images/nav_icons/insurance.png',
                   label: 'Insurance',
+                  subtitle: 'Commercial & rig cover',
                   selected: false,
                   onTap: () {
                     _closeDrawerIfOpen();
                     MarketplaceNavigation.openInsuranceHub(context);
                   },
                 ),
-              ],
-            ),
-            MarketplaceMenuSection(
-              title: 'Shop',
-              actions: [
-                MarketplaceMenuAction(
-                  icon: Icons.shopping_bag_outlined,
-                  label: 'Shop Tools & Gear',
-                  selected: false,
-                  onTap: () {
-                    _closeDrawerIfOpen();
-                    MarketplaceNavigation.openShopStore(context);
-                  },
-                ),
                 MarketplaceMenuAction(
                   icon: Icons.store_mall_directory_outlined,
+                  asset: 'assets/images/nav_icons/vendor_portal.png',
                   label: 'Vendor & Brand Portal',
+                  subtitle: 'OEM & dealer intake',
                   selected: false,
                   onTap: () {
                     _closeDrawerIfOpen();
                     MarketplaceNavigation.openShopVendorApply(context);
                   },
                 ),
-              ],
-            ),
-            if (_features.dispatch)
-              MarketplaceMenuSection(
-                title: 'Logistics',
-                actions: [
-                  MarketplaceMenuAction(
-                    icon: Icons.local_shipping_outlined,
-                    label: 'Dispatch',
-                    selected: _tab == 7,
-                    onTap: () => _selectTab(7),
-                  ),
-                ],
-              ),
-            MarketplaceMenuSection(
-              title: 'Partnerships',
-              actions: [
                 MarketplaceMenuAction(
                   icon: Icons.handshake_outlined,
+                  asset: 'assets/images/nav_icons/partner_with_us.png',
                   label: 'Partner With Us',
+                  subtitle: 'Sponsor & promote',
                   selected: false,
                   onTap: () {
                     _closeDrawerIfOpen();
                     MarketplaceNavigation.openPartnerWithUs(context);
+                  },
+                ),
+              ],
+            ),
+            MarketplaceMenuSection(
+              title: 'App & Updates',
+              actions: [
+                MarketplaceMenuAction(
+                  icon: Icons.system_update_rounded,
+                  asset: 'assets/images/nav_icons/whats_new.png',
+                  label: "What's New & App History",
+                  subtitle: 'Release notes & updates',
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF4EC),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFFF5D0B5)),
+                    ),
+                    child: Text(
+                      formatPipeBuyerRunningVersion(),
+                      style: const TextStyle(
+                        color: Color(0xFFC74A00),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  selected: false,
+                  onTap: () {
+                    _closeDrawerIfOpen();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PipeBuyerReleaseHistoryPage(),
+                      ),
+                    );
                   },
                 ),
               ],
@@ -1937,7 +2019,9 @@ class _OilGasMarketplaceAppState extends State<OilGasMarketplaceApp>
             const PipeBuyerVersionStatusLine(),
           ],
         ),
-        body: IndexedStack(index: _tab, children: pages),
+        body: PipeBuyerReleaseUpdateWatcher(
+          child: IndexedStack(index: _tab, children: pages),
+        ),
       ),
     );
   }
@@ -2641,7 +2725,7 @@ class _HomeQuickActions extends StatelessWidget {
         _QuickAction(
           mobileGrid: mobileGrid,
           icon: LucideIcons.search,
-          assetPath: IndustrialIconAssets.forLabel('Browse'),
+          assetPath: 'assets/images/nav_icons/saved_listings.png',
           label: 'Browse marketplace',
           color: PipeBuyerColors.orange,
           onTap: onBrowse,
@@ -2650,7 +2734,7 @@ class _HomeQuickActions extends StatelessWidget {
         _QuickAction(
           mobileGrid: mobileGrid,
           icon: LucideIcons.packagePlus,
-          assetPath: IndustrialIconAssets.forLabel('Sell'),
+          assetPath: 'assets/images/nav_icons/ask_for_price.png',
           label: 'Create listing',
           color: PipeBuyerColors.orangePressed,
           onTap: onList,
@@ -2659,7 +2743,7 @@ class _HomeQuickActions extends StatelessWidget {
         _QuickAction(
           mobileGrid: mobileGrid,
           icon: LucideIcons.gavel,
-          assetPath: IndustrialIconAssets.forLabel('Auctions'),
+          assetPath: 'assets/images/nav_icons/timed_buying.png',
           label: 'Timed auctions',
           color: PipeBuyerColors.industrialBlue,
           onTap: onAuctions,
@@ -2668,7 +2752,7 @@ class _HomeQuickActions extends StatelessWidget {
         _QuickAction(
           mobileGrid: mobileGrid,
           icon: LucideIcons.truck,
-          assetPath: IndustrialIconAssets.forLabel('Dispatch'),
+          assetPath: 'assets/images/nav_icons/dispatch.png',
           label: 'Dispatch services',
           color: PipeBuyerColors.success,
           onTap: onDispatch,
@@ -2676,7 +2760,7 @@ class _HomeQuickActions extends StatelessWidget {
       _QuickAction(
         mobileGrid: mobileGrid,
         icon: LucideIcons.building2,
-        assetPath: IndustrialIconAssets.forLabel('Site & Property'),
+        assetPath: 'assets/images/nav_icons/services_directory.png',
         label: 'Search for services',
         color: PipeBuyerColors.orange,
         onTap: () => MarketplaceNavigation.openSearchServices(context),
@@ -2684,7 +2768,7 @@ class _HomeQuickActions extends StatelessWidget {
       _QuickAction(
         mobileGrid: mobileGrid,
         icon: LucideIcons.badgeCheck,
-        assetPath: 'assets/images/membership_vip_subscription.svg',
+        assetPath: 'assets/images/nav_icons/list_a_service.png',
         label: 'List services',
         color: PipeBuyerColors.industrialBlue,
         onTap: () => MarketplaceNavigation.openListServices(context),
@@ -2692,8 +2776,7 @@ class _HomeQuickActions extends StatelessWidget {
       _QuickAction(
         mobileGrid: mobileGrid,
         icon: LucideIcons.shield,
-        assetPath:
-            'assets/images/industrial_icons/25-reporting-and-administration/06-fraud-scam.svg',
+        assetPath: 'assets/images/nav_icons/insurance.png',
         label: 'Commercial insurance',
         color: const Color(0xFF0E7490),
         onTap: () => MarketplaceNavigation.openInsuranceHub(context),
@@ -2701,8 +2784,7 @@ class _HomeQuickActions extends StatelessWidget {
       _QuickAction(
         mobileGrid: mobileGrid,
         icon: LucideIcons.shoppingBag,
-        assetPath:
-            'assets/images/industrial_icons/09-software-and-administration/04-maintenance-tools.svg',
+        assetPath: 'assets/images/nav_icons/shop_tools.png',
         label: 'Shop tools & gear',
         color: PipeBuyerColors.orange,
         onTap: () => MarketplaceNavigation.openShopStore(context),
@@ -2931,13 +3013,32 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (mobileGrid) {
+      final path = assetPath;
       return MobileHomeTile(
         label: label,
-        leading: IndustrialAssetIcon(
-          label: label,
-          assetPath: assetPath,
-          size: 34,
-          fallback: Icon(icon, color: color),
+        leading: Container(
+          width: 36,
+          height: 36,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: PipeBuyerIosTokens.canvas,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: PipeBuyerIosTokens.border),
+          ),
+          child: path != null && path.endsWith('.png')
+              ? Image.asset(
+                  path,
+                  width: 36,
+                  height: 36,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Icon(icon, color: color),
+                )
+              : IndustrialAssetIcon(
+                  label: label,
+                  assetPath: path,
+                  size: 36,
+                  fallback: Icon(icon, color: color),
+                ),
         ),
         onTap: onTap,
       );
@@ -3527,11 +3628,7 @@ class _BrowsePageState extends State<_BrowsePage> {
       );
     }
     if (oldWidget.category != widget.category) {
-      final allowedConditions = marketplaceConditionsFor(widget.category, null);
-      if (_filters.condition != null &&
-          !allowedConditions.contains(_filters.condition)) {
-        _filters = _filters.copyWith(clearCondition: true);
-      }
+      _filters = _filters.sanitizeForCategory(widget.category);
       _searchDebounce?.cancel();
       _loadPage(reset: true);
     } else if (marketplaceSearchNeedsServerReload(
@@ -3617,32 +3714,119 @@ class _BrowsePageState extends State<_BrowsePage> {
   Widget build(BuildContext context) {
     final liveListings =
         _documents.map(MarketplaceListing.fromFirestore).toList();
-    final results = liveListings
-        .where((item) =>
-            item.details['status'] == 'active' &&
-            item.transactionType != 'Auction' &&
-            (item.category != 'Site & Property' ||
-                widget.features.regulatedListings) &&
-            (widget.category == null || item.category == widget.category) &&
-            (_filters.transactionType == null ||
-                item.transactionType == _filters.transactionType) &&
-            (_filters.condition == null ||
-                item.condition == _filters.condition) &&
-            matchesPipeBandFilter(
-              listingPipeBand: '${item.details['pipeBand'] ?? ''}',
-              filterPipeBand: _filters.pipeBand,
-            ) &&
-            (!_filters.inspectedOnly ||
-                isVerifiedOrCompletedPipeInspection(
-                  '${item.details['inspectionStatus'] ?? ''}',
-                )) &&
-            (_filters.minimumPrice == null ||
-                (item.numericPrice != null &&
-                    item.numericPrice! >= _filters.minimumPrice!)) &&
-            (_filters.maximumPrice == null ||
-                (item.numericPrice != null &&
-                    item.numericPrice! <= _filters.maximumPrice!)))
-        .toList();
+    final activeNormalizedCategory = widget.category == null
+        ? null
+        : normalizeMarketplaceCategory(widget.category);
+    final results = liveListings.where((item) {
+      if (item.details['status'] != 'active' ||
+          item.transactionType == 'Auction') {
+        return false;
+      }
+      if (item.category == 'Site & Property' &&
+          !widget.features.regulatedListings) {
+        return false;
+      }
+      if (activeNormalizedCategory != null &&
+          item.category != activeNormalizedCategory) {
+        return false;
+      }
+      if (_filters.transactionType != null &&
+          item.transactionType != _filters.transactionType) {
+        return false;
+      }
+      if (_filters.productType != null &&
+          item.productType.trim().toLowerCase() !=
+              _filters.productType!.trim().toLowerCase()) {
+        return false;
+      }
+      if (!matchesCategoryConditionFilter(
+        listingCondition: item.condition,
+        filterCondition: _filters.condition,
+        activeCategory: activeNormalizedCategory,
+      )) {
+        return false;
+      }
+      if (!matchesPipeBandFilter(
+        listingPipeBand: '${item.details['pipeBand'] ?? ''}',
+        filterPipeBand: _filters.pipeBand,
+        fallbackCondition: isPipeOrTubularListing(
+          category: item.category,
+          productType: item.productType,
+        )
+            ? item.condition
+            : null,
+      )) {
+        return false;
+      }
+      if (_filters.pipeSize != null) {
+        final rawSize = '${item.details['pipeSize'] ?? ''}'.trim().toLowerCase();
+        final wantedSize = _filters.pipeSize!.trim().toLowerCase();
+        final quoteVariant = wantedSize.replaceAll(' in', '"');
+        final bareVariant = wantedSize.replaceAll(' in', '');
+        final titleLower = item.title.toLowerCase();
+        if (rawSize != wantedSize &&
+            !titleLower.contains(wantedSize) &&
+            !titleLower.contains(quoteVariant) &&
+            !RegExp(
+              '(^|[^0-9/-])${RegExp.escape(bareVariant)}(["\\s]|in\\b)',
+            ).hasMatch(titleLower)) {
+          return false;
+        }
+      }
+      if (!matchesPipeGradeToken(
+        '${item.details['pipeGrade'] ?? ''} ${item.title}',
+        _filters.pipeGrade,
+      )) {
+        return false;
+      }
+      if (_filters.equipmentMake != null) {
+        final makeToken =
+            _filters.equipmentMake!.split('/').first.trim().toLowerCase();
+        final haystack =
+            '${item.details['brand'] ?? ''} ${item.details['model'] ?? ''} ${item.title}'
+                .toLowerCase();
+        if (!haystack.contains(makeToken)) return false;
+      }
+      if (_filters.minimumYear != null) {
+        final yr = int.tryParse('${item.details['modelYear'] ?? ''}');
+        if (yr == null || yr < _filters.minimumYear!) return false;
+      }
+      if (_filters.maximumHours != null) {
+        final hrs = num.tryParse('${item.details['machineHours'] ?? ''}');
+        if (hrs == null || hrs > _filters.maximumHours!) return false;
+      }
+      if (_filters.propertyOffering != null) {
+        final offering =
+            '${item.details['propertyOffering'] ?? ''}'.trim().toLowerCase();
+        if (offering != _filters.propertyOffering!.trim().toLowerCase()) {
+          return false;
+        }
+      }
+      if (_filters.minimumAcres != null) {
+        final acres = (item.details['landAreaAcres'] as num?)?.toDouble() ??
+            ((item.details['landAreaInputUnit'] == 'Acres')
+                ? (item.details['landAreaInputValue'] as num?)?.toDouble()
+                : null);
+        if (acres == null || acres < _filters.minimumAcres!) return false;
+      }
+      if (_filters.inspectedOnly &&
+          !isVerifiedOrCompletedPipeInspection(
+            '${item.details['inspectionStatus'] ?? ''}',
+          )) {
+        return false;
+      }
+      if (_filters.minimumPrice != null &&
+          (item.numericPrice == null ||
+              item.numericPrice! < _filters.minimumPrice!)) {
+        return false;
+      }
+      if (_filters.maximumPrice != null &&
+          (item.numericPrice == null ||
+              item.numericPrice! > _filters.maximumPrice!)) {
+        return false;
+      }
+      return true;
+    }).toList();
     if (normalizeMarketplaceSearchQuery(widget.search).isNotEmpty ||
         _filters.sort != MarketplaceBrowseSort.newest) {
       results.sort((a, b) => switch (_filters.effectiveSort) {
@@ -3938,146 +4122,151 @@ class _BrowsePageState extends State<_BrowsePage> {
                 ),
               ],
             ),
-            if (widget.category == 'Pipe, Tubing & Materials' ||
-                _filters.pipeBand != null ||
-                _filters.inspectedOnly) ...[
+            if (activeNormalizedCategory == 'Pipe & Tubing' ||
+                _filters.pipeBand != null) ...[
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Text(
-                    'Pipe Bands:',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w900,
-                      color: PipeBuyerColors.ink,
-                    ),
-                  ),
-                  for (final bandOption in kPipeBandFilterOptions.take(6))
-                    FilterChip(
-                      key: ValueKey(
-                        'browse-pipe-band-${bandOption.family.name}',
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      selected: matchesPipeBandFilter(
-                            listingPipeBand: bandOption.storageValue,
-                            filterPipeBand: _filters.pipeBand,
-                          ) &&
-                          _filters.pipeBand != null,
-                      avatar: PipeBandSwatch(
-                        preset: bandOption,
-                        width: 18,
-                        height: 11,
-                      ),
-                      label: Text(
-                        bandOption.shortBadgeLabel,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      onSelected: (selected) => _applyFilters(
-                        selected
-                            ? _filters.copyWith(
-                                pipeBand: bandOption.storageValue,
-                              )
-                            : _filters.copyWith(clearPipeBand: true),
-                      ),
-                    ),
-                  FilterChip(
-                    key: const ValueKey('browse-pipe-inspected-chip'),
-                    visualDensity: VisualDensity.compact,
-                    selected: _filters.inspectedOnly,
-                    avatar: const Icon(
-                      Icons.verified_rounded,
-                      size: 15,
-                      color: Color(0xFF047857),
-                    ),
-                    label: const Text(
-                      'Inspected',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    onSelected: (selected) => _applyFilters(
-                      _filters.copyWith(inspectedOnly: selected),
-                    ),
-                  ),
-                  ActionChip(
-                    visualDensity: VisualDensity.compact,
-                    avatar: const Icon(Icons.help_outline_rounded, size: 15),
-                    label: const Text(
-                      'Band Guide',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    onPressed: () => showPipeBandReferenceSheet(context),
-                  ),
-                ],
+              PipeBandQuickFilterBar(
+                selectedPipeBand: _filters.pipeBand,
+                inspectedOnly: _filters.inspectedOnly,
+                onSelectPipeBand: (nextBand) => _applyFilters(
+                  nextBand == null
+                      ? _filters.copyWith(clearPipeBand: true)
+                      : _filters.copyWith(pipeBand: nextBand),
+                ),
+                onToggleInspected: (checked) => _applyFilters(
+                  _filters.copyWith(inspectedOnly: checked),
+                ),
+                onOpenGuide: () => showPipeBandReferenceSheet(context),
+              ),
+            ] else if (activeNormalizedCategory != null) ...[
+              const SizedBox(height: 8),
+              _CategoryQuickTypeFilterBar(
+                category: activeNormalizedCategory,
+                selectedType: _filters.productType,
+                onSelectType: (nextType) => _applyFilters(
+                  nextType == null
+                      ? _filters.copyWith(clearProductType: true)
+                      : _filters.copyWith(productType: nextType),
+                ),
+                onOpenFullTable: _showFilters,
               ),
             ],
             if (_filters.activeCount > 0) ...[
               const SizedBox(height: 8),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                if (_filters.transactionType != null)
-                  InputChip(
-                      label: Text(_filters.transactionType!),
-                      onDeleted: () => _applyFilters(
-                          _filters.copyWith(clearTransactionType: true))),
-                if (_filters.condition != null)
-                  InputChip(
-                      label: Text(_filters.condition!),
-                      onDeleted: () => _applyFilters(
-                          _filters.copyWith(clearCondition: true))),
-                if (_filters.pipeBand != null)
-                  InputChip(
-                      avatar: resolvePipeBandPreset(_filters.pipeBand) == null
-                          ? null
-                          : PipeBandSwatch(
-                              preset: resolvePipeBandPreset(_filters.pipeBand)!,
-                              width: 18,
-                              height: 11,
-                            ),
-                      label: Text(
-                        resolvePipeBandPreset(_filters.pipeBand)
-                                ?.shortBadgeLabel ??
-                            _filters.pipeBand!,
+              Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (_filters.productType != null)
+                      InputChip(
+                          label: Text(_filters.productType!),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearProductType: true))),
+                    if (_filters.transactionType != null)
+                      InputChip(
+                          label: Text(_filters.transactionType!),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearTransactionType: true))),
+                    if (_filters.condition != null)
+                      InputChip(
+                          label: Text(_filters.condition!),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearCondition: true))),
+                    if (_filters.pipeBand != null)
+                      InputChip(
+                          avatar:
+                              resolvePipeBandPreset(_filters.pipeBand) == null
+                                  ? null
+                                  : PipeBandSwatch(
+                                      preset: resolvePipeBandPreset(
+                                          _filters.pipeBand)!,
+                                      width: 18,
+                                      height: 11,
+                                    ),
+                          label: Text(
+                            resolvePipeBandPreset(_filters.pipeBand)
+                                    ?.shortBadgeLabel ??
+                                _filters.pipeBand!,
+                          ),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearPipeBand: true))),
+                    if (_filters.pipeSize != null)
+                      InputChip(
+                          label: Text('OD: ${_filters.pipeSize!}'),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearPipeSize: true))),
+                    if (_filters.pipeGrade != null)
+                      InputChip(
+                          label: Text('Grade: ${_filters.pipeGrade!}'),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearPipeGrade: true))),
+                    if (_filters.equipmentMake != null)
+                      InputChip(
+                          label: Text('Make: ${_filters.equipmentMake!}'),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearEquipmentMake: true))),
+                    if (_filters.minimumYear != null)
+                      InputChip(
+                          label: Text('${_filters.minimumYear!}+ yr'),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearMinimumYear: true))),
+                    if (_filters.maximumHours != null)
+                      InputChip(
+                          label: Text('≤ ${_filters.maximumHours!} hrs'),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearMaximumHours: true))),
+                    if (_filters.propertyOffering != null)
+                      InputChip(
+                          label: Text(_filters.propertyOffering!),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearPropertyOffering: true))),
+                    if (_filters.minimumAcres != null)
+                      InputChip(
+                          label: Text('${_filters.minimumAcres!.toInt()}+ ac'),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearMinimumAcres: true))),
+                    if (_filters.inspectedOnly)
+                      InputChip(
+                          avatar: const Icon(
+                            Icons.verified_rounded,
+                            size: 16,
+                            color: Color(0xFF047857),
+                          ),
+                          label: const Text('Inspected / Certified'),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(inspectedOnly: false))),
+                    if (_filters.minimumPrice != null)
+                      InputChip(
+                          label: Text(
+                              'From ${marketplaceMoney(_filters.minimumPrice!)}'),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearMinimumPrice: true))),
+                    if (_filters.maximumPrice != null)
+                      InputChip(
+                          label: Text(
+                              'To ${marketplaceMoney(_filters.maximumPrice!)}'),
+                          onDeleted: () => _applyFilters(
+                              _filters.copyWith(clearMaximumPrice: true))),
+                    if (_filters.sort != MarketplaceBrowseSort.newest)
+                      InputChip(
+                          label: Text(marketplaceBrowseSortLabel(_filters.sort)),
+                          onDeleted: () => _applyFilters(_filters.copyWith(
+                              sort: MarketplaceBrowseSort.newest))),
+                    if (_filters.activeCount >= 2)
+                      ActionChip(
+                        visualDensity: VisualDensity.compact,
+                        label: const Text(
+                          'Clear all',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        onPressed: () =>
+                            _applyFilters(const MarketplaceBrowseFilters()),
                       ),
-                      onDeleted: () => _applyFilters(
-                          _filters.copyWith(clearPipeBand: true))),
-                if (_filters.inspectedOnly)
-                  InputChip(
-                      avatar: const Icon(
-                        Icons.verified_rounded,
-                        size: 16,
-                        color: Color(0xFF047857),
-                      ),
-                      label: const Text('Inspected / Certified'),
-                      onDeleted: () => _applyFilters(
-                          _filters.copyWith(inspectedOnly: false))),
-                if (_filters.minimumPrice != null)
-                  InputChip(
-                      label: Text(
-                          'From ${marketplaceMoney(_filters.minimumPrice!)}'),
-                      onDeleted: () => _applyFilters(
-                          _filters.copyWith(clearMinimumPrice: true))),
-                if (_filters.maximumPrice != null)
-                  InputChip(
-                      label: Text(
-                          'To ${marketplaceMoney(_filters.maximumPrice!)}'),
-                      onDeleted: () => _applyFilters(
-                          _filters.copyWith(clearMaximumPrice: true))),
-                if (_filters.sort != MarketplaceBrowseSort.newest)
-                  InputChip(
-                      label: Text(marketplaceBrowseSortLabel(_filters.sort)),
-                      onDeleted: () => _applyFilters(_filters.copyWith(
-                          sort: MarketplaceBrowseSort.newest))),
-              ])
+                  ])
             ]
           ])),
       body: _buildResults(results),
@@ -4139,6 +4328,7 @@ class _BrowsePageState extends State<_BrowsePage> {
       return RefreshIndicator(
         onRefresh: () => _loadPage(reset: true),
         child: _MarketplaceSpecTableView(
+          activeCategory: widget.category,
           stacked: _isNativeMobile(context) ||
               MarketplaceAdaptiveLayout.usesPhoneLayout(screenWidth),
           results: results,
@@ -4295,273 +4485,124 @@ class _BrowsePageState extends State<_BrowsePage> {
         text: _filters.minimumPrice?.toStringAsFixed(2) ?? '');
     final maximumController = TextEditingController(
         text: _filters.maximumPrice?.toStringAsFixed(2) ?? '');
-    var draft = _filters;
+    var sheetCategory = widget.category == null
+        ? null
+        : normalizeMarketplaceCategory(widget.category);
+    var draft = _filters.sanitizeForCategory(sheetCategory);
     String? errorMessage;
-    final conditions = <String>{
-      ...marketplaceConditionsFor(null, null),
-      ...marketplaceConditionsFor('Pipe, Tubing & Materials', null),
-      ...marketplaceConditionsFor('Tanks & Containers', null),
-      ...marketplaceConditionsFor('Site & Property', null),
-    }.toList()
-      ..sort();
-    final selectedCondition =
-        conditions.contains(draft.condition) ? draft.condition : null;
-    if (selectedCondition == null && draft.condition != null) {
-      draft = draft.copyWith(clearCondition: true);
-    }
+    final availableCategories = phase1MarketplaceCategories(
+      regulatedListingsEnabled: widget.features.regulatedListings,
+    ).map((c) => c.name).toList(growable: false);
 
-    final result = await PipeBuyerAdaptiveModal.show<MarketplaceBrowseFilters>(
-        context: context,
-        title: 'Filter Marketplace',
-        subtitle: 'Filters search the complete live inventory',
-        builder: (sheetContext) => StatefulBuilder(
-            builder: (context, setSheetState) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      DropdownButtonFormField<String>(
-                          initialValue: draft.transactionType ?? '__all__',
-                          decoration: const InputDecoration(
-                              labelText: 'Listing type',
-                              prefixIcon: Icon(Icons.sell_outlined)),
-                          items: const [
-                            DropdownMenuItem(
-                                value: '__all__',
-                                child: Text('All Marketplace listings')),
-                            DropdownMenuItem(
-                                value: 'For Sale', child: Text('For sale')),
-                            DropdownMenuItem(
-                                value: 'For Rent', child: Text('For rent')),
-                            DropdownMenuItem(
-                                value: 'Request for Quote',
-                                child: Text('Request for quote')),
-                            DropdownMenuItem(
-                                value: 'Wanted / Seeking',
-                                child: Text('Wanted / seeking')),
-                          ],
-                          onChanged: (value) => setSheetState(() => draft =
-                              value == null || value == '__all__'
-                                  ? draft.copyWith(clearTransactionType: true)
-                                  : draft.copyWith(transactionType: value))),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                          initialValue: draft.condition ?? '__all__',
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                              labelText: 'Condition / quality',
-                              prefixIcon: Icon(Icons.fact_check_outlined)),
-                          items: [
-                            const DropdownMenuItem(
-                                value: '__all__',
-                                child: Text('All conditions')),
-                            ...conditions.map((condition) => DropdownMenuItem(
-                                value: condition,
-                                child: Text(condition,
-                                    overflow: TextOverflow.ellipsis)))
-                          ],
-                          onChanged: (value) => setSheetState(() => draft =
-                              value == null || value == '__all__'
-                                  ? draft.copyWith(clearCondition: true)
-                                  : draft.copyWith(condition: value))),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                          initialValue: kPipeBandFilterOptions.any(
-                            (opt) => opt.storageValue == draft.pipeBand,
-                          )
-                              ? draft.pipeBand!
-                              : '__all__',
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                              labelText:
-                                  'Pipe color band (Tubing, Casing & Drill Pipe)',
-                              prefixIcon: const Icon(Icons.palette_outlined),
-                              suffixIcon: IconButton(
-                                tooltip: 'Pipe Color Band Guide',
-                                onPressed: () =>
-                                    showPipeBandReferenceSheet(context),
-                                icon: const Icon(
-                                  Icons.help_outline_rounded,
-                                  size: 19,
-                                ),
-                              )),
-                          items: [
-                            const DropdownMenuItem(
-                                value: '__all__',
-                                child: Text('All pipe color bands')),
-                            ...kPipeBandFilterOptions.map(
-                              (band) => DropdownMenuItem(
-                                value: band.storageValue,
-                                child: Row(
-                                  children: [
-                                    PipeBandSwatch(
-                                      preset: band,
-                                      width: 22,
-                                      height: 13,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        band.label,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                          onChanged: (value) => setSheetState(() => draft =
-                              value == null || value == '__all__'
-                                  ? draft.copyWith(clearPipeBand: true)
-                                  : draft.copyWith(pipeBand: value))),
-                      const SizedBox(height: 8),
-                      CheckboxListTile(
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 6),
-                        visualDensity: VisualDensity.compact,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        value: draft.inspectedOnly,
-                        title: const Text(
-                          'Inspected / MTR certified listings only',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
+    final result =
+        await PipeBuyerAdaptiveModal.show<(String?, MarketplaceBrowseFilters)>(
+            context: context,
+            title: 'Category Filter Table',
+            subtitle:
+                'Tailored specifications & concise condition tiers for each category',
+            builder: (sheetContext) => StatefulBuilder(
+                builder: (context, setSheetState) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          MarketplaceCategoryFilterTable(
+                            activeCategory: sheetCategory,
+                            availableCategories: availableCategories,
+                            draft: draft,
+                            minimumController: minimumController,
+                            maximumController: maximumController,
+                            allPipeSizes: pipeNominalSizes,
+                            onSwitchCategory: (nextCat) => setSheetState(() {
+                              sheetCategory = nextCat;
+                              draft = draft.sanitizeForCategory(nextCat);
+                            }),
+                            onDraftChanged: (nextDraft) =>
+                                setSheetState(() => draft = nextDraft),
                           ),
-                        ),
-                        subtitle: const Text(
-                          'EMI, UT, third-party inspection report, MTR, or yard color-banded',
-                          style: TextStyle(fontSize: 11.5),
-                        ),
-                        onChanged: (checked) => setSheetState(
-                          () => draft =
-                              draft.copyWith(inspectedOnly: checked ?? false),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(children: [
-                        Expanded(
-                            child: TextField(
-                                controller: minimumController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                        decimal: true),
-                                decoration: const InputDecoration(
-                                    labelText: 'Minimum price',
-                                    prefixText: '\$ '))),
-                        const SizedBox(width: 10),
-                        Expanded(
-                            child: TextField(
-                                controller: maximumController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                        decimal: true),
-                                decoration: const InputDecoration(
-                                    labelText: 'Maximum price',
-                                    prefixText: '\$ ')))
-                      ]),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<MarketplaceBrowseSort>(
-                          initialValue: draft.sort,
-                          decoration: const InputDecoration(
-                              labelText: 'Sort results',
-                              prefixIcon: Icon(Icons.sort_rounded)),
-                          items: MarketplaceBrowseSort.values
-                              .map((sort) => DropdownMenuItem(
-                                  value: sort,
-                                  child:
-                                      Text(marketplaceBrowseSortLabel(sort))))
-                              .toList(),
-                          onChanged: (value) => setSheetState(() => draft =
-                              draft.copyWith(
-                                  sort:
-                                      value ?? MarketplaceBrowseSort.newest))),
-                      const SizedBox(height: 12),
-                      Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                              color: const Color(0xFFEAF4FF),
-                              borderRadius: BorderRadius.circular(12)),
-                          child: const Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(Icons.info_outline,
-                                    size: 19, color: _orange),
-                                SizedBox(width: 8),
-                                Expanded(
-                                    child: Text(
-                                        'Listings without a numeric price are excluded from price ranges and price sorting. Price ranges use price order so every page remains accurate.',
-                                        style: TextStyle(fontSize: 12)))
-                              ])),
-                      if (errorMessage != null) ...[
-                        const SizedBox(height: 10),
-                        Text(errorMessage!,
-                            style: const TextStyle(
-                                color: Colors.red, fontWeight: FontWeight.w700))
-                      ],
-                      const SizedBox(height: 18),
-                      Row(children: [
-                        Expanded(
-                            child: OutlinedButton(
-                                onPressed: () => Navigator.pop(sheetContext,
-                                    const MarketplaceBrowseFilters()),
-                                child: const Text('Clear all'))),
-                        const SizedBox(width: 10),
-                        Expanded(
-                            flex: 2,
-                            child: FilledButton.icon(
-                                onPressed: () {
-                                  final minimumText =
-                                      minimumController.text.trim();
-                                  final maximumText =
-                                      maximumController.text.trim();
-                                  final minimum = minimumText.isEmpty
-                                      ? null
-                                      : marketplaceMoneyValue(minimumText)
-                                          ?.toDouble();
-                                  final maximum = maximumText.isEmpty
-                                      ? null
-                                      : marketplaceMoneyValue(maximumText)
-                                          ?.toDouble();
-                                  if ((minimumText.isNotEmpty &&
-                                          minimum == null) ||
-                                      (maximumText.isNotEmpty &&
-                                          maximum == null)) {
-                                    setSheetState(() => errorMessage =
-                                        'Enter valid numeric price amounts.');
-                                    return;
-                                  }
-                                  var candidate = MarketplaceBrowseFilters(
-                                      transactionType: draft.transactionType,
-                                      condition: draft.condition,
-                                      pipeBand: draft.pipeBand,
-                                      inspectedOnly: draft.inspectedOnly,
-                                      minimumPrice: minimum,
-                                      maximumPrice: maximum,
-                                      sort: draft.sort);
-                                  final validation =
-                                      candidate.validationMessage;
-                                  if (validation != null) {
-                                    setSheetState(
-                                        () => errorMessage = validation);
-                                    return;
-                                  }
-                                  if (candidate.hasPriceRange &&
-                                      candidate.sort ==
-                                          MarketplaceBrowseSort.newest) {
-                                    candidate = candidate.copyWith(
-                                        sort: MarketplaceBrowseSort
-                                            .priceLowToHigh);
-                                  }
-                                  Navigator.pop(sheetContext, candidate);
-                                },
-                                icon: const Icon(Icons.check),
-                                label: const Text('Apply filters')))
-                      ])
-                    ])));
+                          if (errorMessage != null) ...[
+                            const SizedBox(height: 10),
+                            Text(errorMessage!,
+                                style: const TextStyle(
+                                    color: Colors.red,
+                                    fontWeight: FontWeight.w700))
+                          ],
+                          const SizedBox(height: 16),
+                          Row(children: [
+                            Expanded(
+                                child: OutlinedButton(
+                                    onPressed: () => Navigator.pop(
+                                        sheetContext,
+                                        (
+                                          sheetCategory,
+                                          const MarketplaceBrowseFilters(),
+                                        )),
+                                    child: const Text('Clear filters'))),
+                            const SizedBox(width: 10),
+                            Expanded(
+                                flex: 2,
+                                child: FilledButton.icon(
+                                    onPressed: () {
+                                      final minimumText =
+                                          minimumController.text.trim();
+                                      final maximumText =
+                                          maximumController.text.trim();
+                                      final minimum = minimumText.isEmpty
+                                          ? null
+                                          : marketplaceMoneyValue(minimumText)
+                                              ?.toDouble();
+                                      final maximum = maximumText.isEmpty
+                                          ? null
+                                          : marketplaceMoneyValue(maximumText)
+                                              ?.toDouble();
+                                      if ((minimumText.isNotEmpty &&
+                                              minimum == null) ||
+                                          (maximumText.isNotEmpty &&
+                                              maximum == null)) {
+                                        setSheetState(() => errorMessage =
+                                            'Enter valid numeric price amounts.');
+                                        return;
+                                      }
+                                      var candidate = draft
+                                          .sanitizeForCategory(sheetCategory)
+                                          .copyWith(
+                                            minimumPrice: minimum,
+                                            clearMinimumPrice: minimum == null,
+                                            maximumPrice: maximum,
+                                            clearMaximumPrice: maximum == null,
+                                          );
+                                      final validation =
+                                          candidate.validationMessage;
+                                      if (validation != null) {
+                                        setSheetState(
+                                            () => errorMessage = validation);
+                                        return;
+                                      }
+                                      if (candidate.hasPriceRange &&
+                                          candidate.sort ==
+                                              MarketplaceBrowseSort.newest) {
+                                        candidate = candidate.copyWith(
+                                            sort: MarketplaceBrowseSort
+                                                .priceLowToHigh);
+                                      }
+                                      Navigator.pop(
+                                          sheetContext,
+                                          (sheetCategory, candidate));
+                                    },
+                                    icon: const Icon(Icons.check),
+                                    label: const Text('Apply filter table')))
+                          ])
+                        ])));
     minimumController.dispose();
     maximumController.dispose();
-    if (result != null && mounted) _applyFilters(result);
+    if (result != null && mounted) {
+      final (chosenCategory, chosenFilters) = result;
+      if (chosenCategory != widget.category) {
+        setState(() => _filters = chosenFilters);
+        widget.onCategory(chosenCategory);
+      } else {
+        _applyFilters(chosenFilters);
+      }
+    }
   }
 
   static Future<void> _showCategoryPicker(
@@ -4912,6 +4953,114 @@ class _BrowsePageState extends State<_BrowsePage> {
   }
 }
 
+class _CategoryQuickTypeFilterBar extends StatelessWidget {
+  const _CategoryQuickTypeFilterBar({
+    required this.category,
+    required this.selectedType,
+    required this.onSelectType,
+    required this.onOpenFullTable,
+  });
+
+  final String category;
+  final String? selectedType;
+  final ValueChanged<String?> onSelectType;
+  final VoidCallback onOpenFullTable;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = marketplaceFilterProfileFor(category);
+    if (profile.productTypes.isEmpty) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFD8E0E9)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(profile.icon, size: 15, color: PipeBuyerColors.ink),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  profile.tableTitle.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.45,
+                    color: PipeBuyerColors.ink,
+                  ),
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: onOpenFullTable,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Text(
+                    'All Specs →',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: PipeBuyerColors.orangePressed,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    visualDensity: VisualDensity.compact,
+                    label: const Text(
+                      'All',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    selected: selectedType == null,
+                    onSelected: (_) => onSelectType(null),
+                  ),
+                ),
+                for (final type in profile.productTypes)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(
+                        type,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      selected: selectedType == type,
+                      onSelected: (selected) =>
+                          onSelectType(selected ? type : null),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MarketplaceSpecTableView extends StatelessWidget {
   const _MarketplaceSpecTableView({
     required this.results,
@@ -4921,8 +5070,10 @@ class _MarketplaceSpecTableView extends StatelessWidget {
     required this.hasMore,
     required this.loading,
     required this.onLoadMore,
+    this.activeCategory,
   });
 
+  final String? activeCategory;
   final List<MarketplaceListing> results;
   final bool stacked;
   final Set<String> saved;
@@ -4935,104 +5086,243 @@ class _MarketplaceSpecTableView extends StatelessWidget {
     unawaited(openMarketplaceListingDetails(context, item));
   }
 
-  String _specs(MarketplaceListing item) => <String>[
-        item.condition,
-        if (item.quantity != null) '${item.quantity} pcs/units',
-        ...item.summaryFacts.take(3),
-      ].where((fact) => fact.trim().isNotEmpty).join(' • ');
+  String _cleanField(MarketplaceListing item, String key) {
+    final val = '${item.details[key] ?? ''}'.trim();
+    return val == 'null' ? '' : val;
+  }
 
-  Widget _mobileSpecCard(BuildContext context, MarketplaceListing item) {
+  String _primarySpecColumnHeading(String? normalizedCategory) {
+    switch (normalizedCategory) {
+      case 'Pipe & Tubing':
+        return 'OD • WALL • GRADE • THREAD';
+      case 'Materials & Others':
+        return 'MATERIAL SPEC & CERT';
+      case 'Heavy Equipment':
+      case 'Transport & Hauling':
+      case 'Site Support':
+        return 'MAKE • YEAR • HOURS';
+      case 'Oil & Gas Equipment':
+      case 'Oilfield & Drilling':
+        return 'MAKE / MODEL & CERT';
+      case 'Tanks & Containers':
+        return 'VESSEL TEST & CONDITION';
+      case 'Site & Property':
+        return 'OFFERING • ACRES • ZONING';
+      default:
+        return 'SPECS / CONDITION / QTY';
+    }
+  }
+
+  String _secondaryColumnHeading(String? normalizedCategory) {
+    switch (normalizedCategory) {
+      case 'Pipe & Tubing':
+        return 'BAND & JOINTS';
+      case 'Materials & Others':
+        return 'TYPE & LOT QTY';
+      case 'Heavy Equipment':
+      case 'Transport & Hauling':
+      case 'Site Support':
+        return 'UNIT TYPE & STATUS';
+      case 'Site & Property':
+        return 'PROPERTY TYPE';
+      default:
+        return 'CATEGORY & TYPE';
+    }
+  }
+
+  String _tailoredPrimarySpecs(
+    MarketplaceListing item,
+    String? normalizedCategory,
+  ) {
+    final cat = normalizedCategory ?? item.category;
+    if (cat == 'Pipe & Tubing') {
+      final parts = <String>[
+        _cleanField(item, 'pipeSize'),
+        _cleanField(item, 'pipeSchedule'),
+        _cleanField(item, 'pipeGrade'),
+        _cleanField(item, 'pipeConnection'),
+        _cleanField(item, 'pipeLengthRange'),
+      ].where((s) => s.isNotEmpty).toList();
+      if (parts.isNotEmpty) return parts.join(' • ');
+    } else if (cat == 'Heavy Equipment' ||
+        cat == 'Transport & Hauling' ||
+        cat == 'Site Support' ||
+        cat == 'Oil & Gas Equipment' ||
+        cat == 'Oilfield & Drilling') {
+      final makeModel = [
+        _cleanField(item, 'brand'),
+        _cleanField(item, 'model'),
+      ].where((s) => s.isNotEmpty).join(' ');
+      final yr = _cleanField(item, 'modelYear');
+      final hrs = _cleanField(item, 'machineHours');
+      final op = _cleanField(item, 'operatingStatus');
+      final parts = <String>[
+        if (makeModel.isNotEmpty) makeModel,
+        if (yr.isNotEmpty) yr,
+        if (hrs.isNotEmpty) '$hrs hrs',
+        if (op.isNotEmpty) op,
+        item.condition,
+      ].where((s) => s.isNotEmpty).toList();
+      if (parts.isNotEmpty) return parts.join(' • ');
+    } else if (cat == 'Site & Property') {
+      final parts = <String>[
+        _cleanField(item, 'propertyOffering'),
+        _cleanField(item, 'propertyInterest'),
+        ...item.summaryFacts,
+        _cleanField(item, 'zoningOrUse'),
+        item.condition,
+      ].where((s) => s.isNotEmpty).toList();
+      if (parts.isNotEmpty) return parts.join(' • ');
+    }
+    return <String>[
+      item.condition,
+      if (item.quantity != null) '${item.quantity} pcs/units',
+      ...item.summaryFacts.take(3),
+    ].where((fact) => fact.trim().isNotEmpty).join(' • ');
+  }
+
+  Widget _mobileSpecCard(
+    BuildContext context,
+    MarketplaceListing item,
+    String? normalizedCategory,
+  ) {
     final isSaved = saved.contains(item.id);
+    final isPipeItem = isPipeOrTubularListing(
+      category: item.category,
+      productType: item.productType,
+    );
+    final pipeCoord = resolvePipeColorCoordination(
+      category: item.category,
+      productType: item.productType,
+      rawPipeBand: '${item.details['pipeBand'] ?? ''}',
+      condition: item.condition,
+    );
     final details = [
-      item.sellerName,
-      item.category,
-      item.productType,
-      _specs(item),
-      item.location,
+      if (item.productType.trim().isNotEmpty)
+        '${item.category} • ${item.productType}'
+      else
+        item.category,
+      _tailoredPrimarySpecs(item, normalizedCategory),
+      if (item.quantity != null && item.category != 'Site & Property')
+        isPipeItem
+            ? 'Qty: ${item.quantity} joints / pcs'
+            : 'Qty: ${item.quantity} units',
+      '${item.location} • ${item.sellerName}',
     ].where((value) => value.trim().isNotEmpty);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: pipeCoord?.cardBorderColor ?? const Color(0xFFD8E6F2),
+            width: pipeCoord != null ? 2 : 1,
+          ),
+        ),
         clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(color: MarketplaceActionTile.navy),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_isDemoShowcaseListing(item))
-                  const Text(
-                    'Demo showcase',
-                    style: TextStyle(
-                      color: MarketplaceActionTile.orange,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                if (resolvePipeBandPreset(
-                            '${item.details['pipeBand'] ?? ''}') !=
-                        null ||
-                    compactPipeInspectionBadgeLabel(
-                          '${item.details['inspectionStatus'] ?? ''}',
-                        ) !=
-                        null) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        PipeBandPillBadge(
-                          rawPipeBand: '${item.details['pipeBand'] ?? ''}',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (pipeCoord != null)
+              Container(
+                height: 5,
+                decoration: BoxDecoration(
+                  color: pipeCoord.topAccentBarColor,
+                  border: pipeCoord.preset.family == PipeBandFamily.white
+                      ? const Border(
+                          bottom: BorderSide(
+                            color: Color(0xFF94A3B8),
+                            width: 1,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: DefaultTextStyle.merge(
+                style: const TextStyle(color: MarketplaceActionTile.navy),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_isDemoShowcaseListing(item))
+                      const Text(
+                        'Demo showcase',
+                        style: TextStyle(
+                          color: MarketplaceActionTile.orange,
+                          fontWeight: FontWeight.w800,
                         ),
-                        PipeInspectedPillBadge(
-                          inspectionStatus:
+                      ),
+                    if (pipeCoord != null ||
+                        compactPipeInspectionBadgeLabel(
                               '${item.details['inspectionStatus'] ?? ''}',
+                            ) !=
+                            null) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            PipeBandPillBadge(
+                              rawPipeBand: '${item.details['pipeBand'] ?? ''}',
+                              fallbackCondition: item.condition,
+                              isPipeContext: isPipeItem,
+                            ),
+                            PipeInspectedPillBadge(
+                              inspectionStatus:
+                                  '${item.details['inspectionStatus'] ?? ''}',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    Text(
+                      _formatListingCardTitle(item),
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 6),
+                    for (final detail in details)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(
+                          detail,
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+                    const SizedBox(height: 2),
+                    Text(item.price,
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w900)),
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => _openListing(context, item),
+                          icon: const Icon(Icons.arrow_forward),
+                          label: const Text('View / Offer'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: MarketplaceActionTile.orange,
+                            minimumSize: const Size(0, 44),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: isSaved ? 'Remove saved' : 'Save',
+                          onPressed: () => onSaved(item),
+                          icon: Icon(
+                              isSaved ? Icons.bookmark : Icons.bookmark_border),
+                          color: MarketplaceActionTile.orange,
                         ),
                       ],
                     ),
-                  ),
-                ],
-                Text(
-                  _formatListingCardTitle(item),
-                  style: const TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 6),
-                for (final detail in details)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(detail),
-                  ),
-                Text(item.price,
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
-                Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    TextButton.icon(
-                      onPressed: () => _openListing(context, item),
-                      icon: const Icon(Icons.arrow_forward),
-                      label: const Text('View / Offer'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: MarketplaceActionTile.orange,
-                        minimumSize: const Size(0, 48),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: isSaved ? 'Remove saved' : 'Save',
-                      onPressed: () => onSaved(item),
-                      icon: Icon(
-                          isSaved ? Icons.bookmark : Icons.bookmark_border),
-                      color: MarketplaceActionTile.orange,
-                    ),
                   ],
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -5040,10 +5330,48 @@ class _MarketplaceSpecTableView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final normalizedCategory = activeCategory == null
+        ? null
+        : normalizeMarketplaceCategory(activeCategory);
+    final profile = marketplaceFilterProfileFor(normalizedCategory);
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
       children: [
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A2136),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Row(
+            children: [
+              Icon(profile.icon, color: const Color(0xFFFFA45E), size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  normalizedCategory == null
+                      ? 'Marketplace Spec Table — All Categories'
+                      : '$normalizedCategory Spec Table',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Text(
+                '${results.length} rows',
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
         if (stacked)
           DecoratedBox(
             decoration: BoxDecoration(
@@ -5055,7 +5383,8 @@ class _MarketplaceSpecTableView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final item in results) _mobileSpecCard(context, item),
+                  for (final item in results)
+                    _mobileSpecCard(context, item, normalizedCategory),
                 ],
               ),
             ),
@@ -5080,8 +5409,8 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                   dataRowMaxHeight: 68,
                   horizontalMargin: 16,
                   columnSpacing: 20,
-                  columns: const [
-                    DataColumn(
+                  columns: [
+                    const DataColumn(
                       label: Text(
                         'ASSET / TITLE',
                         style: TextStyle(
@@ -5093,8 +5422,8 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                     ),
                     DataColumn(
                       label: Text(
-                        'CATEGORY & TYPE',
-                        style: TextStyle(
+                        _secondaryColumnHeading(normalizedCategory),
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 0.5,
@@ -5103,15 +5432,15 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                     ),
                     DataColumn(
                       label: Text(
-                        'SPECS / CONDITION / QTY',
-                        style: TextStyle(
+                        _primarySpecColumnHeading(normalizedCategory),
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 0.5,
                         ),
                       ),
                     ),
-                    DataColumn(
+                    const DataColumn(
                       label: Text(
                         'LOCATION',
                         style: TextStyle(
@@ -5121,7 +5450,7 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                         ),
                       ),
                     ),
-                    DataColumn(
+                    const DataColumn(
                       label: Text(
                         'PRICE',
                         style: TextStyle(
@@ -5131,7 +5460,7 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                         ),
                       ),
                     ),
-                    DataColumn(
+                    const DataColumn(
                       label: Text(
                         'ACTIONS',
                         style: TextStyle(
@@ -5144,7 +5473,18 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                   ],
                   rows: results.map((item) {
                     final isSaved = saved.contains(item.id);
-                    final specs = _specs(item);
+                    final specs =
+                        _tailoredPrimarySpecs(item, normalizedCategory);
+                    final isPipeItem = isPipeOrTubularListing(
+                      category: item.category,
+                      productType: item.productType,
+                    );
+                    final pipeCoord = resolvePipeColorCoordination(
+                      category: item.category,
+                      productType: item.productType,
+                      rawPipeBand: '${item.details['pipeBand'] ?? ''}',
+                      condition: item.condition,
+                    );
                     return DataRow(
                       cells: [
                         DataCell(
@@ -5213,30 +5553,44 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                         ),
                         DataCell(
                           SizedBox(
-                            width: 165,
+                            width: 175,
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  item.category,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                if (item.productType.trim().isNotEmpty)
+                                if (normalizedCategory == 'Pipe & Tubing' &&
+                                    pipeCoord != null)
+                                  PipeBandPillBadge(
+                                    rawPipeBand:
+                                        '${item.details['pipeBand'] ?? ''}',
+                                    fallbackCondition: item.condition,
+                                    isPipeContext: isPipeItem,
+                                  )
+                                else
                                   Text(
-                                    item.productType,
+                                    item.category,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 11,
-                                      color: _muted,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 12,
                                     ),
                                   ),
+                                Text(
+                                  [
+                                    if (item.productType.trim().isNotEmpty)
+                                      item.productType,
+                                    if (item.quantity != null &&
+                                        item.category != 'Site & Property')
+                                      '${item.quantity} pcs',
+                                  ].join(' • '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: _muted,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -5248,10 +5602,8 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (resolvePipeBandPreset(
-                                          '${item.details['pipeBand'] ?? ''}',
-                                        ) !=
-                                        null ||
+                                if ((normalizedCategory != 'Pipe & Tubing' &&
+                                        pipeCoord != null) ||
                                     compactPipeInspectionBadgeLabel(
                                           '${item.details['inspectionStatus'] ?? ''}',
                                         ) !=
@@ -5260,10 +5612,13 @@ class _MarketplaceSpecTableView extends StatelessWidget {
                                     spacing: 5,
                                     runSpacing: 3,
                                     children: [
-                                      PipeBandPillBadge(
-                                        rawPipeBand:
-                                            '${item.details['pipeBand'] ?? ''}',
-                                      ),
+                                      if (normalizedCategory != 'Pipe & Tubing')
+                                        PipeBandPillBadge(
+                                          rawPipeBand:
+                                              '${item.details['pipeBand'] ?? ''}',
+                                          fallbackCondition: item.condition,
+                                          isPipeContext: isPipeItem,
+                                        ),
                                       PipeInspectedPillBadge(
                                         inspectionStatus:
                                             '${item.details['inspectionStatus'] ?? ''}',
@@ -5555,6 +5910,23 @@ class _ListingCard extends StatelessWidget {
       'acceptedOfferId': listing.acceptedOfferId,
       'auctionEndAt': listing.auctionEndAt,
     }, currentUserUid: FirebaseAuth.instance.currentUser?.uid);
+    final isPipeCard = isPipeOrTubularListing(
+      category: listing.category,
+      productType: listing.productType,
+    );
+    final pipeCoordination = resolvePipeColorCoordination(
+      category: listing.category,
+      productType: listing.productType,
+      rawPipeBand: '${listing.details['pipeBand'] ?? ''}',
+      condition: listing.condition,
+    );
+    final effectiveBorderColor = pipeCoordination != null
+        ? pipeCoordination.cardBorderColor
+        : (presentation.emphasized
+            ? presentation.borderColor
+            : const Color(0xFFE2E8F0));
+    final effectiveBorderWidth =
+        pipeCoordination != null ? 2.2 : (presentation.emphasized ? 2.0 : 1.0);
     return PipeBuyerHoverLift(
         child: Container(
       margin:
@@ -5563,16 +5935,16 @@ class _ListingCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: presentation.emphasized
-              ? presentation.borderColor
-              : const Color(0xFFE2E8F0),
-          width: presentation.emphasized ? 2 : 1,
+          color: effectiveBorderColor,
+          width: effectiveBorderWidth,
         ),
         boxShadow: [
           BoxShadow(
-            color: presentation.emphasized
-                ? presentation.shadowColor.withValues(alpha: .25)
-                : const Color(0x0F0F172A),
+            color: pipeCoordination != null
+                ? pipeCoordination.cardBorderColor.withValues(alpha: .20)
+                : (presentation.emphasized
+                    ? presentation.shadowColor.withValues(alpha: .25)
+                    : const Color(0x0F0F172A)),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -5587,6 +5959,23 @@ class _ListingCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (pipeCoordination != null)
+                Container(
+                  width: double.infinity,
+                  height: 5.5,
+                  decoration: BoxDecoration(
+                    color: pipeCoordination.topAccentBarColor,
+                    border:
+                        pipeCoordination.preset.family == PipeBandFamily.white
+                            ? const Border(
+                                bottom: BorderSide(
+                                  color: Color(0xFF94A3B8),
+                                  width: 1,
+                                ),
+                              )
+                            : null,
+                  ),
+                ),
               // Top Hero Thumbnail Header
               Stack(
                 children: [
@@ -5688,12 +6077,11 @@ class _ListingCard extends StatelessWidget {
                           ),
                           PipeBandPillBadge(
                             rawPipeBand: '${listing.details['pipeBand'] ?? ''}',
+                            fallbackCondition: listing.condition,
+                            isPipeContext: isPipeCard,
                             onDarkImage: true,
                           ),
-                          if (isPipeOrTubularListing(
-                            category: listing.category,
-                            productType: listing.productType,
-                          ))
+                          if (isPipeCard)
                             PipeInspectedPillBadge(
                               inspectionStatus:
                                   '${listing.details['inspectionStatus'] ?? ''}',
@@ -5750,14 +6138,8 @@ class _ListingCard extends StatelessWidget {
                             style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: Color(0xff9d4000))),
-                      if (resolvePipeBandPreset(
-                                '${listing.details['pipeBand'] ?? ''}',
-                              ) !=
-                              null ||
-                          (isPipeOrTubularListing(
-                                category: listing.category,
-                                productType: listing.productType,
-                              ) &&
+                      if (pipeCoordination != null ||
+                          (isPipeCard &&
                               compactPipeInspectionBadgeLabel(
                                     '${listing.details['inspectionStatus'] ?? ''}',
                                   ) !=
@@ -5771,11 +6153,10 @@ class _ListingCard extends StatelessWidget {
                               PipeBandPillBadge(
                                 rawPipeBand:
                                     '${listing.details['pipeBand'] ?? ''}',
+                                fallbackCondition: listing.condition,
+                                isPipeContext: isPipeCard,
                               ),
-                              if (isPipeOrTubularListing(
-                                category: listing.category,
-                                productType: listing.productType,
-                              ))
+                              if (isPipeCard)
                                 PipeInspectedPillBadge(
                                   inspectionStatus:
                                       '${listing.details['inspectionStatus'] ?? ''}',
@@ -8419,15 +8800,7 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
   bool get _isWanted => _listingType == 'Wanted / Seeking';
   bool get _isProperty => _category == 'Site & Property';
   bool get _isPipeSelection =>
-      _category == 'Pipe, Tubing & Materials' ||
-      const {
-        'Drill Pipe',
-        'Casing',
-        'Tubing',
-        'Line Pipe',
-        'OCTG',
-        'Sucker Rod',
-      }.contains(_productType);
+      isPipeOrTubularListing(category: _category, productType: _productType);
   bool get _isStructuredEquipment =>
       !_isProperty &&
       !_isPipeSelection &&
@@ -8589,7 +8962,8 @@ class _StableCreateListingPageState extends State<_StableCreateListingPage> {
         _priceBasis =
             value == 'Heavy Equipment' || value == 'Transport & Hauling'
                 ? 'Total asking price'
-                : value == 'Pipe, Tubing & Materials'
+                : value == 'Pipe & Tubing' ||
+                        value == 'Pipe, Tubing & Materials'
                     ? 'Per piece'
                     : 'Total asking price';
       });

@@ -23,6 +23,7 @@ import 'marketplace_dispatch_dashboard.dart';
 import 'marketplace_dispatch_navigation.dart';
 import 'marketplace_dispatch_multi_service_selector.dart';
 import 'marketplace_deep_links.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'marketplace_data_state.dart';
 import 'marketplace_dispatch_transaction.dart';
 import 'marketplace_dispatch_messaging.dart';
@@ -156,13 +157,14 @@ class _MarketplaceDispatchJobRoutePageState
           builder: (context, snapshot) {
             final document = snapshot.data;
             return Scaffold(
-              appBar: AppBar(
-                title: const Text('Dispatch job'),
+              backgroundColor: PipeBuyerIosTokens.canvas,
+              appBar: buildIosAppBar(
+                title: 'Dispatch job',
                 leading: IconButton(
                     tooltip: 'Back',
                     onPressed: () =>
                         context.canPop() ? context.pop() : context.go('/'),
-                    icon: const Icon(Icons.arrow_back)),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19)),
                 actions: [
                   IconButton(
                       tooltip: 'Copy job link',

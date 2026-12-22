@@ -6,6 +6,7 @@ import 'marketplace_navigation.dart';
 import 'pipebuyer_business_logo_widgets.dart';
 import 'pipebuyer_insurance_client.dart';
 import 'pipebuyer_insurance_taxonomy.dart';
+import 'pipebuyer_ios_kit.dart';
 
 enum InsuranceAdminTab {
   providerApplications,
@@ -263,10 +264,9 @@ class _PipeBuyerInsuranceAdminPageState
     final counts = _dashboard?.counts ?? const <String, int>{};
 
     return Scaffold(
-      backgroundColor: PipeBuyerColors.canvas,
-      appBar: AppBar(
-        backgroundColor: PipeBuyerColors.ink,
-        foregroundColor: Colors.white,
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Insurance Admin',
         leading: IconButton(
           tooltip: 'Return to Pipe Buyer',
           onPressed: () {
@@ -276,22 +276,26 @@ class _PipeBuyerInsuranceAdminPageState
               MarketplaceNavigation.goHome(context);
             }
           },
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
         ),
-        title: const Text('COMMERCIAL INSURANCE ADMIN'),
         actions: [
-          IconButton(
-            tooltip: 'Refresh Dashboard',
-            onPressed: _loadingDashboard ? null : _refreshDashboard,
-            icon: const Icon(Icons.refresh_rounded),
+          Center(
+            child: IosHeaderIconButton(
+              icon: Icons.refresh_rounded,
+              tooltip: 'Refresh Dashboard',
+              onPressed: _loadingDashboard ? null : _refreshDashboard,
+            ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
-              key: const Key('admin_add_provider_button'),
-              onPressed: () => _openUpsertProviderDialog(),
-              icon: const Icon(Icons.add_business_outlined, size: 18),
-              label: const Text('Add Provider'),
+          const SizedBox(width: 8),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: IosHeaderPrimaryPill(
+                key: const Key('admin_add_provider_button'),
+                label: 'Add Provider',
+                icon: Icons.add_business_outlined,
+                onPressed: () => _openUpsertProviderDialog(),
+              ),
             ),
           ),
         ],

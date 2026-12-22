@@ -20,6 +20,7 @@ import 'marketplace_mfa.dart';
 import 'marketplace_mobile_welcome.dart';
 import 'marketplace_navigation.dart';
 import 'marketplace_public_information.dart';
+import 'pipebuyer_release_updates.dart';
 import 'regional_phone_field.dart';
 
 class MarketplaceAuthPage extends StatefulWidget {
@@ -153,22 +154,24 @@ class _MarketplaceAuthPageState extends State<MarketplaceAuthPage> {
       },
       child: _showForm
           ? _accountForm(context)
-          : MarketplaceMobileWelcome(
-              onSignUp: _busy ? null : () => _selectForm(signup: true),
-              onSignIn: _busy ? null : () => _selectForm(signup: false),
-              canDismiss: !widget.enforced && Navigator.canPop(context),
-              providers: _providerButtons(context, welcome: true),
-              status: _statusMessage,
-              onBrowseServices: () => _openServicesDirectory(context),
-              onOpenTerms: () => _openPublicPolicy(
-                context,
-                path: MarketplaceDeepLinks.termsPath,
-                kind: MarketplacePublicInformationKind.terms,
-              ),
-              onOpenPrivacy: () => _openPublicPolicy(
-                context,
-                path: MarketplaceDeepLinks.privacyPath,
-                kind: MarketplacePublicInformationKind.privacy,
+          : PipeBuyerReleaseUpdateWatcher(
+              child: MarketplaceMobileWelcome(
+                onSignUp: _busy ? null : () => _selectForm(signup: true),
+                onSignIn: _busy ? null : () => _selectForm(signup: false),
+                canDismiss: !widget.enforced && Navigator.canPop(context),
+                providers: _providerButtons(context, welcome: true),
+                status: _statusMessage,
+                onBrowseServices: () => _openServicesDirectory(context),
+                onOpenTerms: () => _openPublicPolicy(
+                  context,
+                  path: MarketplaceDeepLinks.termsPath,
+                  kind: MarketplacePublicInformationKind.terms,
+                ),
+                onOpenPrivacy: () => _openPublicPolicy(
+                  context,
+                  path: MarketplaceDeepLinks.privacyPath,
+                  kind: MarketplacePublicInformationKind.privacy,
+                ),
               ),
             ),
     );

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/config/app_release_status.dart';
 import '../core/config/public_release_config.dart';
+import 'pipebuyer_release_updates.dart';
 
 /// One compact line under the mobile drawer account card.
 /// It never claims a build is current if Firebase cannot verify the manifest.
@@ -122,6 +123,18 @@ class _PipeBuyerVersionStatusLineState
         ),
         actions: [
           TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      PipeBuyerReleaseHistoryPage(initialStatus: status),
+                ),
+              );
+            },
+            child: const Text("What's New & History"),
+          ),
+          TextButton(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: diagnostic));
               if (!dialogContext.mounted) return;
@@ -134,13 +147,25 @@ class _PipeBuyerVersionStatusLineState
             },
             child: const Text('Copy support info'),
           ),
-          if (status.storeUrl != null)
+          if (status.storeUrl != null || status.hasAvailableUpdate)
             TextButton(
-              onPressed: () => launchUrl(
-                status.storeUrl!,
-                mode: LaunchMode.externalApplication,
+              onPressed: () {
+                if (status.storeUrl != null) {
+                  launchUrl(
+                    status.storeUrl!,
+                    mode: LaunchMode.externalApplication,
+                  );
+                } else {
+                  launchPipeBuyerStoreUpdate(context, status: status);
+                }
+              },
+              child: Text(
+                status.storeUrl != null
+                    ? 'Open app store'
+                    : status.storeActionLabelForPlatform(
+                        Theme.of(context).platform,
+                      ),
               ),
-              child: const Text('Open app store'),
             ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),

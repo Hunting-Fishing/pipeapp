@@ -46,4 +46,56 @@ void main() {
     );
     expect(cleared.activeCount, 0);
   });
+
+  test('each Browse category has a dedicated filter profile without mixed 26-condition bloat',
+      () {
+    const categories = <String>[
+      'Pipe & Tubing',
+      'Materials & Others',
+      'Heavy Equipment',
+      'Oil & Gas Equipment',
+      'Farm & Ranch Products',
+      'Tanks & Containers',
+      'Transport & Hauling',
+      'Portable Buildings',
+      'Site Support',
+      'Oilfield & Drilling',
+      'Site & Property',
+    ];
+    for (final cat in categories) {
+      final profile = marketplaceFilterProfileFor(cat);
+      expect(profile.category, cat);
+      expect(profile.productTypes, isNotEmpty);
+      expect(profile.conditionTiers.length, inInclusiveRange(4, 5));
+    }
+    expect(marketplaceFilterProfileFor('Pipe & Tubing').supportsPipeSpecs, isTrue);
+    expect(
+      marketplaceFilterProfileFor('Materials & Others').supportsPipeSpecs,
+      isFalse,
+    );
+    expect(
+      marketplaceFilterProfileFor('Site & Property').supportsPropertySpecs,
+      isTrue,
+    );
+  });
+
+  test('sanitizeForCategory drops pipe-only filters when switching to Heavy Equipment',
+      () {
+    const pipeFilters = MarketplaceBrowseFilters(
+      productType: 'Tubing',
+      pipeBand: 'Yellow band',
+      pipeSize: '2-7/8 in',
+      pipeGrade: 'L-80',
+      inspectedOnly: true,
+      minimumPrice: 500,
+    );
+
+    final sanitized = pipeFilters.sanitizeForCategory('Heavy Equipment');
+    expect(sanitized.productType, isNull);
+    expect(sanitized.pipeBand, isNull);
+    expect(sanitized.pipeSize, isNull);
+    expect(sanitized.pipeGrade, isNull);
+    expect(sanitized.inspectedOnly, isTrue);
+    expect(sanitized.minimumPrice, 500);
+  });
 }

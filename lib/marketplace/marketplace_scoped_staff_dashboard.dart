@@ -7,6 +7,7 @@ import 'marketplace_admin_access.dart';
 import 'marketplace_admin_user_permissions_panel.dart';
 import 'marketplace_navigation.dart';
 import 'pipebuyer_contact_center_dashboard.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_shop_admin_page.dart';
 import 'pipebuyer_shop_client.dart';
 
@@ -201,11 +202,8 @@ class _MarketplaceScopedStaffDashboardState
       );
       if (widget.embedded) return unauthorized;
       return Scaffold(
-        appBar: AppBar(
-          backgroundColor: PipeBuyerColors.ink,
-          foregroundColor: Colors.white,
-          title: const Text('My Admin Workspace'),
-        ),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'My Admin Workspace'),
         body: unauthorized,
       );
     }
@@ -298,12 +296,8 @@ class _MarketplaceScopedStaffDashboardState
     if (widget.embedded) return content;
 
     return Scaffold(
-      backgroundColor: PipeBuyerColors.canvas,
-      appBar: AppBar(
-        backgroundColor: PipeBuyerColors.ink,
-        foregroundColor: Colors.white,
-        title: const Text('My Admin Workspace (Role-Scoped)'),
-      ),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(title: 'My Admin Workspace (Role-Scoped)'),
       body: content,
     );
   }

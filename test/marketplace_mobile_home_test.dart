@@ -84,7 +84,7 @@ void main() {
         expect(actions, [
           'browse',
           'sell',
-          'Pipe, Tubing & Materials',
+          'Pipe & Tubing',
           'Heavy Equipment',
           'Oil & Gas Equipment',
           'dispatch',

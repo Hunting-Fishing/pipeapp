@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_command_client.dart';
+import 'pipebuyer_ios_kit.dart';
 
 const List<MapEntry<String, String>> _kConnectSellerCountries =
     <MapEntry<String, String>>[
@@ -159,7 +160,8 @@ class _MarketplacePayoutSettingsPageState
     final statusChecked = _payoutReady != null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Seller payouts')),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(title: 'Seller payouts'),
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [

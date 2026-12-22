@@ -23,6 +23,7 @@ import 'marketplace_location.dart';
 import 'marketplace_location_picker.dart';
 import 'marketplace_auth_page.dart';
 import 'open_address_autocomplete.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'profile_photo_picker.dart';
 import 'profile_photo_uploader.dart';
 import 'regional_phone_field.dart';
@@ -473,9 +474,9 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
     );
     if (!widget.onboarding) return content;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Complete your profile'),
-        automaticallyImplyLeading: true,
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Complete your profile',
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).maybePop(true),

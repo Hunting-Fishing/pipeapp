@@ -9,6 +9,7 @@ import '../core/design/pipe_buyer_components.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_notification_service.dart';
+import 'pipebuyer_ios_kit.dart';
 
 enum DispatchCredentialType {
   generalLiabilityInsurance,
@@ -495,6 +496,7 @@ class _MarketplaceDispatchCredentialsPageState
   final ImagePicker _picker = ImagePicker();
 
   late Future<List<DispatchCredentialRecord>> _loadFuture;
+  String _section = 'records';
   List<DispatchCredentialRecord> _records = const [];
   DispatchCredentialReminderSettings _reminderSettings =
       DispatchCredentialReminderSettings.defaults;
@@ -970,62 +972,67 @@ class _MarketplaceDispatchCredentialsPageState
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Credentials & insurance'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(icon: Icon(Icons.folder_copy_outlined), text: 'Records'),
-              Tab(
-                  icon: Icon(Icons.insights_outlined),
-                  text: 'Analytics & alerts'),
-            ],
-          ),
-        ),
-        body: FutureBuilder<List<DispatchCredentialRecord>>(
-          future: _loadFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.cloud_off_outlined, size: 42),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Private credential records could not be loaded.',
-                        style: TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(height: 8),
-                      Text('${snapshot.error}', textAlign: TextAlign.center),
-                      const SizedBox(height: 14),
-                      OutlinedButton.icon(
-                        onPressed: () => setState(() {
-                          _loadFuture = _load();
-                        }),
-                        icon: const Icon(Icons.refresh_outlined),
-                        label: const Text('Reload credentials'),
-                      ),
+    return Scaffold(
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(title: 'Credentials & insurance'),
+      body: FutureBuilder<List<DispatchCredentialRecord>>(
+        future: _loadFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off_outlined, size: 42),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Private credential records could not be loaded.',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                    const SizedBox(height: 8),
+                    Text('${snapshot.error}', textAlign: TextAlign.center),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: () => setState(() {
+                        _loadFuture = _load();
+                      }),
+                      icon: const Icon(Icons.refresh_outlined),
+                      label: const Text('Reload credentials'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: IosFilterPillBar(
+                    selectedKey: _section,
+                    onSelected: (k) => setState(() => _section = k),
+                    items: const [
+                      (key: 'records', label: 'Records'),
+                      (key: 'analytics', label: 'Analytics & alerts'),
                     ],
                   ),
                 ),
-              );
-            }
-            return TabBarView(
-              children: [
-                _recordsView(),
-                _analyticsView(),
-              ],
-            );
-          },
-        ),
+              ),
+              Expanded(
+                child: _section == 'records'
+                    ? _recordsView()
+                    : _analyticsView(),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
