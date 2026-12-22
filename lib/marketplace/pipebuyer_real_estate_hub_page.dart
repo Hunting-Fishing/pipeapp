@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_theme.dart';
+import 'marketplace_deep_links.dart';
 import 'marketplace_exp_realty.dart';
 import 'marketplace_real_estate_demo_listings.dart';
 
@@ -825,7 +827,7 @@ class _PipeBuyerRealEstateHubPageState
             return Column(
               children: [
                 for (final doc in docs) ...[
-                  _buildLivePropertySummaryCard(doc.data()),
+                  _buildLivePropertySummaryCard(doc.id, doc.data()),
                   const SizedBox(height: 10),
                 ],
               ],
@@ -1180,7 +1182,10 @@ class _PipeBuyerRealEstateHubPageState
     );
   }
 
-  Widget _buildLivePropertySummaryCard(Map<String, dynamic> data) {
+  Widget _buildLivePropertySummaryCard(
+    String docId,
+    Map<String, dynamic> data,
+  ) {
     final title = '${data['title'] ?? 'Property listing'}';
     final productType = '${data['productType'] ?? 'Site & Property'}';
     final location =
@@ -1218,6 +1223,17 @@ class _PipeBuyerRealEstateHubPageState
               ),
             ),
           ],
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => context.push(MarketplaceDeepLinks.listing(docId)),
+            style: OutlinedButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            icon: const Icon(Icons.open_in_new_rounded, size: 16),
+            label: const Text('View Listing Details'),
+          ),
         ],
       ),
     );

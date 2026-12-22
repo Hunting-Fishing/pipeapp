@@ -655,6 +655,7 @@ function mapCreaDdfPropertyToListing(property, explicitSellerUid = "", options =
       ddfListingKey: listingKey,
       sellerUid: resolvedSellerUid,
       sellerName: resolvedSellerName,
+      inquiryMode: explicitSellerUid ? "direct_chat" : "external_brokerage_lead",
       ...(options.importedByAdminUid ? {
         ddfImportedByAdminUid: String(options.importedByAdminUid),
       } : {}),
