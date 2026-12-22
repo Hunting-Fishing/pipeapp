@@ -116,7 +116,7 @@ class _PipeBuyerRealEstateHubPageState
       highlights: <String>[
         'Up to 10 active listings + verified agent badge',
         'Dedicated lead inbox + CRM / webhook delivery',
-        '0% commission, $0 referral split',
+        r'0% commission, $0 referral split',
       ],
     ),
     _RealEstatePricingTier(
@@ -131,7 +131,7 @@ class _PipeBuyerRealEstateHubPageState
       highlights: <String>[
         'Up to 10 licensed agents & 50 active listings per branch',
         'Dedicated branch profile & regional lead routing',
-        'Optional $199/mo CREA DDF® / MLS® feed sync readiness',
+        r'Optional $199/mo CREA DDF® / MLS® feed sync readiness',
       ],
     ),
     _RealEstatePricingTier(
@@ -892,8 +892,8 @@ class _PipeBuyerRealEstateHubPageState
                   r'Optional Feed Sync Add-On: $199 / mo per branch/office '
                   '(CREA DDF® / MLS® feed sync once data agreements are signed). '
                   'Stripe checkout activates upon brokerage approval — strictly '
-                  'flat advertising & software fees, 0% commission, $0 referral '
-                  'split, and $0 deposit handling.',
+                  r'flat advertising & software fees, 0% commission, $0 referral '
+                  r'split, and $0 deposit handling.',
                   style: TextStyle(
                     color: _iosMuted,
                     fontSize: 12,
