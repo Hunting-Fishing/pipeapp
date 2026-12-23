@@ -55,7 +55,7 @@ jobs:
 
     steps:
       - name: Check out exact release source
-        uses: actions/checkout@v7.0.0
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.release_sha }}
           fetch-depth: 0
@@ -152,7 +152,7 @@ jobs:
 
     steps:
       - name: Check out exact release source
-        uses: actions/checkout@v7.0.0
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.preflight.outputs.release_sha }}
           fetch-depth: 0
@@ -439,7 +439,7 @@ jobs:
 
     steps:
       - name: Check out exact release source
-        uses: actions/checkout@v7.0.0
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.preflight.outputs.release_sha }}
           fetch-depth: 0
