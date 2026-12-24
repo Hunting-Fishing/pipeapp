@@ -776,6 +776,7 @@ class PipeBandPillBadge extends StatelessWidget {
     this.isPipeContext = false,
     this.onDarkImage = false,
     this.showWallLossHint = false,
+    this.compact = false,
   });
 
   final String? rawPipeBand;
@@ -783,6 +784,7 @@ class PipeBandPillBadge extends StatelessWidget {
   final bool isPipeContext;
   final bool onDarkImage;
   final bool showWallLossHint;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -802,35 +804,48 @@ class PipeBandPillBadge extends StatelessWidget {
             ? Colors.white70
             : preset.stripeColor.withValues(alpha: 0.9))
         : preset.badgeBorder;
-    final baseLabel = isExplicit
-        ? preset.shortBadgeLabel
-        : PipeColorCoordination(
-            preset: preset,
-            isExplicitPaintedBand: false,
-          ).cardPillLabel;
+    final baseLabel = compact
+        ? switch (preset.family) {
+            PipeBandFamily.white => 'WHITE',
+            PipeBandFamily.yellow => 'YELLOW',
+            PipeBandFamily.blue => 'BLUE',
+            PipeBandFamily.green => 'GREEN',
+            PipeBandFamily.red => 'RED',
+            PipeBandFamily.orange => 'ORANGE',
+            PipeBandFamily.multiple => 'MULTI',
+            PipeBandFamily.custom => 'BAND',
+            PipeBandFamily.none => 'BAND',
+          }
+        : (isExplicit
+            ? preset.shortBadgeLabel
+            : PipeColorCoordination(
+                preset: preset,
+                isExplicitPaintedBand: false,
+              ).cardPillLabel);
 
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: onDarkImage ? 7.5 : 8,
-        vertical: onDarkImage ? 3.5 : 4,
+        horizontal: compact ? 5.5 : (onDarkImage ? 7.5 : 8),
+        vertical: compact ? 2 : (onDarkImage ? 3.5 : 4),
       ),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: borderColor, width: 1.15),
+        borderRadius: BorderRadius.circular(compact ? 6 : 8),
+        border: Border.all(color: borderColor, width: compact ? 1.0 : 1.15),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           PipeBandSwatch(
             preset: preset,
-            width: onDarkImage ? 19 : 21,
-            height: onDarkImage ? 11 : 12,
+            width: compact ? 14 : (onDarkImage ? 19 : 21),
+            height: compact ? 8 : (onDarkImage ? 11 : 12),
           ),
-          const SizedBox(width: 5),
+          SizedBox(width: compact ? 4 : 5),
           Flexible(
             child: Text(
               showWallLossHint &&
+                      !compact &&
                       isExplicit &&
                       preset.family != PipeBandFamily.custom &&
                       preset.family != PipeBandFamily.multiple
@@ -840,9 +855,9 @@ class PipeBandPillBadge extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: foreground,
-                fontSize: onDarkImage ? 9.5 : 10,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.35,
+                fontSize: compact ? 9 : (onDarkImage ? 9.5 : 10),
+                fontWeight: FontWeight.w800,
+                letterSpacing: compact ? 0.25 : 0.35,
               ),
             ),
           ),
@@ -1116,24 +1131,33 @@ class PipeInspectedPillBadge extends StatelessWidget {
     super.key,
     required this.inspectionStatus,
     this.onDarkImage = false,
+    this.compact = false,
   });
 
   final String? inspectionStatus;
   final bool onDarkImage;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final label = compactPipeInspectionBadgeLabel(inspectionStatus);
-    if (label == null) return const SizedBox.shrink();
+    final fullLabel = compactPipeInspectionBadgeLabel(inspectionStatus);
+    if (fullLabel == null) return const SizedBox.shrink();
+    final label = compact
+        ? (fullLabel.contains('EMI')
+            ? 'EMI'
+            : fullLabel.contains('3RD') || fullLabel.contains('THIRD')
+                ? '3RD PTY'
+                : 'INSP')
+        : fullLabel;
 
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: onDarkImage ? 7.5 : 8,
-        vertical: onDarkImage ? 3.5 : 4,
+        horizontal: compact ? 5 : (onDarkImage ? 7.5 : 8),
+        vertical: compact ? 2 : (onDarkImage ? 3.5 : 4),
       ),
       decoration: BoxDecoration(
         color: onDarkImage ? const Color(0xE6064E3B) : const Color(0xFFECFDF5),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(compact ? 6 : 8),
         border: Border.all(
           color:
               onDarkImage ? const Color(0xFF34D399) : const Color(0xFF6EE7B7),
@@ -1144,18 +1168,18 @@ class PipeInspectedPillBadge extends StatelessWidget {
         children: [
           Icon(
             Icons.verified_rounded,
-            size: 11.5,
+            size: compact ? 10 : 11.5,
             color:
                 onDarkImage ? const Color(0xFF6EE7B7) : const Color(0xFF047857),
           ),
-          const SizedBox(width: 4),
+          SizedBox(width: compact ? 3 : 4),
           Text(
             label,
             style: TextStyle(
               color: onDarkImage ? Colors.white : const Color(0xFF065F46),
-              fontSize: onDarkImage ? 9.5 : 10,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.35,
+              fontSize: compact ? 9 : (onDarkImage ? 9.5 : 10),
+              fontWeight: FontWeight.w800,
+              letterSpacing: compact ? 0.2 : 0.35,
             ),
           ),
         ],

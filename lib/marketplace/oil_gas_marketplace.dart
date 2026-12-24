@@ -3329,8 +3329,8 @@ class _FeaturedListings extends StatelessWidget {
                 children: [
                   AlignedGridView.count(
                     crossAxisCount: crossAxisCount,
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
+                    mainAxisSpacing: mobileGrid ? 10 : 14,
+                    crossAxisSpacing: mobileGrid ? 10 : 14,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: live.length,
@@ -3950,8 +3950,9 @@ class _BrowsePageState extends State<_BrowsePage> {
                 final filterControls = _isNativeMobile(context)
                     ? DecoratedBox(
                         decoration: BoxDecoration(
-                          color: MarketplaceActionTile.navy,
+                          color: PipeBuyerIosTokens.card,
                           borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: PipeBuyerIosTokens.border),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(8),
@@ -5995,16 +5996,17 @@ class _ListingCard extends StatelessWidget {
         ? pipeCoordination.cardBorderColor
         : (presentation.emphasized
             ? presentation.borderColor
-            : const Color(0xFFE2E8F0));
-    final effectiveBorderWidth =
-        pipeCoordination != null ? 2.2 : (presentation.emphasized ? 2.0 : 1.0);
+            : PipeBuyerIosTokens.border);
+    final effectiveBorderWidth = pipeCoordination != null
+        ? (mobileGrid ? 1.5 : 2.2)
+        : (presentation.emphasized ? 1.8 : 1.0);
     return PipeBuyerHoverLift(
         child: Container(
       margin:
           isGrid ? EdgeInsets.zero : const EdgeInsets.fromLTRB(14, 6, 14, 10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(mobileGrid ? 14 : 16),
         border: Border.all(
           color: effectiveBorderColor,
           width: effectiveBorderWidth,
@@ -6012,18 +6014,19 @@ class _ListingCard extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: pipeCoordination != null
-                ? pipeCoordination.cardBorderColor.withValues(alpha: .20)
+                ? pipeCoordination.cardBorderColor
+                    .withValues(alpha: mobileGrid ? .10 : .20)
                 : (presentation.emphasized
-                    ? presentation.shadowColor.withValues(alpha: .25)
-                    : const Color(0x0F0F172A)),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+                    ? presentation.shadowColor.withValues(alpha: .16)
+                    : const Color(0x0A0F172A)),
+            blurRadius: mobileGrid ? 8 : 16,
+            offset: Offset(0, mobileGrid ? 2 : 4),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(mobileGrid ? 14 : 16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: openListing,
@@ -6033,7 +6036,7 @@ class _ListingCard extends StatelessWidget {
               if (pipeCoordination != null)
                 Container(
                   width: double.infinity,
-                  height: 5.5,
+                  height: mobileGrid ? 4.0 : 5.5,
                   decoration: BoxDecoration(
                     color: pipeCoordination.topAccentBarColor,
                     border:
@@ -6051,7 +6054,7 @@ class _ListingCard extends StatelessWidget {
               Stack(
                 children: [
                   AspectRatio(
-                    aspectRatio: isGrid ? 1.34 : 2.1,
+                    aspectRatio: mobileGrid ? 1.6 : (isGrid ? 1.34 : 2.1),
                     child: listing.imageUrl == null
                         ? fallbackArtwork()
                         : (!mobileGrid && cardPhotos.length > 1
@@ -6164,13 +6167,49 @@ class _ListingCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                  // Compact top-left status dot pill on mobile
+                  if (mobileGrid &&
+                      (_isDemoShowcaseListing(listing) ||
+                          presentation.badges
+                              .any((b) => b.label == 'Your listing')))
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: _isDemoShowcaseListing(listing)
+                              ? const Color(0xEBFFF4EC)
+                              : const Color(0xEB0A2136),
+                          borderRadius: BorderRadius.circular(6),
+                          border: _isDemoShowcaseListing(listing)
+                              ? Border.all(
+                                  color: const Color(0xFFF5D0B5), width: 0.8)
+                              : null,
+                        ),
+                        child: Text(
+                          _isDemoShowcaseListing(listing) ? 'DEMO' : 'YOURS',
+                          style: TextStyle(
+                            color: _isDemoShowcaseListing(listing)
+                                ? PipeBuyerIosTokens.orange
+                                : Colors.white,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ),
                   // Top Right Save Heart Button
                   Positioned(
-                    top: 8,
-                    right: 8,
+                    top: mobileGrid ? 6 : 8,
+                    right: mobileGrid ? 6 : 8,
                     child: Container(
+                      width: mobileGrid ? 30 : null,
+                      height: mobileGrid ? 30 : null,
                       decoration: const BoxDecoration(
-                        color: Color(0xCCFFFFFF),
+                        color: Color(0xD9FFFFFF),
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
@@ -6180,8 +6219,10 @@ class _ListingCard extends StatelessWidget {
                         ],
                       ),
                       child: IconButton(
-                        constraints:
-                            const BoxConstraints(minWidth: 36, minHeight: 36),
+                        constraints: BoxConstraints(
+                          minWidth: mobileGrid ? 30 : 36,
+                          minHeight: mobileGrid ? 30 : 36,
+                        ),
                         padding: EdgeInsets.zero,
                         tooltip: saved
                             ? 'Remove from saved listings'
@@ -6189,7 +6230,7 @@ class _ListingCard extends StatelessWidget {
                         onPressed: onSaved,
                         icon: Icon(
                           saved ? Icons.bookmark : Icons.bookmark_border,
-                          size: 20,
+                          size: mobileGrid ? 16 : 20,
                           color: saved ? _orange : const Color(0xFF475569),
                         ),
                       ),
@@ -6199,16 +6240,13 @@ class _ListingCard extends StatelessWidget {
               ),
               // Card Details Content
               Padding(
-                padding: const EdgeInsets.all(14),
+                padding: mobileGrid
+                    ? const EdgeInsets.fromLTRB(9, 7, 9, 9)
+                    : const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (mobileGrid) ...[
-                      if (_isDemoShowcaseListing(listing))
-                        const Text('Demo showcase',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xff9d4000))),
                       if (pipeCoordination != null ||
                           (isPipeCard &&
                               compactPipeInspectionBadgeLabel(
@@ -6219,29 +6257,38 @@ class _ListingCard extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Wrap(
                             spacing: 4,
-                            runSpacing: 4,
+                            runSpacing: 3,
                             children: [
                               PipeBandPillBadge(
                                 rawPipeBand:
                                     '${listing.details['pipeBand'] ?? ''}',
                                 fallbackCondition: listing.condition,
                                 isPipeContext: isPipeCard,
+                                compact: true,
                               ),
                               if (isPipeCard)
                                 PipeInspectedPillBadge(
                                   inspectionStatus:
                                       '${listing.details['inspectionStatus'] ?? ''}',
+                                  compact: true,
                                 ),
                             ],
                           ),
+                        )
+                      else if (listing.condition.trim().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text(
+                            listing.condition,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: PipeBuyerIosTokens.slate,
+                            ),
+                          ),
                         ),
-                      Text(listing.condition,
-                          style: const TextStyle(fontSize: 11, color: _muted)),
-                      Text(listing.location,
-                          style: const TextStyle(fontSize: 11, color: _muted)),
-                      if (presentation.badges.isNotEmpty)
-                        MarketplaceListingBadges(
-                            badges: presentation.badges, compact: true),
                     ] else
                       Row(
                         children: [
@@ -6289,18 +6336,16 @@ class _ListingCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: mobileGrid ? 2 : 4),
                     Text(
                       _formatListingCardTitle(listing),
-                      maxLines: mobileGrid ? null : 2,
-                      overflow: mobileGrid
-                          ? TextOverflow.visible
-                          : TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        height: 1.25,
-                        color: Color(0xFF0F172A),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: mobileGrid ? 12.5 : 15,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                        color: PipeBuyerIosTokens.navy,
                       ),
                     ),
                     if (!mobileGrid && listing.summaryFacts.isNotEmpty) ...[
@@ -6309,76 +6354,144 @@ class _ListingCard extends StatelessWidget {
                         specs: listing.summaryFacts.toList(growable: false),
                       ),
                     ],
-                    const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            listing.price,
-                            maxLines: mobileGrid ? null : 2,
-                            overflow: mobileGrid
-                                ? TextOverflow.visible
-                                : TextOverflow.ellipsis,
-                            style: PipeBuyerTypography.tabularPrice(),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: Color(0xFF94A3B8),
-                          size: 22,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    const Divider(height: 1, color: Color(0xFFE8EEF5)),
-                    const SizedBox(height: 9),
-                    Row(
-                      children: [
-                        // Seller Avatar & Info
-                        CircleAvatar(
-                          radius: 12,
-                          backgroundColor: const Color(0xFFEFF6FF),
-                          child: Text(
-                            listing.sellerName.isNotEmpty
-                                ? listing.sellerName[0].toUpperCase()
-                                : 'P',
-                            style: const TextStyle(
-                              color: _orange,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                    SizedBox(height: mobileGrid ? 6 : 10),
+                    if (mobileGrid) ...[
+                      Builder(builder: (context) {
+                        final dropBadge = presentation.badges
+                            .where((b) => b.label.contains('price drop'))
+                            .firstOrNull;
+                        final compactDrop = dropBadge == null
+                            ? null
+                            : RegExp(r'↓\s*[\d.]+%').firstMatch(dropBadge.label)?.group(0);
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                listing.price,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: PipeBuyerTypography.tabularPrice(
+                                  fontSize: 13.5,
+                                  color: PipeBuyerIosTokens.navy,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Flexible(
+                            if (compactDrop != null) ...[
+                              const SizedBox(width: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 4.5, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: PipeBuyerIosTokens.greenSoft,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
                                 child: Text(
-                                  listing.sellerName,
-                                  overflow: TextOverflow.ellipsis,
+                                  compactDrop,
                                   style: const TextStyle(
-                                    color: Color(0xFF334155),
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
+                                    color: PipeBuyerIosTokens.green,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ),
-                              if (listing.sellerVerified)
-                                const Padding(
-                                  padding: EdgeInsets.only(left: 4),
-                                  child: Icon(LucideIcons.badgeCheck,
-                                      size: 14, color: PipeBuyerColors.success),
-                                ),
                             ],
+                          ],
+                        );
+                      }),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 11,
+                            color: PipeBuyerIosTokens.slate,
                           ),
-                        ),
-                        const Icon(Icons.storefront_outlined,
-                            size: 15, color: Color(0xFF94A3B8)),
-                      ],
-                    ),
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: Text(
+                              listing.location,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: PipeBuyerIosTokens.slate,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ] else ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              listing.price,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: PipeBuyerTypography.tabularPrice(),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: Color(0xFF94A3B8),
+                            size: 22,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      const Divider(height: 1, color: Color(0xFFE8EEF5)),
+                      const SizedBox(height: 9),
+                      Row(
+                        children: [
+                          // Seller Avatar & Info
+                          CircleAvatar(
+                            radius: 12,
+                            backgroundColor: const Color(0xFFEFF6FF),
+                            child: Text(
+                              listing.sellerName.isNotEmpty
+                                  ? listing.sellerName[0].toUpperCase()
+                                  : 'P',
+                              style: const TextStyle(
+                                color: _orange,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    listing.sellerName,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFF334155),
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                if (listing.sellerVerified)
+                                  const Padding(
+                                    padding: EdgeInsets.only(left: 4),
+                                    child: Icon(LucideIcons.badgeCheck,
+                                        size: 14, color: PipeBuyerColors.success),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.storefront_outlined,
+                              size: 15, color: Color(0xFF94A3B8)),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
