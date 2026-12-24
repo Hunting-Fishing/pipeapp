@@ -3852,6 +3852,7 @@ class _BrowsePageState extends State<_BrowsePage> {
           });
     }
     return MarketplaceScrollableHeaderLayout(
+      headerMaxFraction: 0.62,
       header: Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
           child:

@@ -145,12 +145,14 @@ class MarketplaceScrollableHeaderLayout extends StatelessWidget {
     required this.body,
     this.footer,
     this.hideHeaderWhenTyping = false,
+    this.headerMaxFraction = 0.5,
   });
 
   final Widget header;
   final Widget body;
   final Widget? footer;
   final bool hideHeaderWhenTyping;
+  final double headerMaxFraction;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -164,7 +166,7 @@ class MarketplaceScrollableHeaderLayout extends StatelessWidget {
                 offstage: keyboardNeedsRoom,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: constraints.maxHeight / 2,
+                    maxHeight: constraints.maxHeight * headerMaxFraction,
                   ),
                   child: SingleChildScrollView(
                     primary: false,
