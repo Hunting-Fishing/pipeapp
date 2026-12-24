@@ -91,8 +91,12 @@ class _MarketplaceDispatchMyRequestsPageState
     final location = '${data['pickupLabel'] ?? ''}'.trim();
     final destination = '${data['deliveryLabel'] ?? ''}'.trim();
 
-    return Card(
-      margin: EdgeInsets.zero,
+    return Container(
+      decoration: BoxDecoration(
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PipeBuyerIosTokens.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -101,12 +105,17 @@ class _MarketplaceDispatchMyRequestsPageState
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  child: Icon(
-                    fieldService
-                        ? Icons.engineering_outlined
-                        : Icons.local_shipping_outlined,
-                  ),
+                IosIconTile(
+                  icon: fieldService
+                      ? Icons.engineering_outlined
+                      : Icons.local_shipping_outlined,
+                  color: fieldService
+                      ? PipeBuyerIosTokens.orange
+                      : PipeBuyerIosTokens.blue,
+                  background: fieldService
+                      ? PipeBuyerIosTokens.orangeSoft
+                      : PipeBuyerIosTokens.blueSoft,
+                  size: 38,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -116,14 +125,18 @@ class _MarketplaceDispatchMyRequestsPageState
                       Text(
                         '${data['title'] ?? 'Dispatch request'}',
                         style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
+                          color: PipeBuyerIosTokens.navy,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 2),
                       Text(
                         services,
-                        style: const TextStyle(color: PipeBuyerColors.muted),
+                        style: const TextStyle(
+                          color: PipeBuyerIosTokens.slate,
+                          fontSize: 12.5,
+                        ),
                       ),
                     ],
                   ),
@@ -132,7 +145,10 @@ class _MarketplaceDispatchMyRequestsPageState
                 _StatusChip(status: status, fieldService: fieldService),
               ],
             ),
-            const SizedBox(height: 12),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: Divider(height: 1, color: PipeBuyerIosTokens.divider),
+            ),
             _fact(
               fieldService ? Icons.location_on_outlined : Icons.trip_origin,
               fieldService ? 'Work site' : 'Pickup',

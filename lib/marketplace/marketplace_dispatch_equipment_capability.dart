@@ -709,22 +709,30 @@ class _MarketplaceDispatchEquipmentCapabilitiesPageState
                     .whereType<DispatchServiceDefinition>()
                     .map((service) => service.label)
                     .toList();
-                return Card(
+                return Container(
+                  decoration: BoxDecoration(
+                    color: PipeBuyerIosTokens.card,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: PipeBuyerIosTokens.border),
+                  ),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Icon(
-                              item.equipmentType ==
+                            IosIconTile(
+                              icon: item.equipmentType ==
                                       DispatchEquipmentType.pilotEscort
                                   ? Icons.assistant_direction_outlined
                                   : item.equipmentType ==
                                           DispatchEquipmentType.cranePicker
                                       ? Icons.construction_outlined
                                       : Icons.local_shipping_outlined,
+                              color: PipeBuyerIosTokens.orange,
+                              background: PipeBuyerIosTokens.orangeSoft,
+                              size: 38,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -734,18 +742,34 @@ class _MarketplaceDispatchEquipmentCapabilitiesPageState
                                   Text(
                                     item.name,
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 16,
+                                      color: PipeBuyerIosTokens.navy,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15.5,
                                     ),
                                   ),
-                                  Text(item.equipmentType.label),
+                                  Text(
+                                    item.equipmentType.label,
+                                    style: const TextStyle(
+                                      color: PipeBuyerIosTokens.slate,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                            Chip(
-                              label: Text(
-                                item.available ? 'Available' : 'Unavailable',
-                              ),
+                            IosStatusPill(
+                              label: item.available
+                                  ? 'AVAILABLE'
+                                  : 'UNAVAILABLE',
+                              background: item.available
+                                  ? PipeBuyerIosTokens.greenSoft
+                                  : PipeBuyerIosTokens.canvas,
+                              foreground: item.available
+                                  ? PipeBuyerIosTokens.green
+                                  : PipeBuyerIosTokens.slate,
+                              borderColor: item.available
+                                  ? PipeBuyerIosTokens.greenBorder
+                                  : PipeBuyerIosTokens.border,
                             ),
                           ],
                         ),
@@ -756,7 +780,15 @@ class _MarketplaceDispatchEquipmentCapabilitiesPageState
                             runSpacing: 6,
                             children: serviceLabels
                                 .take(8)
-                                .map((label) => Chip(label: Text(label)))
+                                .map(
+                                  (label) => IosStatusPill(
+                                    label: label,
+                                    background: PipeBuyerIosTokens.canvas,
+                                    foreground: PipeBuyerIosTokens.navy,
+                                    borderColor: PipeBuyerIosTokens.border,
+                                    fontSize: 10.5,
+                                  ),
+                                )
                                 .toList(),
                           ),
                         ],
@@ -765,7 +797,14 @@ class _MarketplaceDispatchEquipmentCapabilitiesPageState
                           alignment: Alignment.centerRight,
                           child: OutlinedButton.icon(
                             onPressed: () => _edit(item),
-                            icon: const Icon(Icons.tune_outlined),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: PipeBuyerIosTokens.navy,
+                              backgroundColor: PipeBuyerIosTokens.canvas,
+                              side: const BorderSide(
+                                color: PipeBuyerIosTokens.border,
+                              ),
+                            ),
+                            icon: const Icon(Icons.tune_outlined, size: 17),
                             label: const Text('Edit capabilities'),
                           ),
                         ),

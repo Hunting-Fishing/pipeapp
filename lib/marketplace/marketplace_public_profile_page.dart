@@ -281,36 +281,98 @@ class _MarketplacePublicProfilePageState
                               )
                           : null,
                     ),
-                    const SizedBox(height: 16),
-                    PipeBuyerMetricGrid(
-                      children: [
-                        PipeBuyerMetricCard(
-                          label: 'Active listings',
-                          value:
-                              '$loadedListings${_hasMoreListings ? '+' : ''}',
-                          icon: Icons.inventory_2_outlined,
-                          caption: 'Published inventory',
-                          tone: PipeBuyerStatusTone.premium,
-                        ),
-                        PipeBuyerMetricCard(
-                          label: 'Specialties',
-                          value: '${data.tags.length}',
-                          icon: Icons.workspace_premium_outlined,
-                          caption: data.tags.isEmpty
-                              ? 'No specialties published yet'
-                              : 'Approved marketplace tags',
-                          tone: PipeBuyerStatusTone.info,
-                        ),
-                        PipeBuyerMetricCard(
-                          label: 'Account type',
-                          value: isBusiness ? 'Business' : 'Personal',
-                          icon: isBusiness
-                              ? Icons.business_outlined
-                              : Icons.person_outline,
-                          caption: 'Public marketplace identity',
-                          tone: PipeBuyerStatusTone.success,
-                        ),
-                      ],
+                    const SizedBox(height: 14),
+                    LayoutBuilder(
+                      builder: (context, kpiConstraints) {
+                        if (kpiConstraints.maxWidth < 600) {
+                          Widget miniKpi(String value, String label) =>
+                              Expanded(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 11,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: PipeBuyerIosTokens.card,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: PipeBuyerIosTokens.border,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        value,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: PipeBuyerIosTokens.navy,
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: PipeBuyerIosTokens.slate,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                          return Row(
+                            children: [
+                              miniKpi(
+                                '$loadedListings${_hasMoreListings ? '+' : ''}',
+                                'Active Lots',
+                              ),
+                              const SizedBox(width: 8),
+                              miniKpi('${data.tags.length}', 'Specialties'),
+                              const SizedBox(width: 8),
+                              miniKpi(
+                                isBusiness ? 'Business' : 'Personal',
+                                'Account',
+                              ),
+                            ],
+                          );
+                        }
+                        return PipeBuyerMetricGrid(
+                          children: [
+                            PipeBuyerMetricCard(
+                              label: 'Active listings',
+                              value:
+                                  '$loadedListings${_hasMoreListings ? '+' : ''}',
+                              icon: Icons.inventory_2_outlined,
+                              caption: 'Published inventory',
+                              tone: PipeBuyerStatusTone.premium,
+                            ),
+                            PipeBuyerMetricCard(
+                              label: 'Specialties',
+                              value: '${data.tags.length}',
+                              icon: Icons.workspace_premium_outlined,
+                              caption: data.tags.isEmpty
+                                  ? 'No specialties published yet'
+                                  : 'Approved marketplace tags',
+                              tone: PipeBuyerStatusTone.info,
+                            ),
+                            PipeBuyerMetricCard(
+                              label: 'Account type',
+                              value: isBusiness ? 'Business' : 'Personal',
+                              icon: isBusiness
+                                  ? Icons.business_outlined
+                                  : Icons.person_outline,
+                              caption: 'Public marketplace identity',
+                              tone: PipeBuyerStatusTone.success,
+                            ),
+                          ],
+                        );
+                      },
                     ),
                     if (dispatchDetail.hasContent) ...[
                       const SizedBox(height: 16),

@@ -411,20 +411,28 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 940;
-          final identityPanel = Card(
-            margin: EdgeInsets.zero,
+          final identityPanel = Container(
+            decoration: BoxDecoration(
+              color: PipeBuyerIosTokens.card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: PipeBuyerIosTokens.border),
+            ),
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 _accountTypeBanner(),
                 _avatarSection(),
-                const Divider(height: 1),
+                const Divider(height: 1, color: PipeBuyerIosTokens.divider),
                 _completionCard(),
               ],
             ),
           );
-          final detailsPanel = Card(
-            margin: EdgeInsets.zero,
+          final detailsPanel = Container(
+            decoration: BoxDecoration(
+              color: PipeBuyerIosTokens.card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: PipeBuyerIosTokens.border),
+            ),
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [

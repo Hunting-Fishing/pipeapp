@@ -688,8 +688,193 @@ class _AuctionCard extends StatelessWidget {
       participation: participation,
       start: start,
       end: end,
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compactCard = constraints.maxWidth < 600;
+          if (compactCard) {
+            return Container(
+              decoration: BoxDecoration(
+                color: PipeBuyerIosTokens.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: presentation.emphasized
+                      ? presentation.borderColor
+                      : PipeBuyerIosTokens.border,
+                  width: presentation.emphasized ? 1.5 : 1,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () =>
+                      context.push(MarketplaceDeepLinks.auction(document.id)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(11),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: SizedBox(
+                                width: 92,
+                                height: 92,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    MarketplaceListingMedia(
+                                      listing: data,
+                                      height: 92,
+                                      borderRadius: 0,
+                                      showCategoryLabel: false,
+                                      showSourceLabel: false,
+                                    ),
+                                    Positioned(
+                                      left: 5,
+                                      top: 5,
+                                      child: _AuctionStateBadge(
+                                        label: live
+                                            ? 'LIVE'
+                                            : ended
+                                                ? 'ENDED'
+                                                : 'UPCOMING',
+                                        color: statusColor,
+                                        icon: live
+                                            ? Icons.fiber_manual_record
+                                            : ended
+                                                ? Icons.flag_outlined
+                                                : Icons.schedule_outlined,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    timedBuyingDisplayTitle(data['title']),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: PipeBuyerIosTokens.navy,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: live
+                                          ? PipeBuyerIosTokens.orangeSoft
+                                          : PipeBuyerIosTokens.canvas,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: live
+                                            ? PipeBuyerIosTokens.orangeBorder
+                                            : PipeBuyerIosTokens.border,
+                                      ),
+                                    ),
+                                    child: _AuctionCountdown(
+                                      start: start,
+                                      end: end,
+                                      style: TextStyle(
+                                        color: live
+                                            ? PipeBuyerIosTokens.orange
+                                            : PipeBuyerIosTokens.slate,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              marketplaceMoney(
+                                                current > 0
+                                                    ? current
+                                                    : starting,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: PipeBuyerTypography
+                                                  .tabularPrice(
+                                                fontSize: 16,
+                                                color: PipeBuyerIosTokens.navy,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            Text(
+                                              '${data['bidCount'] ?? 0} timed offers',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: PipeBuyerIosTokens.slate,
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 11,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: PipeBuyerIosTokens.orange,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          live ? 'Place Bid' : 'View',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+          return Card(
         clipBehavior: Clip.antiAlias,
         margin: EdgeInsets.zero,
         elevation: presentation.emphasized ? 2 : 0,
@@ -865,6 +1050,8 @@ class _AuctionCard extends StatelessWidget {
             ],
           ),
         ),
+      );
+        },
       ),
     );
   }
@@ -883,24 +1070,24 @@ class _AuctionStateBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
         decoration: BoxDecoration(
-          color: const Color(0xE6111820),
+          color: const Color(0xEBFFFFFF),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: color.withValues(alpha: .82)),
+          border: Border.all(color: color.withValues(alpha: .45)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 12, color: color),
-            const SizedBox(width: 5),
+            Icon(icon, size: 9.5, color: color),
+            const SizedBox(width: 3.5),
             Text(
               label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 9.5,
-                fontWeight: FontWeight.w900,
-                letterSpacing: .4,
+              style: TextStyle(
+                color: color,
+                fontSize: 8.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .3,
               ),
             ),
           ],

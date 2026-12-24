@@ -3853,9 +3853,70 @@ class _BrowsePageState extends State<_BrowsePage> {
     }
     return MarketplaceScrollableHeaderLayout(
       header: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (_isNativeMobile(context)) ...[
+              Container(
+                padding: const EdgeInsets.all(3),
+                margin: const EdgeInsets.only(bottom: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE9EFF5),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Row(
+                  children: [
+                    for (final tabLabel in const [
+                      'Pipe & Tubing',
+                      'Materials & Others',
+                    ])
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => widget.onCategory(
+                            activeNormalizedCategory == tabLabel
+                                ? null
+                                : tabLabel,
+                          ),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            decoration: BoxDecoration(
+                              color: activeNormalizedCategory == tabLabel
+                                  ? Colors.white
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8.5),
+                              boxShadow: activeNormalizedCategory == tabLabel
+                                  ? const [
+                                      BoxShadow(
+                                        color: Color(0x140A2136),
+                                        blurRadius: 4,
+                                        offset: Offset(0, 1),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Text(
+                              tabLabel,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: activeNormalizedCategory == tabLabel
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: activeNormalizedCategory == tabLabel
+                                    ? PipeBuyerIosTokens.orange
+                                    : PipeBuyerIosTokens.slate,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             LayoutBuilder(
               builder: (context, barConstraints) {
                 final width = barConstraints.maxWidth;
