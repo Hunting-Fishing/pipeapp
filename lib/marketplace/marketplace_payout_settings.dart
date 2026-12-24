@@ -215,166 +215,171 @@ class _MarketplacePayoutSettingsPageState
             ),
           ),
           const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
+          IosGroupedCard(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IosIconTile(
+                      icon: payoutReady
+                          ? Icons.verified_rounded
+                          : Icons.pending_actions_outlined,
+                      color: payoutReady
+                          ? PipeBuyerIosTokens.green
+                          : PipeBuyerIosTokens.orange,
+                      background: payoutReady
+                          ? PipeBuyerIosTokens.greenSoft
+                          : PipeBuyerIosTokens.orangeSoft,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
                         payoutReady
-                            ? Icons.verified_rounded
-                            : Icons.pending_actions_outlined,
-                        color: payoutReady
-                            ? PipeBuyerColors.success
-                            : PipeBuyerColors.orangePressed,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          payoutReady
-                              ? 'PAYOUT READY'
-                              : _hasAccount
-                                  ? 'STRIPE SETUP IN PROGRESS'
-                                  : statusChecked
-                                      ? 'ACTION REQUIRED'
-                                      : 'STATUS NOT CHECKED',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: .4,
-                          ),
+                            ? 'PAYOUT READY'
+                            : _hasAccount
+                                ? 'STRIPE SETUP IN PROGRESS'
+                                : statusChecked
+                                    ? 'ACTION REQUIRED'
+                                    : 'STATUS NOT CHECKED',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: .4,
+                          color: PipeBuyerIosTokens.navy,
                         ),
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                if (!_hasAccount) ...[
+                  const Text(
+                    'Seller country',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Used only if Stripe needs to create a new seller payout account.',
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: _country,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.public_outlined),
+                    ),
+                    items: _kConnectSellerCountries
+                        .map(
+                          (entry) => DropdownMenuItem<String>(
+                            value: entry.key,
+                            child: Text('${entry.value} (${entry.key})'),
+                          ),
+                        )
+                        .toList(growable: false),
+                    onChanged: _startingOnboarding
+                        ? null
+                        : (value) {
+                            if (value != null) {
+                              setState(() => _country = value);
+                            }
+                          },
                   ),
                   const SizedBox(height: 14),
-                  if (!_hasAccount) ...[
-                    const Text(
-                      'Seller country',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Used only if Stripe needs to create a new seller payout account.',
-                    ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      initialValue: _country,
-                      decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.public_outlined),
-                      ),
-                      items: _kConnectSellerCountries
-                          .map(
-                            (entry) => DropdownMenuItem<String>(
-                              value: entry.key,
-                              child: Text('${entry.value} (${entry.key})'),
-                            ),
-                          )
-                          .toList(growable: false),
-                      onChanged: _startingOnboarding
-                          ? null
-                          : (value) {
-                              if (value != null) {
-                                setState(() => _country = value);
-                              }
-                            },
-                    ),
-                    const SizedBox(height: 14),
-                  ] else ...[
-                    const _StatusRow(label: 'Provider', value: 'Stripe'),
-                    const SizedBox(height: 8),
-                    _StatusRow(
-                      label: 'Transfer status',
-                      value: _friendlyStatus(_transferStatus),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _startingOnboarding || _refreshing
-                          ? null
-                          : _startOnboarding,
-                      icon: _startingOnboarding
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.open_in_new_rounded),
-                      label: Text(
-                        _startingOnboarding
-                            ? 'Opening Stripe…'
-                            : payoutReady
-                                ? 'Review payout details with Stripe'
-                                : _hasAccount
-                                    ? 'Continue setup with Stripe'
-                                    : 'Set up payouts with Stripe',
-                      ),
-                    ),
+                ] else ...[
+                  const _StatusRow(label: 'Provider', value: 'Stripe'),
+                  const SizedBox(height: 8),
+                  _StatusRow(
+                    label: 'Transfer status',
+                    value: _friendlyStatus(_transferStatus),
                   ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _startingOnboarding || _refreshing
-                          ? null
-                          : _refreshStatus,
-                      icon: _refreshing
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.refresh_rounded),
-                      label: Text(
-                        _refreshing ? 'Checking…' : 'Check payout status',
-                      ),
-                    ),
-                  ),
+                  const SizedBox(height: 14),
                 ],
-              ),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _startingOnboarding || _refreshing
+                        ? null
+                        : _startOnboarding,
+                    icon: _startingOnboarding
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.open_in_new_rounded),
+                    label: Text(
+                      _startingOnboarding
+                          ? 'Opening Stripe…'
+                          : payoutReady
+                              ? 'Review payout details with Stripe'
+                              : _hasAccount
+                                  ? 'Continue setup with Stripe'
+                                  : 'Set up payouts with Stripe',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _startingOnboarding || _refreshing
+                        ? null
+                        : _refreshStatus,
+                    icon: _refreshing
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.refresh_rounded),
+                    label: Text(
+                      _refreshing ? 'Checking…' : 'Check payout status',
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.security_rounded),
-                      SizedBox(width: 10),
-                      Text(
-                        'How seller payouts work',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
+          const IosGroupedCard(
+            padding: EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IosIconTile(
+                      icon: Icons.security_rounded,
+                      color: PipeBuyerIosTokens.blue,
+                      background: PipeBuyerIosTokens.blueSoft,
+                    ),
+                    SizedBox(width: 10),
+                    Text(
+                      'How seller payouts work',
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w900,
+                        color: PipeBuyerIosTokens.navy,
                       ),
-                    ],
-                  ),
-                  SizedBox(height: 12),
-                  _InfoLine(
-                    number: '1',
-                    text: 'Stripe verifies the seller and payout account.',
-                  ),
-                  _InfoLine(
-                    number: '2',
-                    text:
-                        'Pipe Buyer keeps Stripe account identifiers and payout readiness server-side. The app requests only the status it needs through authenticated commands.',
-                  ),
-                  _InfoLine(
-                    number: '3',
-                    text:
-                        'Marketplace payments and seller transfers remain controlled by server-side transaction and readiness rules.',
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 12),
+                _InfoLine(
+                  number: '1',
+                  text: 'Stripe verifies the seller and payout account.',
+                ),
+                _InfoLine(
+                  number: '2',
+                  text:
+                      'Pipe Buyer keeps Stripe account identifiers and payout readiness server-side. The app requests only the status it needs through authenticated commands.',
+                ),
+                _InfoLine(
+                  number: '3',
+                  text:
+                      'Marketplace payments and seller transfers remain controlled by server-side transaction and readiness rules.',
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 10),

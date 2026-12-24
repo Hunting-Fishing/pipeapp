@@ -1026,9 +1026,8 @@ class _MarketplaceDispatchCredentialsPageState
                 ),
               ),
               Expanded(
-                child: _section == 'records'
-                    ? _recordsView()
-                    : _analyticsView(),
+                child:
+                    _section == 'records' ? _recordsView() : _analyticsView(),
               ),
             ],
           );
@@ -1681,7 +1680,13 @@ class _MarketplaceDispatchCredentialsPageState
     final days = record.daysUntilExpiry();
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Card(
+      child: Material(
+        color: PipeBuyerIosTokens.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+          side: const BorderSide(color: PipeBuyerIosTokens.border),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -1690,7 +1695,11 @@ class _MarketplaceDispatchCredentialsPageState
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(record.type.icon),
+                  IosIconTile(
+                    icon: record.type.icon,
+                    color: PipeBuyerIosTokens.orange,
+                    background: PipeBuyerIosTokens.orangeSoft,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(

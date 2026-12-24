@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
-import '../core/design/pipe_buyer_theme.dart';
 import 'dispatch_promotion_code_field.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_dispatch_subscription_checkout.dart';
@@ -416,31 +415,37 @@ class _MarketplaceDispatchMembershipPageState
               ],
               const SizedBox(height: 16),
               if (!hostedStripeAllowed)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(18),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.shield_outlined),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Subscription purchasing is unavailable in this app build',
-                                style: TextStyle(fontWeight: FontWeight.w900),
+                const IosGroupedCard(
+                  padding: EdgeInsets.all(16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IosIconTile(
+                        icon: Icons.shield_outlined,
+                        color: PipeBuyerIosTokens.blue,
+                        background: PipeBuyerIosTokens.blueSoft,
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Subscription purchasing is unavailable in this app build',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                color: PipeBuyerIosTokens.navy,
                               ),
-                              SizedBox(height: 6),
-                              Text(
-                                'Existing active Dispatch memberships continue to work. New purchases and Stripe billing-management controls stay disabled here until the required native-store billing path is implemented.',
-                              ),
-                            ],
-                          ),
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Existing active Dispatch memberships continue to work. New purchases and Stripe billing-management controls stay disabled here until the required native-store billing path is implemented.',
+                              style: TextStyle(color: PipeBuyerIosTokens.slate),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 )
               else if (!active) ...[
@@ -568,23 +573,25 @@ class _MarketplaceDispatchMembershipPageState
                   },
                 ),
                 const SizedBox(height: 16),
-                Card(
-                  color: const Color(0xFFEAF4FD),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.lock_outline),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Pipe Buyer never accepts a subscription amount from the app. The server selects the approved Stripe Price ID, Stripe validates any promo code, and Stripe confirms payment by signed webhook before membership is treated as paid.',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                IosGroupedCard(
+                  color: PipeBuyerIosTokens.blueSoft,
+                  borderColor: PipeBuyerIosTokens.blueBorder,
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.lock_outline,
+                        color: PipeBuyerIosTokens.blue,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Pipe Buyer never accepts a subscription amount from the app. The server selects the approved Stripe Price ID, Stripe validates any promo code, and Stripe confirms payment by signed webhook before membership is treated as paid.',
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -653,69 +660,67 @@ class MarketplacePaymentReturnPage extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 620),
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      success ? Icons.verified_outlined : Icons.cancel_outlined,
-                      size: 54,
-                      color: success
-                          ? PipeBuyerColors.success
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
+            child: IosGroupedCard(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    success ? Icons.verified_outlined : Icons.cancel_outlined,
+                    size: 54,
+                    color: success
+                        ? PipeBuyerIosTokens.green
+                        : PipeBuyerIosTokens.slate,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    success
+                        ? 'Stripe received your checkout submission'
+                        : 'Checkout was cancelled',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
                     ),
-                    const SizedBox(height: 14),
-                    Text(
-                      success
-                          ? 'Stripe received your checkout submission'
-                          : 'Checkout was cancelled',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                      ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    bodyText,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: () {
+                      final router = GoRouter.maybeOf(context);
+                      if (isDirectory && router != null) {
+                        router.go('/services');
+                        return;
+                      }
+                      if ((isMarketplace || isVip) && router != null) {
+                        router.go('/');
+                        return;
+                      }
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const MarketplaceDispatchMembershipPage(),
+                        ),
+                      );
+                    },
+                    icon: Icon(
+                      isDirectory
+                          ? Icons.menu_book_rounded
+                          : Icons.workspace_premium_outlined,
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      bodyText,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 18),
-                    FilledButton.icon(
-                      onPressed: () {
-                        final router = GoRouter.maybeOf(context);
-                        if (isDirectory && router != null) {
-                          router.go('/services');
-                          return;
-                        }
-                        if ((isMarketplace || isVip) && router != null) {
-                          router.go('/');
-                          return;
-                        }
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                const MarketplaceDispatchMembershipPage(),
-                          ),
-                        );
-                      },
-                      icon: Icon(
-                        isDirectory
-                            ? Icons.menu_book_rounded
-                            : Icons.workspace_premium_outlined,
-                      ),
-                      label: Text(ctaLabel),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_back),
-                      label: const Text('Back'),
-                    ),
-                  ],
-                ),
+                    label: Text(ctaLabel),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('Back'),
+                  ),
+                ],
               ),
             ),
           ),
@@ -753,76 +758,82 @@ class _MembershipStatusCard extends StatelessWidget {
   final VoidCallback onManage;
 
   @override
-  Widget build(BuildContext context) => Card(
-        color: active ? const Color(0xFFE8F7F1) : const Color(0xFFFFF4E5),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(active ? Icons.verified_outlined : Icons.info_outline),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+  Widget build(BuildContext context) => IosGroupedCard(
+        color: active
+            ? PipeBuyerIosTokens.greenSoft
+            : PipeBuyerIosTokens.orangeSoft,
+        borderColor: active
+            ? PipeBuyerIosTokens.greenBorder
+            : PipeBuyerIosTokens.orangeBorder,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              active ? Icons.verified_outlined : Icons.info_outline,
+              color:
+                  active ? PipeBuyerIosTokens.green : PipeBuyerIosTokens.orange,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    loading
+                        ? 'Checking membership…'
+                        : error
+                            ? 'Membership status unavailable'
+                            : active
+                                ? 'Dispatch membership active'
+                                : 'No active paid membership',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  if (active)
                     Text(
-                      loading
-                          ? 'Checking membership…'
-                          : error
-                              ? 'Membership status unavailable'
-                              : active
-                                  ? 'Dispatch membership active'
-                                  : 'No active paid membership',
-                      style: const TextStyle(fontWeight: FontWeight.w900),
+                      '${plan.trim().isEmpty ? 'Dispatch' : plan.trim()}${paidThrough.isEmpty ? '' : ' • paid through $paidThrough'}',
                     ),
-                    if (active)
-                      Text(
-                        '${plan.trim().isEmpty ? 'Dispatch' : plan.trim()}${paidThrough.isEmpty ? '' : ' • paid through $paidThrough'}',
-                      ),
-                    if (active && paymentIssue) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        'Stripe reported a payment issue. Your already-paid access remains valid only through the paid-through date shown above.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                    if (active && cancelAtPeriodEnd) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        'Renewal is cancelled at period end. Dispatch access remains available through the paid-through date shown above.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                    if (managementAvailable && !loading && !error) ...[
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: managementBusy ? null : onManage,
-                        icon: managementBusy
-                            ? const SizedBox.square(
-                                dimension: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.manage_accounts_outlined),
-                        label: Text(
-                          managementBusy
-                              ? 'Opening Stripe…'
-                              : 'Manage billing with Stripe',
-                        ),
-                      ),
-                    ],
-                    if (error)
-                      TextButton.icon(
-                        onPressed: onRetry,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Retry'),
-                      ),
+                  if (active && paymentIssue) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Stripe reported a payment issue. Your already-paid access remains valid only through the paid-through date shown above.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
-                ),
+                  if (active && cancelAtPeriodEnd) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Renewal is cancelled at period end. Dispatch access remains available through the paid-through date shown above.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  if (managementAvailable && !loading && !error) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: managementBusy ? null : onManage,
+                      icon: managementBusy
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.manage_accounts_outlined),
+                      label: Text(
+                        managementBusy
+                            ? 'Opening Stripe…'
+                            : 'Manage billing with Stripe',
+                      ),
+                    ),
+                  ],
+                  if (error)
+                    TextButton.icon(
+                      onPressed: onRetry,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
+                    ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
 }
@@ -845,47 +856,51 @@ class _ExistingSubscriptionPromotionCard extends StatelessWidget {
   final VoidCallback onApply;
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.local_offer_outlined,
-                      color: PipeBuyerColors.orange),
-                  SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      'Have a promo code?',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+  Widget build(BuildContext context) => IosGroupedCard(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(
+              children: [
+                IosIconTile(
+                  icon: Icons.local_offer_outlined,
+                  color: PipeBuyerIosTokens.orange,
+                  background: PipeBuyerIosTokens.orangeSoft,
+                ),
+                SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    'Have a promo code?',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      color: PipeBuyerIosTokens.navy,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                monthly
-                    ? 'Already subscribed? Enter an eligible code here. Stripe applies accepted discounts to future eligible invoices; your current paid period is not refunded.'
-                    : 'Promo-code self-service is currently limited to monthly Dispatch memberships so an offer cannot accidentally discount a full annual invoice. Annual promo eligibility can be reviewed separately.',
-              ),
-              if (monthly) ...[
-                const SizedBox(height: 14),
-                DispatchPromotionCodeField(
-                  controller: controller,
-                  busy: busy,
-                  appliedSummary: appliedSummary,
-                  onChanged: onChanged,
-                  onApply: onApply,
-                  applyLabel: 'Apply to subscription',
-                  helperText:
-                      'Stripe checks expiration, customer eligibility, redemption limits, and any first-purchase restriction before applying the code.',
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              monthly
+                  ? 'Already subscribed? Enter an eligible code here. Stripe applies accepted discounts to future eligible invoices; your current paid period is not refunded.'
+                  : 'Promo-code self-service is currently limited to monthly Dispatch memberships so an offer cannot accidentally discount a full annual invoice. Annual promo eligibility can be reviewed separately.',
+            ),
+            if (monthly) ...[
+              const SizedBox(height: 14),
+              DispatchPromotionCodeField(
+                controller: controller,
+                busy: busy,
+                appliedSummary: appliedSummary,
+                onChanged: onChanged,
+                onApply: onApply,
+                applyLabel: 'Apply to subscription',
+                helperText:
+                    'Stripe checks expiration, customer eligibility, redemption limits, and any first-purchase restriction before applying the code.',
+              ),
             ],
-          ),
+          ],
         ),
       );
 }
@@ -914,69 +929,75 @@ class _PlanCard extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 34, color: PipeBuyerColors.orange),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style:
-                    const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+  Widget build(BuildContext context) => IosGroupedCard(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            IosIconTile(
+              icon: icon,
+              color: PipeBuyerIosTokens.orange,
+              background: PipeBuyerIosTokens.orangeSoft,
+              size: 42,
+              iconSize: 22,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 18.5,
+                fontWeight: FontWeight.w900,
+                color: PipeBuyerIosTokens.navy,
               ),
-              const SizedBox(height: 4),
-              Text(
-                price,
-                style:
-                    const TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 8),
-              Text(description),
-              if (promotionHint.trim().isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.local_offer_outlined, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        promotionHint,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              price,
+              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 8),
+            Text(description),
+            if (promotionHint.trim().isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.local_offer_outlined, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      promotionHint,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
-                  ],
-                ),
-              ],
-              if (promotionEntry != null) ...[
-                const SizedBox(height: 12),
-                promotionEntry!,
-              ],
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: disabled ? null : onPressed,
-                  icon: busy
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.lock_outline),
-                  label: Text(
-                    busy
-                        ? 'Opening secure checkout…'
-                        : 'Continue to Secure Payment',
                   ),
-                ),
+                ],
               ),
             ],
-          ),
+            if (promotionEntry != null) ...[
+              const SizedBox(height: 12),
+              promotionEntry!,
+            ],
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: disabled ? null : onPressed,
+                icon: busy
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.lock_outline),
+                label: Text(
+                  busy
+                      ? 'Opening secure checkout…'
+                      : 'Continue to Secure Payment',
+                ),
+              ),
+            ),
+          ],
         ),
       );
 }
