@@ -218,10 +218,10 @@ class _MarketplaceScopedStaffDashboardState
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF7ED),
+          decoration: const BoxDecoration(
+            color: PipeBuyerIosTokens.orangeSoft,
             border: Border(
-              bottom: BorderSide(color: Colors.orange.shade200),
+              bottom: BorderSide(color: PipeBuyerIosTokens.orangeBorder),
             ),
           ),
           child: Wrap(
@@ -236,7 +236,7 @@ class _MarketplaceScopedStaffDashboardState
                   const Icon(
                     Icons.verified_user_outlined,
                     size: 18,
-                    color: Color(0xFF9A3412),
+                    color: PipeBuyerIosTokens.orange,
                   ),
                   const SizedBox(width: 8),
                   Flexible(
@@ -245,7 +245,7 @@ class _MarketplaceScopedStaffDashboardState
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF9A3412),
+                        color: PipeBuyerIosTokens.navy,
                       ),
                     ),
                   ),
@@ -267,7 +267,12 @@ class _MarketplaceScopedStaffDashboardState
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            color: Colors.white,
+            decoration: const BoxDecoration(
+              color: PipeBuyerIosTokens.card,
+              border: Border(
+                bottom: BorderSide(color: PipeBuyerIosTokens.divider),
+              ),
+            ),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -276,10 +281,24 @@ class _MarketplaceScopedStaffDashboardState
                 final selected = index == activeIdx;
                 return ChoiceChip(
                   selected: selected,
-                  avatar: Icon(mod.icon, size: 17),
+                  selectedColor: PipeBuyerIosTokens.orange,
+                  backgroundColor: PipeBuyerIosTokens.card,
+                  side: BorderSide(
+                    color: selected
+                        ? PipeBuyerIosTokens.orange
+                        : PipeBuyerIosTokens.border,
+                  ),
+                  avatar: Icon(
+                    mod.icon,
+                    size: 16,
+                    color: selected ? Colors.white : PipeBuyerIosTokens.slate,
+                  ),
                   label: Text(
                     mod.label,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: selected ? Colors.white : PipeBuyerIosTokens.navy,
+                    ),
                   ),
                   onSelected: (_) =>
                       setState(() => _selectedModuleIndex = index),

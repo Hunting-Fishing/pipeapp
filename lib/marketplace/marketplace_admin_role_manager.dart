@@ -237,21 +237,40 @@ class _MarketplaceAdminRoleManagerState
                             0;
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(
-                            primary
+                          leading: IosIconTile(
+                            icon: primary
                                 ? Icons.workspace_premium_outlined
                                 : Icons.admin_panel_settings_outlined,
-                            color: primary ? PipeBuyerColors.orange : null,
+                            color: primary
+                                ? PipeBuyerIosTokens.purple
+                                : PipeBuyerIosTokens.blue,
+                            background: primary
+                                ? PipeBuyerIosTokens.purpleSoft
+                                : PipeBuyerIosTokens.blueSoft,
                           ),
                           title: Text(
-                              email.isEmpty ? 'Missing Auth account' : email),
+                            email.isEmpty ? 'Missing Auth account' : email,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: PipeBuyerIosTokens.navy,
+                            ),
+                          ),
                           subtitle: Text(
                             primary
                                 ? 'Primary administrator manager - MFA factors: $factors'
                                 : 'Administrator - MFA factors: $factors',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: PipeBuyerIosTokens.slate,
+                            ),
                           ),
                           trailing: primary
-                              ? const Chip(label: Text('Protected'))
+                              ? const IosStatusPill(
+                                  label: 'Protected',
+                                  background: PipeBuyerIosTokens.purpleSoft,
+                                  foreground: PipeBuyerIosTokens.purple,
+                                  borderColor: PipeBuyerIosTokens.purpleBorder,
+                                )
                               : TextButton.icon(
                                   onPressed: _busy
                                       ? null

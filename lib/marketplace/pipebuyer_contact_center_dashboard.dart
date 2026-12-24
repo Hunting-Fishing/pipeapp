@@ -545,11 +545,10 @@ class _PipeBuyerContactCenterDashboardState
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
-          child: Card(
+          child: IosGroupedCard(
             margin: const EdgeInsets.all(24),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
+            padding: const EdgeInsets.all(24),
+            child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -577,7 +576,6 @@ class _PipeBuyerContactCenterDashboardState
                   ),
                 ],
               ),
-            ),
           ),
         ),
       );
@@ -630,9 +628,9 @@ class _PipeBuyerContactCenterDashboardState
       margin: const EdgeInsets.fromLTRB(16, 14, 16, 6),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: PipeBuyerColors.line),
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -689,6 +687,17 @@ class _PipeBuyerContactCenterDashboardState
               return ChoiceChip(
                 label: Text(filter.$2),
                 selected: selected,
+                selectedColor: PipeBuyerIosTokens.orange,
+                backgroundColor: PipeBuyerIosTokens.card,
+                side: BorderSide(
+                  color: selected
+                      ? PipeBuyerIosTokens.orange
+                      : PipeBuyerIosTokens.border,
+                ),
+                labelStyle: TextStyle(
+                  color: selected ? Colors.white : PipeBuyerIosTokens.navy,
+                  fontWeight: FontWeight.w700,
+                ),
                 onSelected: (_) {
                   setState(() => _searchFilterState = filter.$1);
                   _refreshData();
@@ -714,11 +723,17 @@ class _PipeBuyerContactCenterDashboardState
               avatar: Icon(
                 entry.$3,
                 size: 16,
-                color: selected ? Colors.white : PipeBuyerColors.slate,
+                color: selected ? Colors.white : PipeBuyerIosTokens.slate,
               ),
-              selectedColor: PipeBuyerColors.ink,
+              selectedColor: PipeBuyerIosTokens.orange,
+              backgroundColor: PipeBuyerIosTokens.card,
+              side: BorderSide(
+                color: selected
+                    ? PipeBuyerIosTokens.orange
+                    : PipeBuyerIosTokens.border,
+              ),
               labelStyle: TextStyle(
-                color: selected ? Colors.white : PipeBuyerColors.ink,
+                color: selected ? Colors.white : PipeBuyerIosTokens.navy,
                 fontWeight: FontWeight.w700,
               ),
               label: Text(entry.$2),
@@ -886,21 +901,20 @@ class _PipeBuyerContactCenterDashboardState
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.mark_email_read_outlined,
-                      color: PipeBuyerColors.orange,
-                    ),
+        IosGroupedCard(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.mark_email_read_outlined,
+                    color: PipeBuyerColors.orange,
+                  ),
                     const Text(
                       'Oilfield Directory Email Outreach — First 6 Months Free',
                       style: TextStyle(
@@ -999,17 +1013,15 @@ class _PipeBuyerContactCenterDashboardState
                 ),
               ],
             ),
-          ),
         ),
         const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '1. Send Test Preview Email',
+        IosGroupedCard(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '1. Send Test Preview Email',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 10),
@@ -1060,17 +1072,15 @@ class _PipeBuyerContactCenterDashboardState
                 ),
               ],
             ),
-          ),
         ),
         const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '2. Launch Filtered Campaign Batch (pipebuyer2026)',
+        IosGroupedCard(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '2. Launch Filtered Campaign Batch (pipebuyer2026)',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 10),
@@ -1288,7 +1298,6 @@ class _PipeBuyerContactCenterDashboardState
                 ],
               ],
             ),
-          ),
         ),
       ],
     );
@@ -1312,7 +1321,13 @@ class _PipeBuyerContactCenterDashboardState
         final status = '${req['status'] ?? 'pending_review'}';
         final tier = '${req['requestedTier'] ?? 'paid_verified'}';
         final isPending = status == 'pending_review';
-        return Card(
+        return Material(
+          color: PipeBuyerIosTokens.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+            side: const BorderSide(color: PipeBuyerIosTokens.border),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -1421,9 +1436,9 @@ class _PipeBuyerContactCenterDashboardState
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: PipeBuyerColors.line),
+              color: PipeBuyerIosTokens.card,
+              borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+              border: Border.all(color: PipeBuyerIosTokens.border),
             ),
             child: Row(
               children: [
@@ -1474,7 +1489,16 @@ class _PipeBuyerContactCenterDashboardState
                   itemBuilder: (context, index) {
                     final page = _bookPages[index];
                     final driveUrl = '${page['driveFileUrl'] ?? ''}'.trim();
-                    return Card(
+                    return Material(
+                      color: PipeBuyerIosTokens.card,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          PipeBuyerIosTokens.cardRadius,
+                        ),
+                        side:
+                            const BorderSide(color: PipeBuyerIosTokens.border),
+                      ),
+                      clipBehavior: Clip.antiAlias,
                       child: ListTile(
                         leading: CircleAvatar(
                           backgroundColor: PipeBuyerColors.orangeSoft,

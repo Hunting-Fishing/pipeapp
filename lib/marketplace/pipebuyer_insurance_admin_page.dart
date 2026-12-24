@@ -316,16 +316,15 @@ class _PipeBuyerInsuranceAdminPageState
                 if (_errorMessage != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
-                    child: Card(
-                      color: PipeBuyerColors.danger.withValues(alpha: .08),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Text(
-                          _errorMessage!,
-                          style: const TextStyle(
-                            color: PipeBuyerColors.danger,
-                            fontWeight: FontWeight.w700,
-                          ),
+                    child: IosGroupedCard(
+                      color: PipeBuyerIosTokens.redSoft,
+                      borderColor: PipeBuyerIosTokens.redBorder,
+                      padding: const EdgeInsets.all(14),
+                      child: Text(
+                        _errorMessage!,
+                        style: const TextStyle(
+                          color: PipeBuyerIosTokens.red,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -357,66 +356,65 @@ class _PipeBuyerInsuranceAdminPageState
       (
         label: 'Pending Carrier Apps',
         value: counts['pendingProviderApps'] ?? 0,
-        accent: PipeBuyerColors.orange,
+        accent: PipeBuyerIosTokens.orange,
       ),
       (
         label: 'New Rate Requests',
         value: counts['newRateApps'] ?? 0,
-        accent: PipeBuyerColors.industrialBlue,
+        accent: PipeBuyerIosTokens.blue,
       ),
       (
         label: 'Total Rate Requests',
         value: counts['totalRateApps'] ?? 0,
-        accent: PipeBuyerColors.slate,
+        accent: PipeBuyerIosTokens.navy,
       ),
       (
         label: 'Active Providers',
         value: counts['activeProviders'] ?? 0,
-        accent: PipeBuyerColors.success,
+        accent: PipeBuyerIosTokens.green,
       ),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cols = constraints.maxWidth >= 880
-            ? 4
-            : constraints.maxWidth >= 500
-                ? 2
-                : 1;
-        final cardWidth = (constraints.maxWidth - ((cols - 1) * 12)) / cols;
+        final cols = constraints.maxWidth >= 880 ? 4 : 2;
+        final cardWidth = (constraints.maxWidth - ((cols - 1) * 10)) / cols;
 
         return Wrap(
-          spacing: 12,
-          runSpacing: 12,
+          spacing: 10,
+          runSpacing: 10,
           children: items
               .map(
                 (item) => SizedBox(
                   width: cardWidth,
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${item.value}',
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                              color: item.accent,
-                            ),
+                  child: IosGroupedCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${item.value}',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
+                            color: item.accent,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            item.label,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: PipeBuyerColors.muted,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: PipeBuyerIosTokens.slate,
+                            fontWeight: FontWeight.w700,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -449,16 +447,31 @@ class _PipeBuyerInsuranceAdminPageState
     ];
 
     return Wrap(
-      spacing: 10,
+      spacing: 8,
       runSpacing: 8,
       children: tabs
           .map(
-            (item) => ChoiceChip(
-              key: item.key,
-              label: Text(item.label),
-              selected: _activeTab == item.tab,
-              onSelected: (_) => setState(() => _activeTab = item.tab),
-            ),
+            (item) {
+              final selected = _activeTab == item.tab;
+              return ChoiceChip(
+                key: item.key,
+                label: Text(item.label),
+                selected: selected,
+                selectedColor: PipeBuyerIosTokens.orange,
+                backgroundColor: PipeBuyerIosTokens.card,
+                side: BorderSide(
+                  color: selected
+                      ? PipeBuyerIosTokens.orange
+                      : PipeBuyerIosTokens.border,
+                ),
+                labelStyle: TextStyle(
+                  color: selected ? Colors.white : PipeBuyerIosTokens.navy,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+                onSelected: (_) => setState(() => _activeTab = item.tab),
+              );
+            },
           )
           .toList(growable: false),
     );
@@ -468,11 +481,9 @@ class _PipeBuyerInsuranceAdminPageState
     final apps =
         _dashboard?.providerApplications ?? const <Map<String, dynamic>>[];
     if (apps.isEmpty) {
-      return const Card(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('No carrier or broker onboarding applications yet.'),
-        ),
+      return const IosGroupedCard(
+        padding: EdgeInsets.all(24),
+        child: Text('No carrier or broker onboarding applications yet.'),
       );
     }
 
@@ -489,9 +500,16 @@ class _PipeBuyerInsuranceAdminPageState
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Card(
+          child: Material(
+            color: PipeBuyerIosTokens.card,
+            shape: RoundedRectangleBorder(
+              borderRadius:
+                  BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+              side: const BorderSide(color: PipeBuyerIosTokens.border),
+            ),
+            clipBehavior: Clip.antiAlias,
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -628,12 +646,9 @@ class _PipeBuyerInsuranceAdminPageState
     final apps = _dashboard?.rateApplications ??
         const <InsuranceRateApplicationSummary>[];
     if (apps.isEmpty) {
-      return const Card(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child:
-              Text('No commercial insurance rate applications submitted yet.'),
-        ),
+      return const IosGroupedCard(
+        padding: EdgeInsets.all(24),
+        child: Text('No commercial insurance rate applications submitted yet.'),
       );
     }
 
@@ -642,9 +657,16 @@ class _PipeBuyerInsuranceAdminPageState
         final busy = _busyItemIds.contains(app.applicationId);
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Card(
+          child: Material(
+            color: PipeBuyerIosTokens.card,
+            shape: RoundedRectangleBorder(
+              borderRadius:
+                  BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+              side: const BorderSide(color: PipeBuyerIosTokens.border),
+            ),
+            clipBehavior: Clip.antiAlias,
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -727,11 +749,9 @@ class _PipeBuyerInsuranceAdminPageState
   Widget _buildDirectoryProvidersSection() {
     final providers = _dashboard?.providers ?? const <Map<String, dynamic>>[];
     if (providers.isEmpty) {
-      return const Card(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('No master insurance providers configured yet.'),
-        ),
+      return const IosGroupedCard(
+        padding: EdgeInsets.all(24),
+        child: Text('No master insurance providers configured yet.'),
       );
     }
 
@@ -743,9 +763,20 @@ class _PipeBuyerInsuranceAdminPageState
         final featured = provider['featured'] == true;
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Card(
+          child: Material(
+            color: PipeBuyerIosTokens.card,
+            shape: RoundedRectangleBorder(
+              borderRadius:
+                  BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+              side: BorderSide(
+                color: featured
+                    ? PipeBuyerIosTokens.orangeBorder
+                    : PipeBuyerIosTokens.border,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
