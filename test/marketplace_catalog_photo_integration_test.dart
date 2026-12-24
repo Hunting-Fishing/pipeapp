@@ -75,17 +75,17 @@ void main() {
   test('Marketplace workflow navigation artwork stays separate', () {
     final source = File(sourcePath).readAsStringSync();
 
-    for (final workflow in const [
-      'Browse',
-      'Sell',
-      'Auctions',
-      'Dispatch',
-    ]) {
+    for (final entry in const <String, String>{
+      'Browse': 'assets/images/nav_icons/saved_listings.png',
+      'Sell': 'assets/images/nav_icons/ask_for_price.png',
+      'Auctions': 'assets/images/nav_icons/timed_buying.png',
+      'Dispatch': 'assets/images/nav_icons/dispatch.png',
+    }.entries) {
       expect(
         source,
-        contains("IndustrialIconAssets.forLabel('$workflow')"),
+        contains("assetPath: '${entry.value}'"),
         reason:
-            '$workflow workflow artwork must remain outside the catalog-photo resolver.',
+            '${entry.key} workflow artwork must remain dedicated nav icon art outside the catalog-photo resolver.',
       );
     }
   });
