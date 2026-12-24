@@ -170,8 +170,7 @@ class _NewSupportCaseFormState extends State<_NewSupportCaseForm> {
         'description': _description.text.trim(),
         'clientRelease': {
           'version': PublicReleaseConfiguration.appVersion,
-          'platform':
-              kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase(),
+          'platform': kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase(),
           'releaseSha': PublicReleaseConfiguration.releaseSha,
         },
         if (_relatedId.text.trim().isNotEmpty) ...{
@@ -283,8 +282,7 @@ class _NewSupportCaseFormState extends State<_NewSupportCaseForm> {
                                   width: width,
                                   child: _SupportCategoryCard(
                                     category: category,
-                                    selected:
-                                        _category?.code == category.code,
+                                    selected: _category?.code == category.code,
                                     submitting: _submitting,
                                   ),
                                 ))
@@ -335,7 +333,8 @@ class _NewSupportCaseFormState extends State<_NewSupportCaseForm> {
                       decoration: const InputDecoration(
                         labelText:
                             'Related listing, offer, job, or conversation ID',
-                        hintText: 'Optional — paste the reference if you have it',
+                        hintText:
+                            'Optional — paste the reference if you have it',
                         prefixIcon: Icon(Icons.link_outlined),
                       ),
                     ),
@@ -429,9 +428,8 @@ class _SupportCategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: selected
-            ? PipeBuyerIosTokens.orangeSoft
-            : PipeBuyerIosTokens.card,
+        color:
+            selected ? PipeBuyerIosTokens.orangeSoft : PipeBuyerIosTokens.card,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
@@ -856,7 +854,8 @@ Future<void> showSupportCaseDialog(
                               'Reported app: '
                               '${(data['clientRelease'] as Map)['platform'] ?? ''} '
                               '${(data['clientRelease'] as Map)['version'] ?? ''}',
-                              style: Theme.of(dialogContext).textTheme.bodySmall,
+                              style:
+                                  Theme.of(dialogContext).textTheme.bodySmall,
                             ),
                           ),
                         const SizedBox(height: 5),
@@ -873,9 +872,8 @@ Future<void> showSupportCaseDialog(
                                   : PipeBuyerStatusTone.info,
                             ),
                             PipeBuyerStatusBadge(
-                              label:
-                                  '${data['priority'] ?? 'normal'} PRIORITY'
-                                      .toUpperCase(),
+                              label: '${data['priority'] ?? 'normal'} PRIORITY'
+                                  .toUpperCase(),
                               tone: '${data['priority']}' == 'urgent'
                                   ? PipeBuyerStatusTone.danger
                                   : PipeBuyerStatusTone.neutral,
@@ -922,11 +920,11 @@ Future<void> showSupportCaseDialog(
                     const SizedBox(height: 12),
                     PipeBuyerSectionCard(
                       title: 'Case history',
-                      subtitle: 'Private updates recorded for this support case.',
+                      subtitle:
+                          'Private updates recorded for this support case.',
                       leading:
                           const _SupportSectionIcon(Icons.history_outlined),
-                      child: StreamBuilder<
-                          QuerySnapshot<Map<String, dynamic>>>(
+                      child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                         stream: eventQuery.limit(100).snapshots(),
                         builder: (context, snapshot) {
                           if (snapshot.hasError) {
@@ -938,8 +936,7 @@ Future<void> showSupportCaseDialog(
                           }
                           final events = snapshot.data!.docs.toList()
                             ..sort((a, b) => _timestamp(a.data()['createdAt'])
-                                .compareTo(
-                                    _timestamp(b.data()['createdAt'])));
+                                .compareTo(_timestamp(b.data()['createdAt'])));
                           if (events.isEmpty) {
                             return const Text('No case events recorded yet.');
                           }
@@ -959,7 +956,8 @@ Future<void> showSupportCaseDialog(
                                       decoration: BoxDecoration(
                                         color: (admin
                                                 ? PipeBuyerColors.orange
-                                                : PipeBuyerColors.industrialBlue)
+                                                : PipeBuyerColors
+                                                    .industrialBlue)
                                             .withValues(alpha: .10),
                                         borderRadius: BorderRadius.circular(10),
                                       ),

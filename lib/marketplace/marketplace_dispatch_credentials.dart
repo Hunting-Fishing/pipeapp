@@ -1026,9 +1026,8 @@ class _MarketplaceDispatchCredentialsPageState
                 ),
               ),
               Expanded(
-                child: _section == 'records'
-                    ? _recordsView()
-                    : _analyticsView(),
+                child:
+                    _section == 'records' ? _recordsView() : _analyticsView(),
               ),
             ],
           );

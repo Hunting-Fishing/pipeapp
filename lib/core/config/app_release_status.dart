@@ -88,8 +88,7 @@ const List<AppReleaseNoteEntry> kPipeBuyerReleaseHistory =
     build: 26,
     dateLabel: 'December 2026',
     tagLabel: 'IOS REDESIGN BATCH 4 & POLISH',
-    title:
-        'Account Sub-Tabs, Light Directory Bar & Admin Portal Polish',
+    title: 'Account Sub-Tabs, Light Directory Bar & Admin Portal Polish',
     summary:
         'Completes Batch 4 iOS grouped-card upgrades across Account, Payouts, Credentials, Dispatch Membership, and Support, plus light iOS polish on Services Directory and Admin Portal.',
     screenshotAsset: 'assets/images/marketplace_demo_listing_showcase.jpg',
@@ -127,8 +126,7 @@ const List<AppReleaseNoteEntry> kPipeBuyerReleaseHistory =
     build: 24,
     dateLabel: 'December 2026',
     tagLabel: 'IOS REDESIGN & REAL ESTATE HUB',
-    title:
-        'iOS Redesign, 3D Navigation Icons & Real Estate Brokerage Hub',
+    title: 'iOS Redesign, 3D Navigation Icons & Real Estate Brokerage Hub',
     summary:
         'Merged the full mobile iOS redesign, 12 custom 3D navigation icons, Hybrid More menu, Store Admin & Account polish, and the 0%-commission Real Estate & Brokerage Hub.',
     screenshotAsset: 'assets/images/marketplace_demo_listing_showcase.jpg',
@@ -313,7 +311,8 @@ class AppReleaseStatus {
       return false;
     }).firstOrNull;
 
-    final fallback = matchedRemote ?? matchedLocal ?? kPipeBuyerReleaseHistory.first;
+    final fallback =
+        matchedRemote ?? matchedLocal ?? kPipeBuyerReleaseHistory.first;
     return AppReleaseNoteEntry(
       version: latestVersion ?? fallback.version,
       build: latestBuild ?? fallback.build,
@@ -331,8 +330,9 @@ class AppReleaseStatus {
               : fallback.highlights),
       screenshotAsset:
           matchedRemote?.screenshotAsset ?? fallback.screenshotAsset,
-      screenshotUrl:
-          screenshotUrl ?? matchedRemote?.screenshotUrl ?? fallback.screenshotUrl,
+      screenshotUrl: screenshotUrl ??
+          matchedRemote?.screenshotUrl ??
+          fallback.screenshotUrl,
       screenshotCaption:
           matchedRemote?.screenshotCaption ?? fallback.screenshotCaption,
       tagLabel: matchedRemote?.tagLabel ?? fallback.tagLabel,
@@ -350,16 +350,14 @@ class AppReleaseStatus {
         build: remote.build,
         dateLabel: remote.dateLabel,
         title: remote.title,
-        summary: remote.summary.isNotEmpty
-            ? remote.summary
-            : (local?.summary ?? ''),
+        summary:
+            remote.summary.isNotEmpty ? remote.summary : (local?.summary ?? ''),
         highlights: remote.highlights.isNotEmpty
             ? remote.highlights
             : (local?.highlights ?? const <String>[]),
         screenshotAsset: remote.screenshotAsset ?? local?.screenshotAsset,
         screenshotUrl: remote.screenshotUrl ?? local?.screenshotUrl,
-        screenshotCaption:
-            remote.screenshotCaption ?? local?.screenshotCaption,
+        screenshotCaption: remote.screenshotCaption ?? local?.screenshotCaption,
         tagLabel: remote.tagLabel ?? local?.tagLabel,
       );
     }
@@ -424,8 +422,9 @@ class AppReleaseStatus {
     }
 
     final rawTitle = manifest['releaseTitle'] ?? manifest['whatsNewTitle'];
-    final releaseTitle =
-        rawTitle is String && rawTitle.trim().isNotEmpty ? rawTitle.trim() : null;
+    final releaseTitle = rawTitle is String && rawTitle.trim().isNotEmpty
+        ? rawTitle.trim()
+        : null;
 
     final rawHighlights = manifest['whatsNew'] ?? manifest['highlights'];
     final highlights = rawHighlights is Iterable

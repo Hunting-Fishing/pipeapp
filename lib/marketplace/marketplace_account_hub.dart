@@ -472,9 +472,8 @@ class _AccountSectionSheetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = selected ? PipeBuyerIosTokens.orange : PipeBuyerIosTokens.navy;
-    final bg = selected
-        ? PipeBuyerIosTokens.orangeSoft
-        : PipeBuyerIosTokens.slateSoft;
+    final bg =
+        selected ? PipeBuyerIosTokens.orangeSoft : PipeBuyerIosTokens.slateSoft;
     return Material(
       color: selected ? PipeBuyerIosTokens.orangeSoft : Colors.transparent,
       child: InkWell(
@@ -4798,8 +4797,8 @@ class _AccountSettingsState extends State<_AccountSettings> {
                 .snapshots(),
             builder: (context, snapshot) {
               final data = snapshot.data?.data();
-              final scheduled =
-                  data?['status'] == 'scheduled' && data?['mode'] != 'immediate';
+              final scheduled = data?['status'] == 'scheduled' &&
+                  data?['mode'] != 'immediate';
               return IosGroupedCard(
                 color: PipeBuyerIosTokens.redSoft,
                 borderColor: PipeBuyerIosTokens.redBorder,
@@ -5310,9 +5309,7 @@ class _AccountDevicesCardState extends State<_AccountDevicesCard> {
       final platform = '${data['platform'] ?? ''}';
       return IosGroupedRow(
         icon: _deviceIcon(platform),
-        iconColor: active
-            ? PipeBuyerIosTokens.blue
-            : PipeBuyerIosTokens.slate,
+        iconColor: active ? PipeBuyerIosTokens.blue : PipeBuyerIosTokens.slate,
         iconBackground: active
             ? PipeBuyerIosTokens.blueSoft
             : PipeBuyerIosTokens.neutralSoft,

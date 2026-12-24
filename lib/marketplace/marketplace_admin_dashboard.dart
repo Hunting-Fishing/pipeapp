@@ -248,9 +248,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: selected
-                      ? const Color(0xFFFFE5D3)
-                      : _iosCanvas,
+                  color: selected ? const Color(0xFFFFE5D3) : _iosCanvas,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -828,7 +826,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                                       },
                                       child: const IosStatusPill(
                                         label: 'User View',
-                                        background: PipeBuyerIosTokens.neutralSoft,
+                                        background:
+                                            PipeBuyerIosTokens.neutralSoft,
                                         foreground: _iosSlate,
                                         borderColor: _iosBorder,
                                       ),
@@ -889,7 +888,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                                   horizontal: 10,
                                   vertical: 8,
                                 ),
-                                onTap: () => MarketplaceNavigation.openShopAdmin(
+                                onTap: () =>
+                                    MarketplaceNavigation.openShopAdmin(
                                   context,
                                   initialSection: pendingVendorApps > 0
                                       ? 'applications'
@@ -905,8 +905,9 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                                   horizontal: 10,
                                   vertical: 8,
                                 ),
-                                onTap: () => MarketplaceNavigation
-                                    .openYellowPagesAdmin(context),
+                                onTap: () =>
+                                    MarketplaceNavigation.openYellowPagesAdmin(
+                                        context),
                               ),
                               IosGroupedRow(
                                 svgIcon: PipeBuyerIosIcons.insuranceHub,
@@ -917,8 +918,9 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                                   horizontal: 10,
                                   vertical: 8,
                                 ),
-                                onTap: () => MarketplaceNavigation
-                                    .openInsuranceAdmin(context),
+                                onTap: () =>
+                                    MarketplaceNavigation.openInsuranceAdmin(
+                                        context),
                               ),
                               IosGroupedRow(
                                 svgIcon: PipeBuyerIosIcons.partnerDeals,
@@ -931,8 +933,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                                 ),
                                 onTap: () =>
                                     MarketplaceNavigation.openPartnerAdmin(
-                                      context,
-                                    ),
+                                  context,
+                                ),
                               ),
                               IosGroupedRow(
                                 svgIcon: PipeBuyerIosIcons.taxCompliance,
@@ -1398,8 +1400,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                 granularityLabel: 'Time Granularity',
                 granularityValue: _selectedGranularity,
                 onGranularityChanged: (val) => setState(
-                  () => _selectedGranularity =
-                      val ?? 'Month (Month-by-Month)',
+                  () => _selectedGranularity = val ?? 'Month (Month-by-Month)',
                 ),
                 categoryLabel: 'Product Filter',
                 categoryValue: _selectedCategoryFilter,
@@ -2055,7 +2056,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                           children: [
                             Row(
                               children: [
-                                Text(flag, style: const TextStyle(fontSize: 15)),
+                                Text(flag,
+                                    style: const TextStyle(fontSize: 15)),
                                 const SizedBox(width: 5),
                                 Expanded(
                                   child: Text(
@@ -3439,7 +3441,8 @@ class _AdminShortcutPill extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(999),
         side: BorderSide(
-          color: highlighted ? const Color(0xFF0A2136) : const Color(0xFFD8E6F2),
+          color:
+              highlighted ? const Color(0xFF0A2136) : const Color(0xFFD8E6F2),
         ),
       ),
       child: InkWell(

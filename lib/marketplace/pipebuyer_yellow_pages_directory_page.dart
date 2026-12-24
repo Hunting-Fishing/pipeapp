@@ -494,14 +494,14 @@ class _PipeBuyerYellowPagesDirectoryPageState
                 onDark: false,
               )
             : null,
-        leading:
-            !Navigator.of(context).canPop() && GoRouter.maybeOf(context) != null
-                ? IconButton(
-                    tooltip: 'Back to Pipe Buyer',
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
-                    onPressed: () => GoRouter.of(context).go('/'),
-                  )
-                : null,
+        leading: !Navigator.of(context).canPop() &&
+                GoRouter.maybeOf(context) != null
+            ? IconButton(
+                tooltip: 'Back to Pipe Buyer',
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
+                onPressed: () => GoRouter.of(context).go('/'),
+              )
+            : null,
         actions: [
           if (!compactAppBar) ...[
             Center(
@@ -764,7 +764,8 @@ class _PipeBuyerYellowPagesDirectoryPageState
                               compact: cols >= 5,
                               fitContent: cols == 1,
                               client: _client,
-                              onOpenDetails: () => _showCompanyDetailsModal(entry),
+                              onOpenDetails: () =>
+                                  _showCompanyDetailsModal(entry),
                               onRequestDispatch: _openDispatchRequest,
                             );
                           }
@@ -773,7 +774,10 @@ class _PipeBuyerYellowPagesDirectoryPageState
                             slivers: [
                               SliverPadding(
                                 padding: EdgeInsets.fromLTRB(
-                                  cols == 1 ? 10 : 14, 12, cols == 1 ? 10 : 14, 18,
+                                  cols == 1 ? 10 : 14,
+                                  12,
+                                  cols == 1 ? 10 : 14,
+                                  18,
                                 ),
                                 sliver: cols == 1
                                     ? SliverList.separated(
@@ -1877,7 +1881,8 @@ class _GridCompanyCard extends StatelessWidget {
                     fitContent ? 6 : 9,
                   ),
                   child: Column(
-                    mainAxisSize: fitContent ? MainAxisSize.min : MainAxisSize.max,
+                    mainAxisSize:
+                        fitContent ? MainAxisSize.min : MainAxisSize.max,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (fitContent) ...[
@@ -2030,9 +2035,8 @@ class _GridCompanyCard extends StatelessWidget {
                                 height: actionSize,
                                 child: FilledButton(
                                   style: FilledButton.styleFrom(
-                                    minimumSize: fitContent
-                                        ? const Size(104, 48)
-                                        : null,
+                                    minimumSize:
+                                        fitContent ? const Size(104, 48) : null,
                                     backgroundColor: isFeatured
                                         ? (fitContent
                                             ? MarketplaceActionTile.orange
@@ -2058,7 +2062,8 @@ class _GridCompanyCard extends StatelessWidget {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.call, size: fitContent ? 16 : 13),
+                                      Icon(Icons.call,
+                                          size: fitContent ? 16 : 13),
                                       const SizedBox(width: 5),
                                       Flexible(
                                         child: Text(
@@ -2069,7 +2074,8 @@ class _GridCompanyCard extends StatelessWidget {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            fontFamily: PipeBuyerTypography.uiFontFamily,
+                                            fontFamily: PipeBuyerTypography
+                                                .uiFontFamily,
                                             fontSize: fitContent ? 13 : 11.5,
                                             fontWeight: FontWeight.w800,
                                           ),
@@ -2085,13 +2091,15 @@ class _GridCompanyCard extends StatelessWidget {
                               child: TextButton(
                                 style: TextButton.styleFrom(
                                   minimumSize: const Size(48, 48),
-                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 8),
                                 ),
                                 onPressed: onOpenDetails,
                                 child: const Text(
                                   'View company details',
                                   style: TextStyle(
-                                    fontFamily: PipeBuyerTypography.uiFontFamily,
+                                    fontFamily:
+                                        PipeBuyerTypography.uiFontFamily,
                                     color: PipeBuyerColors.industrialBlue,
                                   ),
                                 ),
