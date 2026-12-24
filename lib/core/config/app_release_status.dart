@@ -84,6 +84,26 @@ class AppReleaseNoteEntry {
 const List<AppReleaseNoteEntry> kPipeBuyerReleaseHistory =
     <AppReleaseNoteEntry>[
   AppReleaseNoteEntry(
+    version: '1.0.14',
+    build: 25,
+    dateLabel: 'December 2026',
+    tagLabel: 'IOS REDESIGN BATCHES 1-3',
+    title:
+        'Compact Marketplace Cards, Batch 1-3 iOS Rebuilds & Header Icon Fix',
+    summary:
+        'Follow-up iOS redesign release covering compact mobile listing cards, Batch 1-3 inner layout rebuilds across marketplace and admin sub-portals, and crisp dark-navy back arrows across white headers.',
+    screenshotAsset: 'assets/images/marketplace_demo_listing_showcase.jpg',
+    screenshotCaption:
+        'Compact Pipe & Tubing / Materials & Others Browse cards, segmented hubs, and redesigned iOS admin sub-portals.',
+    highlights: <String>[
+      'Compacted mobile marketplace listing cards with inline price-drop chips, top color-band stripes, and a dedicated Pipe & Tubing / Materials & Others switcher.',
+      'Rebuilt Batch 1 inner layouts across Dispatch, Timed Auctions, Messages, and Seller Profiles.',
+      'Added the compact Browse / Get Rates / My Apps segmented bar on Insurance Hub and iOS card polish across List Services, Vendor Apply, Directory, Shop, and Real Estate Hub.',
+      'Updated Directory Admin, Insurance Admin (2x2 mobile KPI grid), Tax Compliance Admin (3-KPI summary), Moderation & Reporting tabs, Roles, and Scoped Staff views.',
+      'Fixed white-on-white back arrows across light iOS AppBars and added white checkmarks on active orange filter pills.',
+    ],
+  ),
+  AppReleaseNoteEntry(
     version: '1.0.13',
     build: 24,
     dateLabel: 'December 2026',
