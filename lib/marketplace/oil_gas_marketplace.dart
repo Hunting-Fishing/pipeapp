@@ -4075,76 +4075,85 @@ class _BrowsePageState extends State<_BrowsePage> {
                 );
               },
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            const SizedBox(height: 6),
+            Row(
               children: [
-                Text('${results.length} shown • ${_documents.length} loaded',
+                Expanded(
+                  child: Text(
+                    '${results.length} shown • ${_documents.length} loaded',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w700)),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    OutlinedButton.icon(
-                      key: const Key('browse_spec_table_toggle'),
-                      onPressed: () =>
-                          setState(() => _specTableMode = !_specTableMode),
-                      style: OutlinedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        backgroundColor: _specTableMode
-                            ? PipeBuyerColors.orangeSoft
-                            : Colors.white,
-                        foregroundColor: _specTableMode
-                            ? PipeBuyerColors.orangePressed
-                            : PipeBuyerColors.ink,
-                        side: BorderSide(
-                          color: _specTableMode
-                              ? PipeBuyerColors.orange
-                              : const Color(0xFFD8E0E9),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                      ),
-                      icon: Icon(
-                        _specTableMode
-                            ? Icons.grid_view_rounded
-                            : Icons.table_rows_outlined,
-                        size: 16,
-                      ),
-                      label: Text(
-                        _specTableMode ? 'Grid Cards' : 'Spec Table',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                     ),
-                    if (!_specTableMode) ...[
-                      MarketplaceGridDensityBar(
-                        mobileBrowse: _isNativeMobile(context),
-                        selectedColumns: _gridColumns,
-                        onChanged: (cols) =>
-                            setState(() => _gridColumns = cols),
-                      ),
-                    ],
-                    if (widget.category != null) ...[
-                      ActionChip(
-                          avatar: const Icon(Icons.close, size: 15),
-                          label: Text(widget.category!,
-                              style: const TextStyle(fontSize: 11)),
-                          onPressed: () => widget.onCategory(null))
-                    ],
-                  ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  key: const Key('browse_spec_table_toggle'),
+                  onPressed: () =>
+                      setState(() => _specTableMode = !_specTableMode),
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(0, 36),
+                    backgroundColor: _specTableMode
+                        ? PipeBuyerColors.orangeSoft
+                        : Colors.white,
+                    foregroundColor: _specTableMode
+                        ? PipeBuyerColors.orangePressed
+                        : PipeBuyerColors.ink,
+                    side: BorderSide(
+                      color: _specTableMode
+                          ? PipeBuyerColors.orange
+                          : PipeBuyerIosTokens.border,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                  ),
+                  icon: Icon(
+                    _specTableMode
+                        ? Icons.grid_view_rounded
+                        : Icons.table_rows_outlined,
+                    size: 15,
+                  ),
+                  label: Text(
+                    _specTableMode ? 'Grid Cards' : 'Spec Table',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ],
             ),
+            if (!_specTableMode || widget.category != null) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (!_specTableMode)
+                    MarketplaceGridDensityBar(
+                      mobileBrowse: _isNativeMobile(context),
+                      selectedColumns: _gridColumns,
+                      onChanged: (cols) => setState(() => _gridColumns = cols),
+                    ),
+                  if (widget.category != null)
+                    ActionChip(
+                      avatar: const Icon(Icons.close, size: 15),
+                      label: Text(
+                        widget.category!,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      onPressed: () => widget.onCategory(null),
+                    ),
+                ],
+              ),
+            ],
             if (activeNormalizedCategory == 'Site & Property') ...[
               const SizedBox(height: 8),
               Container(
@@ -6363,16 +6372,19 @@ class _ListingCard extends StatelessWidget {
                         final compactDrop = dropBadge == null
                             ? null
                             : RegExp(r'↓\s*[\d.]+%').firstMatch(dropBadge.label)?.group(0);
+                        final compactPrice = listing.price
+                            .replaceAll('.00', '')
+                            .replaceAll(' • Per ', '/');
                         return Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Expanded(
                               child: Text(
-                                listing.price,
+                                compactPrice,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: PipeBuyerTypography.tabularPrice(
-                                  fontSize: 13.5,
+                                  fontSize: 13,
                                   color: PipeBuyerIosTokens.navy,
                                   fontWeight: FontWeight.w800,
                                 ),
