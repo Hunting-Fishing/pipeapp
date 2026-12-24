@@ -8,6 +8,7 @@ import 'marketplace_command_client.dart';
 import 'marketplace_dispatch_distance.dart';
 import 'marketplace_dispatch_multi_service_selector.dart';
 import 'marketplace_dispatch_repository.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplaceDispatchMyRequestsPage extends StatefulWidget {
   const MarketplaceDispatchMyRequestsPage({super.key});
@@ -23,7 +24,8 @@ class _MarketplaceDispatchMyRequestsPageState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('My Requests')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'My Requests'),
         body: SafeArea(
           child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: _repository.myJobsQuery().limit(100).snapshots(),

@@ -428,7 +428,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
         return unauthorizedBody;
       }
       return Scaffold(
-        appBar: AppBar(title: const Text('Admin Portal Access')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Admin Portal Access'),
         body: unauthorizedBody,
       );
     }
@@ -2610,10 +2611,9 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => Scaffold(
-                          appBar: AppBar(
-                            title: const Text(
-                              'Moderation, Verification & Support Queues',
-                            ),
+                          backgroundColor: PipeBuyerIosTokens.canvas,
+                          appBar: buildIosAppBar(
+                            title: 'Moderation, Verification & Support Queues',
                           ),
                           body: const AdminModerationDashboard(),
                         ),
@@ -2961,10 +2961,9 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => Scaffold(
-                        appBar: AppBar(
-                          title: const Text(
-                            'Moderation, Verification & Support Queues',
-                          ),
+                        backgroundColor: PipeBuyerIosTokens.canvas,
+                        appBar: buildIosAppBar(
+                          title: 'Moderation, Verification & Support Queues',
                         ),
                         body: const AdminModerationDashboard(),
                       ),

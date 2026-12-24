@@ -392,12 +392,12 @@ class _PipeBuyerListServicesPageState extends State<PipeBuyerListServicesPage> {
                     ),
                     const SizedBox(height: 14),
                     Container(
-                      padding: const EdgeInsets.all(22),
+                      padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF0B192C), Color(0xFF153462)],
-                        ),
-                        borderRadius: BorderRadius.circular(18),
+                        color: PipeBuyerIosTokens.card,
+                        borderRadius: BorderRadius.circular(
+                            PipeBuyerIosTokens.cardRadius),
+                        border: Border.all(color: PipeBuyerIosTokens.border),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -408,16 +408,18 @@ class _PipeBuyerListServicesPageState extends State<PipeBuyerListServicesPage> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: PipeBuyerColors.orange,
+                              color: PipeBuyerIosTokens.orangeSoft,
                               borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                  color: PipeBuyerIosTokens.orangeBorder),
                             ),
                             child: const Text(
                               'GLOBAL DIRECTORY • NORTH AMERICA & WORLDWIDE',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: PipeBuyerIosTokens.orange,
                                 fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.7,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
                               ),
                             ),
                           ),
@@ -425,16 +427,18 @@ class _PipeBuyerListServicesPageState extends State<PipeBuyerListServicesPage> {
                           const Text(
                             'Put Your Service Company First When Oilfield Buyers Search',
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
+                              color: PipeBuyerIosTokens.navy,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           const SizedBox(height: 8),
                           const Text(
                             'Paid Priority listings rank above all basic directory records across Search for Services and Dispatch discovery worldwide, with clickable website/email links, safety badges (COR, ISNetworld, API, ISO), and direct RFQ routing.',
-                            style:
-                                TextStyle(color: Colors.white70, height: 1.4),
+                            style: TextStyle(
+                              color: PipeBuyerIosTokens.slate,
+                              height: 1.4,
+                            ),
                           ),
                         ],
                       ),

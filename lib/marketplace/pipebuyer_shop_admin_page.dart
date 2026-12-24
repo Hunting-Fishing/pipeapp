@@ -1141,7 +1141,8 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
             : 'Sign in with an approved administrator, Store manager, or catalog editor account with multi-factor authentication enabled to manage Store affiliate links, Amazon Associate tags, and vendor applications.';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Store & Affiliate Admin')),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(title: 'Store & Affiliate Admin'),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
@@ -1504,15 +1505,9 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: <Color>[PipeBuyerColors.ink, Color(0xFF1E293B)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: PipeBuyerColors.orange.withValues(alpha: .35),
-            ),
+            color: PipeBuyerIosTokens.card,
+            borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+            border: Border.all(color: PipeBuyerIosTokens.border),
           ),
           child: Wrap(
             spacing: 16,
@@ -1531,16 +1526,18 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: PipeBuyerColors.orange.withValues(alpha: .18),
+                        color: PipeBuyerIosTokens.orangeSoft,
                         borderRadius: BorderRadius.circular(999),
+                        border:
+                            Border.all(color: PipeBuyerIosTokens.orangeBorder),
                       ),
                       child: Text(
                         '${_session.roleDisplayLabel.toUpperCase()} • MULTI-PLATFORM AFFILIATE STUDIO',
                         style: const TextStyle(
-                          color: PipeBuyerColors.orange,
+                          color: PipeBuyerIosTokens.orange,
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.6,
                         ),
                       ),
                     ),
@@ -1548,17 +1545,17 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
                     const Text(
                       'Publish Products Across Amazon, AliExpress, Lazada, Shopee & 25+ Programs',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: PipeBuyerIosTokens.navy,
                         fontSize: 17,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         height: 1.22,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    const Text(
                       'Paste any affiliate link to auto-fill the product photo, title, brand, and orderable countries — shoppers automatically see only items that ship to their country.',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: .82),
+                        color: PipeBuyerIosTokens.slate,
                         fontSize: 12,
                         height: 1.35,
                       ),
@@ -1573,7 +1570,7 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
                   FilledButton.icon(
                     onPressed: () => _openProductEditor(),
                     style: FilledButton.styleFrom(
-                      backgroundColor: PipeBuyerColors.orange,
+                      backgroundColor: PipeBuyerIosTokens.orange,
                       foregroundColor: Colors.white,
                     ),
                     icon: const Icon(Icons.add_link_rounded, size: 18),
@@ -1582,10 +1579,10 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
                   OutlinedButton.icon(
                     onPressed: () => _tabController.animateTo(1),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(
-                        color: Colors.white.withValues(alpha: .35),
-                      ),
+                      foregroundColor: PipeBuyerIosTokens.navy,
+                      backgroundColor: PipeBuyerIosTokens.canvas,
+                      side:
+                          const BorderSide(color: PipeBuyerIosTokens.border),
                     ),
                     icon: const Icon(Icons.grid_view_rounded, size: 17),
                     label: const Text('Manage Visual Catalog'),
@@ -3620,10 +3617,10 @@ class _PipeBuyerShopAdminPageState extends State<PipeBuyerShopAdminPage>
                           Navigator.of(context).push<void>(
                             MaterialPageRoute<void>(
                               builder: (_) => Scaffold(
-                                appBar: AppBar(
-                                  title: const Text(
-                                    'User Permissions, Affiliate Access & Restrictions',
-                                  ),
+                                backgroundColor: PipeBuyerIosTokens.canvas,
+                                appBar: buildIosAppBar(
+                                  title:
+                                      'User Permissions, Affiliate Access & Restrictions',
                                 ),
                                 body:
                                     const MarketplaceAdminUserPermissionsPanel(),

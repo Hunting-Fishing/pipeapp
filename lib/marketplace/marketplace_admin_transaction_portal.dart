@@ -53,7 +53,8 @@ class _MarketplaceAdminTransactionPortalState
 
     if (!_isAuthorized) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Admin Access Required')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Admin Access Required'),
         body: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),

@@ -12,6 +12,7 @@ import '../core/design/pipe_buyer_theme.dart';
 import 'industrial_icon_assets.dart';
 import 'marketplace_location_picker.dart';
 import 'open_address_autocomplete.dart';
+import 'pipebuyer_ios_kit.dart';
 
 enum ServiceAreaMode { radius, places, regions }
 
@@ -347,21 +348,26 @@ class _MarketplaceServiceAreaPickerState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('Service area'),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(
+          title: 'Service area',
           actions: [
-            IconButton(
-              tooltip: 'Use my current location',
-              onPressed: _useCurrentLocation,
-              icon: const Icon(Icons.my_location_rounded),
+            Center(
+              child: IosHeaderIconButton(
+                tooltip: 'Use my current location',
+                onPressed: _useCurrentLocation,
+                icon: Icons.my_location_rounded,
+              ),
             ),
-            const SizedBox(width: 4),
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: FilledButton.icon(
-                onPressed: _save,
-                icon: const Icon(Icons.check_rounded, size: 18),
-                label: const Text('Save'),
+            const SizedBox(width: 6),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: IosHeaderPrimaryPill(
+                  onPressed: _save,
+                  icon: Icons.check_rounded,
+                  label: 'Save',
+                ),
               ),
             ),
           ],
@@ -1131,40 +1137,31 @@ class _ServiceAreaHero extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-          ),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x21000000),
-              blurRadius: 20,
-              offset: Offset(0, 9),
-            ),
-          ],
+          color: PipeBuyerIosTokens.card,
+          borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+          border: Border.all(color: PipeBuyerIosTokens.border),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: 78,
-              height: 78,
+              width: 72,
+              height: 72,
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(15),
+                color: PipeBuyerIosTokens.canvas,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: PipeBuyerIosTokens.border),
               ),
               child: const IndustrialAssetIcon(
                 label: 'Service area coverage',
                 assetPath: IndustrialIconAssets.routeMap,
-                size: 66,
+                size: 60,
                 borderRadius: 11,
                 fallback: Icon(
                   Icons.route_outlined,
-                  color: PipeBuyerColors.orange,
-                  size: 38,
+                  color: PipeBuyerIosTokens.orange,
+                  size: 36,
                 ),
               ),
             ),
@@ -1176,9 +1173,9 @@ class _ServiceAreaHero extends StatelessWidget {
                   const Text(
                     'OPERATING COVERAGE',
                     style: TextStyle(
-                      color: PipeBuyerColors.orange,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
+                      color: PipeBuyerIosTokens.orange,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
                       letterSpacing: .75,
                     ),
                   ),
@@ -1186,10 +1183,10 @@ class _ServiceAreaHero extends StatelessWidget {
                   const Text(
                     'Where do you provide service?',
                     style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
+                      color: PipeBuyerIosTokens.navy,
+                      fontSize: 19,
                       height: 1.18,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -1203,7 +1200,7 @@ class _ServiceAreaHero extends StatelessWidget {
                         'Define broader state, province, regional, or country coverage.',
                     },
                     style: const TextStyle(
-                      color: Colors.white70,
+                      color: PipeBuyerIosTokens.slate,
                       fontSize: 12.5,
                       height: 1.4,
                     ),

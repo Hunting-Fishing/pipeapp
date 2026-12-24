@@ -24,7 +24,7 @@ void main() {
   });
 
   test('analytics and alerts use the permanent top tab without duplicate cards', () {
-    expect(source.contains("text: 'Analytics & alerts'"), isTrue);
+    expect(source.contains("label: 'Analytics & alerts'"), isTrue);
     expect(source.contains('Open analytics & alerts'), isFalse);
     expect(
       RegExp(r"title:\s*'Analytics & alerts'").allMatches(source).length,

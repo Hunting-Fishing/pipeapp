@@ -315,7 +315,8 @@ class _DispatchJobRouteDetails extends StatelessWidget {
       FilledButton.icon(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => Scaffold(
-                  appBar: AppBar(title: const Text('Dispatch')),
+                  backgroundColor: PipeBuyerIosTokens.canvas,
+                  appBar: buildIosAppBar(title: 'Dispatch'),
                   body: const MarketplaceDispatchPage()))),
           icon: const Icon(Icons.dashboard_outlined),
           label: Text(
@@ -372,12 +373,11 @@ class _MarketplaceDispatchPageState extends State<MarketplaceDispatchPage> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          appBar: AppBar(
-            title: Text(
-              accountState.providerRegistered
-                  ? 'Dispatch company profile'
-                  : 'Join Pipe Buyer Dispatch',
-            ),
+          backgroundColor: PipeBuyerIosTokens.canvas,
+          appBar: buildIosAppBar(
+            title: accountState.providerRegistered
+                ? 'Dispatch company profile'
+                : 'Join Pipe Buyer Dispatch',
           ),
           body: accountState.providerRegistered
               ? const MarketplaceDispatchCompanyProfilePage()

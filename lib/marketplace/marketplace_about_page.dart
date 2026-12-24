@@ -232,19 +232,9 @@ class _BrandHero extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-          ),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x22000000),
-              blurRadius: 28,
-              offset: Offset(0, 12),
-            ),
-          ],
+          color: PipeBuyerIosTokens.card,
+          borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+          border: Border.all(color: PipeBuyerIosTokens.border),
         ),
         child: Stack(
           children: [
@@ -256,7 +246,7 @@ class _BrandHero extends StatelessWidget {
                 height: 220,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: PipeBuyerColors.orange.withValues(alpha: .09),
+                  color: PipeBuyerIosTokens.orangeSoft.withValues(alpha: .7),
                 ),
               ),
             ),
@@ -264,10 +254,10 @@ class _BrandHero extends StatelessWidget {
               left: 0,
               top: 0,
               bottom: 0,
-              child: Container(width: 6, color: PipeBuyerColors.orange),
+              child: Container(width: 4, color: PipeBuyerIosTokens.orange),
             ),
             Padding(
-              padding: const EdgeInsets.all(26),
+              padding: const EdgeInsets.all(24),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final compact = constraints.maxWidth < 680;
@@ -276,8 +266,9 @@ class _BrandHero extends StatelessWidget {
                     height: compact ? 78 : 96,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      color: PipeBuyerIosTokens.canvas,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: PipeBuyerIosTokens.border),
                     ),
                     child: Image.asset(
                       'assets/images/pipe_buyer_logo.png',
@@ -300,15 +291,15 @@ class _BrandHero extends StatelessWidget {
                               .textTheme
                               .headlineMedium
                               ?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
+                                color: PipeBuyerIosTokens.navy,
+                                fontWeight: FontWeight.w800,
                               ),
                         ),
                         const SizedBox(height: 7),
                         const Text(
                           'Marketplace infrastructure for pipe, equipment, logistics, field operations, and industrial transactions.',
                           style: TextStyle(
-                            color: Colors.white70,
+                            color: PipeBuyerIosTokens.slate,
                             fontSize: 14.5,
                             height: 1.5,
                           ),

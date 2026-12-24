@@ -215,22 +215,13 @@ class _PipeBuyerInsuranceProviderApplyPageState
 
   Widget _buildHeroCard(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[
-            PipeBuyerColors.ink,
-            PipeBuyerColors.graphite,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: PipeBuyerColors.orange.withValues(alpha: .35),
-        ),
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
-      child: Column(
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
@@ -240,33 +231,32 @@ class _PipeBuyerInsuranceProviderApplyPageState
               _PillBadge(
                 icon: Icons.verified_user_outlined,
                 label: 'CARRIER, MGA & BROKER ONBOARDING',
-                backgroundColor: PipeBuyerColors.orange.withValues(alpha: .18),
-                foregroundColor: PipeBuyerColors.orange,
+                backgroundColor: PipeBuyerIosTokens.orangeSoft,
+                foregroundColor: PipeBuyerIosTokens.orange,
               ),
               _PillBadge(
                 icon: Icons.public_rounded,
                 label: 'US & CANADA ENERGY MARKETS',
-                backgroundColor:
-                    PipeBuyerColors.industrialBlue.withValues(alpha: .28),
-                foregroundColor: Colors.white,
+                backgroundColor: PipeBuyerIosTokens.blueSoft,
+                foregroundColor: PipeBuyerIosTokens.blue,
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          const Text(
+          SizedBox(height: 12),
+          Text(
             'Become a Verified Insurance Provider on Pipe Buyer',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.4,
+              color: PipeBuyerIosTokens.navy,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.35,
             ),
           ),
-          const SizedBox(height: 8),
-          const Text(
+          SizedBox(height: 8),
+          Text(
             'Connect directly with oilfield hauling fleets, drilling & workover contractors, pipe yards, and industrial operators actively requesting MSA-compliant commercial insurance quotes.',
             style: TextStyle(
-              color: Color(0xFFD0D8E4),
+              color: PipeBuyerIosTokens.slate,
               fontSize: 13.5,
               height: 1.45,
               fontWeight: FontWeight.w500,

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_command_client.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplaceStripeConnectReturnPage extends StatefulWidget {
   const MarketplaceStripeConnectReturnPage({
@@ -157,7 +158,8 @@ class _MarketplaceStripeConnectReturnPageState
     final statusLabel = _friendlyStatus(_transferStatus);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Seller payouts')),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(title: 'Seller payouts'),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

@@ -438,17 +438,11 @@ class _PipeBuyerShopVendorApplyPageState
 
   Widget _buildHeroBanner(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: <Color>[PipeBuyerColors.ink, PipeBuyerColors.graphite],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: PipeBuyerColors.orange.withValues(alpha: .35),
-        ),
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -456,16 +450,17 @@ class _PipeBuyerShopVendorApplyPageState
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: PipeBuyerColors.orange.withValues(alpha: .18),
+              color: PipeBuyerIosTokens.orangeSoft,
               borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: PipeBuyerIosTokens.orangeBorder),
             ),
             child: const Text(
               'REQUEST TO LIST ON PIPE BUYER • OEM, DEALER & BRAND PORTAL',
               style: TextStyle(
-                color: PipeBuyerColors.orange,
+                color: PipeBuyerIosTokens.orange,
                 fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.0,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
               ),
             ),
           ),
@@ -473,17 +468,17 @@ class _PipeBuyerShopVendorApplyPageState
           const Text(
             'Request to List Your Equipment, Tools & Brand Catalog on Pipe Buyer',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
+              color: PipeBuyerIosTokens.navy,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
               height: 1.2,
             ),
           ),
           const SizedBox(height: 8),
-          Text(
+          const Text(
             'Built for heavy equipment OEMs & authorized dealers (Caterpillar, Brandt Tractor, John Deere, Komatsu), professional tool & diagnostic manufacturers (Milwaukee, Snap-on, RIDGID, Lincoln Electric), and industrial distributors across North America. No consumer sign-in required — your request notifies our Partnerships & Store Admin team immediately.',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: .84),
+              color: PipeBuyerIosTokens.slate,
               fontSize: 13.5,
               height: 1.45,
             ),
@@ -1384,20 +1379,20 @@ class _HeroFeaturePill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .08),
+        color: PipeBuyerIosTokens.canvas,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: .16)),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: PipeBuyerColors.orange),
+          Icon(icon, size: 14, color: PipeBuyerIosTokens.orange),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
               label,
               style: const TextStyle(
-                color: Colors.white,
+                color: PipeBuyerIosTokens.navy,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
               ),

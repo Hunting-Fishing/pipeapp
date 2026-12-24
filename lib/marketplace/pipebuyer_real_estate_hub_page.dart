@@ -9,6 +9,7 @@ import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_deep_links.dart';
 import 'marketplace_exp_realty.dart';
 import 'marketplace_real_estate_demo_listings.dart';
+import 'pipebuyer_ios_kit.dart';
 
 /// Mobile iOS-styled Real Estate & Brokerage Program Hub (/real-estate).
 ///
@@ -513,25 +514,11 @@ class _PipeBuyerRealEstateHubPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _iosCanvas,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: _iosBorder),
-        ),
-        title: const Text(
-          'Real Estate & Brokerages',
-          style: TextStyle(
-            color: _iosInk,
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.3,
-          ),
-        ),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Real Estate & Brokerages',
       ),
+      bottomNavigationBar: const IosQuickNavBar(),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -547,6 +534,19 @@ class _PipeBuyerRealEstateHubPageState
                   _buildShowcaseTab()
                 else
                   _buildApplyTab(),
+                const SizedBox(height: 18),
+                const Center(
+                  child: Text(
+                    kPipeBuyerCopyrightLine,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: PipeBuyerIosTokens.slate,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const Center(child: IosVersionFooter()),
               ],
             ),
           ),
@@ -558,17 +558,9 @@ class _PipeBuyerRealEstateHubPageState
   Widget _buildHeroCard() {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            PipeBuyerColors.studioSlateTop,
-            PipeBuyerColors.studioSlate,
-            PipeBuyerColors.studioSlateDeep,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: PipeBuyerColors.studioRim),
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -581,14 +573,14 @@ class _PipeBuyerRealEstateHubPageState
               _pillBadge(
                 icon: Icons.real_estate_agent_outlined,
                 label: 'US & Canada Brokerage Program',
-                bg: PipeBuyerColors.orange.withValues(alpha: 0.2),
-                fg: const Color(0xFFFFB27A),
+                bg: PipeBuyerIosTokens.orangeSoft,
+                fg: PipeBuyerIosTokens.orange,
               ),
               _pillBadge(
                 icon: Icons.gavel_outlined,
                 label: '0% Commission • Flat Fee or Branch Plan',
-                bg: const Color(0xFF059669).withValues(alpha: 0.22),
-                fg: const Color(0xFF6EE7B7),
+                bg: PipeBuyerIosTokens.greenSoft,
+                fg: PipeBuyerIosTokens.green,
               ),
             ],
           ),
@@ -596,10 +588,10 @@ class _PipeBuyerRealEstateHubPageState
           const Text(
             'Commercial, Industrial & Oil-Lease Real Estate',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.4,
+              color: PipeBuyerIosTokens.navy,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.35,
               height: 1.18,
             ),
           ),
@@ -609,7 +601,7 @@ class _PipeBuyerRealEstateHubPageState
             'and farm & ranch agents marketing properties with active oil & gas '
             'surface leases or mineral rights across North America.',
             style: TextStyle(
-              color: Color(0xFFCBD5E1),
+              color: PipeBuyerIosTokens.slate,
               fontSize: 13.5,
               height: 1.45,
             ),
@@ -622,7 +614,7 @@ class _PipeBuyerRealEstateHubPageState
               FilledButton.icon(
                 onPressed: () => setState(() => _selectedTab = 1),
                 style: FilledButton.styleFrom(
-                  backgroundColor: PipeBuyerColors.orange,
+                  backgroundColor: PipeBuyerIosTokens.orange,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -637,8 +629,9 @@ class _PipeBuyerRealEstateHubPageState
               OutlinedButton.icon(
                 onPressed: () => setState(() => _selectedTab = 0),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFF475569)),
+                  foregroundColor: PipeBuyerIosTokens.navy,
+                  backgroundColor: PipeBuyerIosTokens.canvas,
+                  side: const BorderSide(color: PipeBuyerIosTokens.border),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

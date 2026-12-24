@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'marketplace_dispatch_service_taxonomy.dart';
+import 'pipebuyer_ios_kit.dart';
 
 enum DispatchEquipmentType {
   truckTractor,
@@ -652,7 +653,8 @@ class _MarketplaceDispatchEquipmentCapabilitiesPageState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Fleet & equipment capabilities')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Fleet & equipment capabilities'),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _edit(
             const DispatchEquipmentCapabilityDraft(

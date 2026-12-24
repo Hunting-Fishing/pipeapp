@@ -176,7 +176,8 @@ class _PipeBuyerPartnerAdminPageState extends State<PipeBuyerPartnerAdminPage>
 
     if (!_authorized) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Partner Program Admin')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Partner Program Admin'),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),

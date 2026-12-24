@@ -876,10 +876,8 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
     if (!_settings.storeEnabled) {
       return Scaffold(
         backgroundColor: _kStoreCanvas,
-        appBar: AppBar(
-          backgroundColor: _kShopeeOrange,
-          foregroundColor: Colors.white,
-          title: const Text('Pipe Buyer Store'),
+        appBar: buildIosAppBar(
+          title: 'Pipe Buyer Store',
           bottom: const PipeBuyerGlobalHubBar(
             currentHub: PipeBuyerGlobalHub.shopStore,
           ),
@@ -1369,16 +1367,9 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
         final mainBanner = Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: <Color>[
-                Color(0xFF0F172A),
-                Color(0xFF1E293B),
-                Color(0xFF3B1D14),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(10),
+            color: PipeBuyerIosTokens.card,
+            borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+            border: Border.all(color: PipeBuyerIosTokens.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1387,16 +1378,17 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
-                  color: _kShopeeOrange,
-                  borderRadius: BorderRadius.circular(4),
+                  color: PipeBuyerIosTokens.orangeSoft,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: PipeBuyerIosTokens.orangeBorder),
                 ),
                 child: const Text(
                   'FIELD-PROVEN JOBSITE DEALS',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: PipeBuyerIosTokens.orange,
                     fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
                   ),
                 ),
               ),
@@ -1404,17 +1396,17 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
               const Text(
                 'Shop Pipefitting, Welding, Power Tools, Rigging & Safety Gear',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: PipeBuyerIosTokens.navy,
                   fontSize: 19,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                   height: 1.2,
                 ),
               ),
               const SizedBox(height: 5),
-              Text(
+              const Text(
                 'Top-rated industrial equipment & jobsite essentials from trusted trade brands.',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: .82),
+                  color: PipeBuyerIosTokens.slate,
                   fontSize: 12.5,
                 ),
               ),
@@ -1438,19 +1430,21 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
                       ),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? _kShopeeOrange
-                            : Colors.white.withValues(alpha: .12),
+                            ? PipeBuyerIosTokens.orange
+                            : PipeBuyerIosTokens.canvas,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
                           color: isSelected
-                              ? _kShopeeOrange
-                              : Colors.white.withValues(alpha: .24),
+                              ? PipeBuyerIosTokens.orange
+                              : PipeBuyerIosTokens.border,
                         ),
                       ),
                       child: Text(
                         entry.$1,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: isSelected
+                              ? Colors.white
+                              : PipeBuyerIosTokens.navy,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),

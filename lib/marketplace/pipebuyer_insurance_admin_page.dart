@@ -233,7 +233,8 @@ class _PipeBuyerInsuranceAdminPageState
 
     if (!_authorized) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Commercial Insurance Admin')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Commercial Insurance Admin'),
         body: Center(
           child: Container(
             padding: const EdgeInsets.all(24),

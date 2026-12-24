@@ -17,6 +17,7 @@ import 'marketplace_listing_media.dart';
 import 'marketplace_deep_links.dart';
 import 'marketplace_data_state.dart';
 import 'marketplace_dispatch_public_detail.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplacePublicProfilePage extends StatefulWidget {
   const MarketplacePublicProfilePage({
@@ -159,7 +160,9 @@ class _MarketplacePublicProfilePageState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(
+          title: 'Seller storefront',
           leading: IconButton(
             tooltip: 'Return to Pipe Buyer',
             onPressed: () {
@@ -169,14 +172,18 @@ class _MarketplacePublicProfilePageState
                 context.go('/');
               }
             },
-            icon: const Icon(Icons.arrow_back_rounded),
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
           ),
-          title: const Text('Seller storefront'),
           actions: [
-            IconButton(
-              tooltip: 'Marketplace home',
-              onPressed: () => context.go('/'),
-              icon: const Icon(Icons.home_outlined),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: IosHeaderIconButton(
+                  tooltip: 'Marketplace home',
+                  onPressed: () => context.go('/'),
+                  icon: Icons.home_outlined,
+                ),
+              ),
             ),
           ],
         ),
@@ -560,19 +567,9 @@ class _StorefrontHero extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x22000000),
-            blurRadius: 28,
-            offset: Offset(0, 12),
-          ),
-        ],
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: Stack(
         children: [
@@ -584,7 +581,7 @@ class _StorefrontHero extends StatelessWidget {
               height: 220,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: PipeBuyerColors.orange.withValues(alpha: .08),
+                color: PipeBuyerIosTokens.orangeSoft.withValues(alpha: .7),
               ),
             ),
           ),
@@ -592,7 +589,7 @@ class _StorefrontHero extends StatelessWidget {
             left: 0,
             top: 0,
             bottom: 0,
-            child: Container(width: 5, color: PipeBuyerColors.orange),
+            child: Container(width: 4, color: PipeBuyerIosTokens.orange),
           ),
           Padding(
             padding: const EdgeInsets.all(24),
@@ -671,8 +668,8 @@ class _StorefrontHero extends StatelessWidget {
                                 .textTheme
                                 .headlineMedium
                                 ?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
+                                  color: PipeBuyerIosTokens.navy,
+                                  fontWeight: FontWeight.w800,
                                 ),
                           ),
                           if (location.isNotEmpty) ...[
@@ -682,14 +679,14 @@ class _StorefrontHero extends StatelessWidget {
                                 const Icon(
                                   Icons.location_on_outlined,
                                   size: 18,
-                                  color: Colors.white70,
+                                  color: PipeBuyerIosTokens.slate,
                                 ),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
                                     location,
                                     style: const TextStyle(
-                                      color: Colors.white70,
+                                      color: PipeBuyerIosTokens.slate,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -711,26 +708,27 @@ class _StorefrontHero extends StatelessWidget {
                     Text(
                       '$listingCount${hasMoreListings ? '+' : ''}',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: PipeBuyerIosTokens.navy,
                         fontSize: 30,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     const Text(
                       'ACTIVE LISTINGS',
                       style: TextStyle(
-                        color: Colors.white60,
+                        color: PipeBuyerIosTokens.slate,
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: .9,
+                        letterSpacing: .8,
                       ),
                     ),
                     if (isOwnProfile && onEdit != null) ...[
                       const SizedBox(height: 14),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white38),
+                          foregroundColor: PipeBuyerIosTokens.navy,
+                          side: const BorderSide(color: PipeBuyerIosTokens.border),
+                          backgroundColor: PipeBuyerIosTokens.canvas,
                         ),
                         onPressed: onEdit,
                         icon: const Icon(Icons.edit_outlined),
@@ -746,7 +744,7 @@ class _StorefrontHero extends StatelessWidget {
                     children: [
                       identity,
                       const SizedBox(height: 20),
-                      const Divider(color: Colors.white12),
+                      const Divider(color: PipeBuyerIosTokens.divider),
                       const SizedBox(height: 10),
                       actions,
                     ],

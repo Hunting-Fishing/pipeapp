@@ -498,19 +498,9 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1C000000),
-            blurRadius: 22,
-            offset: Offset(0, 10),
-          ),
-        ],
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -520,12 +510,12 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
             assetPath: business
                 ? IndustrialIconAssets.industrialSite
                 : IndustrialIconAssets.workerId,
-            size: wide ? 122 : 88,
+            size: wide ? 104 : 76,
             borderRadius: 16,
             fallback: Icon(
               business ? Icons.business_outlined : Icons.person_outline,
-              color: Colors.white70,
-              size: wide ? 58 : 42,
+              color: PipeBuyerIosTokens.navy,
+              size: wide ? 48 : 36,
             ),
           );
           final copy = Column(
@@ -534,22 +524,22 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
               const Text(
                 'PIPE BUYER PROFILE',
                 style: TextStyle(
-                  color: PipeBuyerColors.orange,
+                  color: PipeBuyerIosTokens.orange,
                   fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.15,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.0,
                 ),
               ),
-              const SizedBox(height: 7),
+              const SizedBox(height: 6),
               Text(
                 name.isEmpty
                     ? (business ? 'Build your company storefront' : 'Build your seller identity')
                     : name,
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -.35,
+                  color: PipeBuyerIosTokens.navy,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.3,
                 ),
               ),
               const SizedBox(height: 6),
@@ -558,7 +548,7 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
                     ? 'Manage the public information buyers see and the private business information used to operate your account.'
                     : 'Manage the seller information buyers see while keeping private contact and account data protected.',
                 style: const TextStyle(
-                  color: Colors.white70,
+                  color: PipeBuyerIosTokens.slate,
                   height: 1.4,
                 ),
               ),
@@ -567,14 +557,14 @@ class _MarketplaceProfilePageState extends State<MarketplaceProfilePage> {
                 Row(
                   children: [
                     const Icon(Icons.location_on_outlined,
-                        color: PipeBuyerColors.orange, size: 17),
+                        color: PipeBuyerIosTokens.orange, size: 17),
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
                         location,
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
+                          color: PipeBuyerIosTokens.navy,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

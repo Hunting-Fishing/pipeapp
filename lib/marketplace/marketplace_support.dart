@@ -216,18 +216,20 @@ class _NewSupportCaseFormState extends State<_NewSupportCaseForm> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-                  ),
-                  borderRadius: BorderRadius.circular(18),
+                  color: PipeBuyerIosTokens.card,
+                  borderRadius:
+                      BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+                  border: Border.all(color: PipeBuyerIosTokens.border),
                 ),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.shield_outlined,
-                        color: PipeBuyerColors.orange, size: 26),
+                    IosIconTile(
+                      icon: Icons.shield_outlined,
+                      color: PipeBuyerIosTokens.orange,
+                      background: PipeBuyerIosTokens.orangeSoft,
+                      size: 40,
+                    ),
                     SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -236,15 +238,18 @@ class _NewSupportCaseFormState extends State<_NewSupportCaseForm> {
                           Text(
                             'Private support channel',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: PipeBuyerIosTokens.navy,
                               fontSize: 16,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           SizedBox(height: 4),
                           Text(
                             'Case details and replies are visible only to your account and authorized support administrators.',
-                            style: TextStyle(color: Colors.white70, height: 1.4),
+                            style: TextStyle(
+                              color: PipeBuyerIosTokens.slate,
+                              height: 1.4,
+                            ),
                           ),
                         ],
                       ),

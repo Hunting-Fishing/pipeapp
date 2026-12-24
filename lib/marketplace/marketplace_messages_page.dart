@@ -2633,7 +2633,8 @@ class MarketplaceConversationRoutePage extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Marketplace conversation')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Marketplace conversation'),
         body: Center(
           child: FilledButton(
             onPressed: () => context.go('/'),
@@ -2700,7 +2701,8 @@ class _ConversationRouteFailure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Marketplace conversation')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Marketplace conversation'),
         body: MarketplaceDataStateView(
           kind: MarketplaceDataStateKind.unavailable,
           icon: Icons.forum_outlined,

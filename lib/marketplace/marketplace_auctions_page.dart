@@ -146,7 +146,8 @@ class _MarketplaceAuctionRoutePageState
           }
           if (snapshot.hasError) {
             return Scaffold(
-              appBar: AppBar(title: const Text('Timed Buying')),
+              backgroundColor: PipeBuyerIosTokens.canvas,
+              appBar: buildIosAppBar(title: 'Timed Buying'),
               body: _AuctionLoadError(
                 details:
                     'Check your connection or account access, then try again.',
@@ -157,13 +158,19 @@ class _MarketplaceAuctionRoutePageState
           final docs = snapshot.data?.docs ?? const [];
           if (docs.isEmpty) {
             return Scaffold(
-              appBar: AppBar(
-                title: const Text('Timed Buying'),
+              backgroundColor: PipeBuyerIosTokens.canvas,
+              appBar: buildIosAppBar(
+                title: 'Timed Buying',
                 actions: [
-                  IconButton(
-                    tooltip: 'Marketplace home',
-                    onPressed: () => context.go('/'),
-                    icon: const Icon(Icons.home_outlined),
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: IosHeaderIconButton(
+                        tooltip: 'Marketplace home',
+                        onPressed: () => context.go('/'),
+                        icon: Icons.home_outlined,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -511,19 +518,9 @@ class _AuctionPageHero extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1D000000),
-              blurRadius: 20,
-              offset: Offset(0, 9),
-            ),
-          ],
+          color: PipeBuyerIosTokens.card,
+          borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+          border: Border.all(color: PipeBuyerIosTokens.border),
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -534,26 +531,29 @@ class _AuctionPageHero extends StatelessWidget {
                 const Text(
                   'PIPE BUYER TIMED BUYING',
                   style: TextStyle(
-                    color: PipeBuyerColors.orange,
+                    color: PipeBuyerIosTokens.orange,
                     fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.0,
                   ),
                 ),
                 const SizedBox(height: 6),
                 const Text(
                   'Timed Buying',
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
+                    color: PipeBuyerIosTokens.navy,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
                     letterSpacing: -.4,
                   ),
                 ),
                 const SizedBox(height: 5),
                 const Text(
                   'Use timed offers for oilfield pipe, equipment and industrial inventory with clear closing times and auditable offer activity.',
-                  style: TextStyle(color: Colors.white70, height: 1.4),
+                  style: TextStyle(
+                    color: PipeBuyerIosTokens.slate,
+                    height: 1.4,
+                  ),
                 ),
                 const SizedBox(height: 13),
                 Wrap(
@@ -577,8 +577,9 @@ class _AuctionPageHero extends StatelessWidget {
                   icon: const Icon(Icons.info_outline_rounded),
                   label: const Text('Time legend'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white30),
+                    foregroundColor: PipeBuyerIosTokens.navy,
+                    side: const BorderSide(color: PipeBuyerIosTokens.border),
+                    backgroundColor: PipeBuyerIosTokens.canvas,
                   ),
                 ),
                 FilledButton.icon(
@@ -617,9 +618,9 @@ class _AuctionMetric extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .07),
+          color: PipeBuyerIosTokens.canvas,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white12),
+          border: Border.all(color: PipeBuyerIosTokens.border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -627,17 +628,17 @@ class _AuctionMetric extends StatelessWidget {
             Text(
               '$value',
               style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
+                color: PipeBuyerIosTokens.navy,
+                fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(width: 6),
             Text(
               label,
               style: const TextStyle(
-                color: Colors.white60,
+                color: PipeBuyerIosTokens.slate,
                 fontSize: 9.5,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w800,
                 letterSpacing: .45,
               ),
             ),
@@ -1500,12 +1501,9 @@ class _AuctionDetailHero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-        ),
-        borderRadius: BorderRadius.circular(18),
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1514,12 +1512,13 @@ class _AuctionDetailHero extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: PipeBuyerColors.orange,
+              color: PipeBuyerIosTokens.orangeSoft,
               borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: PipeBuyerIosTokens.orangeBorder),
             ),
             child: const Icon(
               Icons.timer_outlined,
-              color: Colors.white,
+              color: PipeBuyerIosTokens.orange,
               size: 24,
             ),
           ),
@@ -1550,7 +1549,7 @@ class _AuctionDetailHero extends StatelessWidget {
                       start: start,
                       end: end,
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: PipeBuyerIosTokens.slate,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1561,10 +1560,10 @@ class _AuctionDetailHero extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w900,
-                    height: 1.12,
+                    color: PipeBuyerIosTokens.navy,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    height: 1.14,
                   ),
                 ),
               ],
@@ -1591,12 +1590,9 @@ class _AuctionArtworkFallback extends StatelessWidget {
       height: 230,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-        ),
-        borderRadius: BorderRadius.circular(18),
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: IndustrialAssetIcon(
         label: '${data['productType'] ?? data['title'] ?? 'Timed Buying'}',
@@ -1605,7 +1601,7 @@ class _AuctionArtworkFallback extends StatelessWidget {
         borderRadius: 16,
         fallback: const Icon(
           Icons.timer_rounded,
-          color: Colors.white70,
+          color: PipeBuyerIosTokens.slate,
           size: 76,
         ),
       ),
@@ -1642,8 +1638,9 @@ class _AuctionBidSummary extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: PipeBuyerColors.ink,
-          borderRadius: BorderRadius.circular(18),
+          color: PipeBuyerIosTokens.card,
+          borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+          border: Border.all(color: PipeBuyerIosTokens.border),
         ),
         child: Wrap(
           spacing: 24,
@@ -1660,9 +1657,9 @@ class _AuctionBidSummary extends StatelessWidget {
                   Text(
                     current > 0 ? 'LEADING OFFER' : 'OPENING OFFER',
                     style: const TextStyle(
-                      color: Colors.white54,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
+                      color: PipeBuyerIosTokens.slate,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
                       letterSpacing: .8,
                     ),
                   ),
@@ -1670,16 +1667,16 @@ class _AuctionBidSummary extends StatelessWidget {
                   Text(
                     marketplaceMoney(displayedAmount),
                     style: const TextStyle(
-                      color: PipeBuyerColors.orange,
+                      color: PipeBuyerIosTokens.orange,
                       fontSize: 32,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   if (pricingBasis.isNotEmpty)
                     Text(
                       pricingBasis,
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: PipeBuyerIosTokens.navy,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1687,8 +1684,8 @@ class _AuctionBidSummary extends StatelessWidget {
                     Text(
                       '$quantity units • Offer total ${marketplaceMoney(displayedTotal)}',
                       style: const TextStyle(
-                        fontSize: 11,
-                        color: Colors.white60,
+                        fontSize: 11.5,
+                        color: PipeBuyerIosTokens.slate,
                       ),
                     ),
                 ],
@@ -1701,8 +1698,8 @@ class _AuctionBidSummary extends StatelessWidget {
                 Text(
                   '$bidCount ${bidCount == 1 ? 'timed offer' : 'timed offers'}',
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
+                    color: PipeBuyerIosTokens.navy,
+                    fontWeight: FontWeight.w800,
                     fontSize: 15,
                   ),
                 ),
@@ -1711,8 +1708,8 @@ class _AuctionBidSummary extends StatelessWidget {
                   start: start,
                   end: end,
                   style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    color: live ? PipeBuyerColors.danger : Colors.white70,
+                    fontWeight: FontWeight.w800,
+                    color: live ? PipeBuyerColors.danger : PipeBuyerIosTokens.slate,
                   ),
                 ),
               ],

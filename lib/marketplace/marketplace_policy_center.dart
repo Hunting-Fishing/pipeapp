@@ -330,28 +330,31 @@ class _PolicyOverview extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-        ),
-        borderRadius: BorderRadius.circular(18),
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 680;
           final icon = Container(
-            width: 54,
-            height: 54,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: .14),
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: accent.withValues(alpha: .30)),
+              color: current
+                  ? PipeBuyerIosTokens.greenSoft
+                  : PipeBuyerIosTokens.orangeSoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: current
+                    ? PipeBuyerIosTokens.greenBorder
+                    : PipeBuyerIosTokens.orangeBorder,
+              ),
             ),
             child: Icon(
               current ? Icons.verified_user_outlined : Icons.policy_outlined,
               color: accent,
-              size: 28,
+              size: 26,
             ),
           );
           final copy = Column(
@@ -362,9 +365,9 @@ class _PolicyOverview extends StatelessWidget {
                     ? 'Your agreements are current'
                     : 'Review required policies',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: PipeBuyerIosTokens.navy,
                   fontSize: 20,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 6),
@@ -373,7 +376,7 @@ class _PolicyOverview extends StatelessWidget {
                     ? 'The exact versions and content hashes below are recorded for your account.'
                     : 'Open every required document. A new policy version always requires a new acceptance.',
                 style: const TextStyle(
-                  color: Colors.white70,
+                  color: PipeBuyerIosTokens.slate,
                   height: 1.45,
                 ),
               ),
@@ -384,15 +387,15 @@ class _PolicyOverview extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: policyCount == 0 ? 0 : reviewedCount / policyCount,
                     minHeight: 7,
-                    backgroundColor: Colors.white12,
-                    color: PipeBuyerColors.orange,
+                    backgroundColor: PipeBuyerIosTokens.canvas,
+                    color: PipeBuyerIosTokens.orange,
                   ),
                 ),
                 const SizedBox(height: 7),
                 Text(
                   '$reviewedCount of $policyCount documents reviewed',
                   style: const TextStyle(
-                    color: Colors.white60,
+                    color: PipeBuyerIosTokens.slate,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),

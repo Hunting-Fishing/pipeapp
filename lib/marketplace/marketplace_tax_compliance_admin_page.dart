@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/accessibility/pipe_status_feedback.dart';
 import 'marketplace_admin_access.dart';
 import 'marketplace_command_client.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplaceTaxComplianceAdminPage extends StatefulWidget {
   const MarketplaceTaxComplianceAdminPage({super.key});
@@ -512,13 +513,19 @@ class _MarketplaceTaxComplianceAdminPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tax Compliance Queue'),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Tax Compliance Queue',
         actions: [
-          IconButton(
-            onPressed: _load,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IosHeaderIconButton(
+                onPressed: _load,
+                icon: Icons.refresh_rounded,
+                tooltip: 'Refresh',
+              ),
+            ),
           ),
         ],
       ),
