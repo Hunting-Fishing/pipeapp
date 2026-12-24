@@ -985,7 +985,12 @@ class _UnifiedDirectoryFilterPanel extends StatelessWidget {
       padding: compact
           ? const EdgeInsets.fromLTRB(10, 8, 10, 8)
           : const EdgeInsets.fromLTRB(14, 10, 14, 12),
-      decoration: const BoxDecoration(color: Color(0xFF0E1B2E)),
+      decoration: const BoxDecoration(
+        color: PipeBuyerIosTokens.canvas,
+        border: Border(
+          bottom: BorderSide(color: PipeBuyerIosTokens.divider),
+        ),
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
@@ -1026,7 +1031,7 @@ class _UnifiedDirectoryFilterPanel extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Colors.white,
+                          color: PipeBuyerIosTokens.navy,
                           fontSize: width < 560 ? 13.5 : 15,
                           fontWeight: FontWeight.w900,
                         ),
@@ -1035,7 +1040,7 @@ class _UnifiedDirectoryFilterPanel extends StatelessWidget {
                     if (showPromoLink)
                       TextButton.icon(
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.amberAccent,
+                          foregroundColor: PipeBuyerIosTokens.orange,
                           visualDensity: VisualDensity.compact,
                         ),
                         onPressed: onListServices,
@@ -1407,7 +1412,7 @@ class _ModeBtn extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF0E1B2E) : Colors.transparent,
+          color: selected ? PipeBuyerIosTokens.orange : Colors.transparent,
           borderRadius: BorderRadius.circular(7),
         ),
         child: Row(
