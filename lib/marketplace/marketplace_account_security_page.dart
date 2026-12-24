@@ -13,6 +13,7 @@ import 'marketplace_payout_settings.dart';
 import 'marketplace_profile_page.dart';
 import 'marketplace_trust_readiness.dart';
 import 'regional_phone_field.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplaceAccountSecurityPage extends StatefulWidget {
   const MarketplaceAccountSecurityPage({
@@ -267,9 +268,8 @@ class _MarketplaceAccountSecurityPageState
     if (widget.embedded) return content;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Verification & Security'),
-      ),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(title: 'Verification & Security'),
       body: content,
     );
   }

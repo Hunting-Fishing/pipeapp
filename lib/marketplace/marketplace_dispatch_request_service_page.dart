@@ -11,6 +11,7 @@ import 'marketplace_dispatch_request_flow.dart';
 import 'marketplace_dispatch_request_repository.dart';
 import 'marketplace_location.dart';
 import 'marketplace_location_picker.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplaceDispatchRequestServicePage extends StatefulWidget {
   const MarketplaceDispatchRequestServicePage({super.key});
@@ -69,7 +70,8 @@ class _MarketplaceDispatchRequestServicePageState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Request Service')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Request Service'),
         body: SafeArea(
           child: Form(
             key: _form,

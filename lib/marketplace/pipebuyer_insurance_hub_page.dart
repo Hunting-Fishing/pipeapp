@@ -12,6 +12,7 @@ import 'pipebuyer_business_logo_widgets.dart';
 import 'pipebuyer_insurance_client.dart';
 import 'pipebuyer_insurance_provider_apply_page.dart';
 import 'pipebuyer_insurance_taxonomy.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_site_footer.dart';
 
 enum InsuranceHubTab {
@@ -431,32 +432,27 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PipeBuyerColors.canvas,
-      appBar: AppBar(
-        backgroundColor: PipeBuyerColors.ink,
-        foregroundColor: Colors.white,
-        title: MediaQuery.sizeOf(context).width < 680
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Insurance Hub',
+        titleSpacing: MediaQuery.sizeOf(context).width < 680 ? 0 : null,
+        titleWidget: MediaQuery.sizeOf(context).width < 680
             ? PipeBuyerBrandTitle(
                 title: 'Insurance',
                 onHome: () => MarketplaceNavigation.goHome(context),
-                onDark: true,
+                onDark: false,
               )
-            : const Text('COMMERCIAL & OILFIELD INSURANCE'),
+            : null,
         actions: [
           if (MediaQuery.sizeOf(context).width >= 720)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: TextButton.icon(
-                onPressed: _openProviderOnboarding,
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.white,
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: IosHeaderPrimaryPill(
+                  label: 'List Insurance Company',
+                  icon: Icons.domain_add_outlined,
+                  onPressed: _openProviderOnboarding,
                 ),
-                icon: const Icon(
-                  Icons.domain_add_outlined,
-                  size: 18,
-                  color: PipeBuyerColors.orange,
-                ),
-                label: const Text('List Insurance Company'),
               ),
             ),
         ],
@@ -501,21 +497,11 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
   Widget _buildHeroBanner(BuildContext context) {
     final isMobile = MediaQuery.sizeOf(context).width < 640;
     return Container(
-      padding: EdgeInsets.all(isMobile ? 18 : 26),
+      padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[
-            PipeBuyerColors.ink,
-            PipeBuyerColors.charcoal,
-            PipeBuyerColors.graphite,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: PipeBuyerColors.orange.withValues(alpha: .35),
-        ),
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,43 +510,42 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _HeroBadge(
+              const _HeroBadge(
                 icon: Icons.verified_user_rounded,
                 label: 'MSA-READY COMMERCIAL COVERAGE',
-                backgroundColor: PipeBuyerColors.orange.withValues(alpha: .20),
-                foregroundColor: PipeBuyerColors.orange,
+                backgroundColor: PipeBuyerIosTokens.orangeSoft,
+                foregroundColor: PipeBuyerIosTokens.orange,
               ),
-              _HeroBadge(
+              const _HeroBadge(
                 icon: Icons.bolt_rounded,
                 label: '24/7 COI & MULTI-CARRIER MATCHING',
-                backgroundColor:
-                    PipeBuyerColors.industrialBlue.withValues(alpha: .30),
-                foregroundColor: Colors.white,
+                backgroundColor: PipeBuyerIosTokens.blueSoft,
+                foregroundColor: PipeBuyerIosTokens.blue,
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Text(
             'Commercial & Oilfield Insurance Rate Hub',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: isMobile ? 23 : 32,
-              height: 1.1,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.5,
+              color: PipeBuyerIosTokens.navy,
+              fontSize: isMobile ? 21 : 30,
+              height: 1.14,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             'Browse verified commercial carriers, MGAs, and oil & gas specialty brokers across the US & Canada — or apply for fleet, rig, OCTG cargo, general liability, pollution, and umbrella rates directly from Pipe Buyer.',
             style: TextStyle(
-              color: const Color(0xFFD5DCE6),
+              color: PipeBuyerIosTokens.slate,
               fontSize: isMobile ? 13 : 14.5,
               height: 1.45,
               fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Wrap(
             spacing: 12,
             runSpacing: 10,
@@ -575,13 +560,14 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
                 key: const Key('hero_list_insurance_company'),
                 onPressed: _openProviderOnboarding,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: BorderSide(color: Colors.white.withValues(alpha: .35)),
+                  foregroundColor: PipeBuyerIosTokens.navy,
+                  backgroundColor: PipeBuyerIosTokens.canvas,
+                  side: const BorderSide(color: PipeBuyerIosTokens.border),
                 ),
                 icon: const Icon(
                   Icons.workspace_premium_outlined,
                   size: 19,
-                  color: PipeBuyerColors.orange,
+                  color: PipeBuyerIosTokens.orange,
                 ),
                 label: const Text('List Your Insurance Company'),
               ),
@@ -630,8 +616,77 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
           ),
         ];
 
-        final cardWidth =
-            wide ? (constraints.maxWidth - 20) / 3 : constraints.maxWidth;
+        if (!wide) {
+          final shortLabels = <InsuranceHubTab, String>{
+            InsuranceHubTab.browseProviders: 'Browse',
+            InsuranceHubTab.applyForRates: 'Get Rates',
+            InsuranceHubTab.myApplicationsAndCarriers: 'My Apps',
+          };
+          return Container(
+            padding: const EdgeInsets.all(3.5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE9EFF5),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                for (final item in tabs)
+                  Expanded(
+                    child: GestureDetector(
+                      key: item.key,
+                      onTap: () {
+                        setState(() => _activeTab = item.tab);
+                        if (item.tab ==
+                                InsuranceHubTab.myApplicationsAndCarriers &&
+                            _client.isSignedIn) {
+                          _loadMyApplications();
+                        }
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 8.5,
+                          horizontal: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _activeTab == item.tab
+                              ? Colors.white
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(9),
+                          boxShadow: _activeTab == item.tab
+                              ? const [
+                                  BoxShadow(
+                                    color: Color(0x140A2136),
+                                    blurRadius: 4,
+                                    offset: Offset(0, 1),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Text(
+                          shortLabels[item.tab] ?? item.title,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: _activeTab == item.tab
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: _activeTab == item.tab
+                                ? PipeBuyerIosTokens.orange
+                                : PipeBuyerIosTokens.slate,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        }
+
+        final cardWidth = (constraints.maxWidth - 20) / 3;
 
         return Wrap(
           spacing: 10,
@@ -2411,14 +2466,14 @@ class _InsuranceProviderCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: provider.featured
-              ? const Color(0xFFCBD5E1)
-              : const Color(0xFFE2E8F0),
+              ? PipeBuyerIosTokens.orangeBorder
+              : PipeBuyerIosTokens.border,
         ),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-            color: Color(0x0D0F172A),
-            blurRadius: 18,
-            offset: Offset(0, 6),
+            color: Color(0x0A0F172A),
+            blurRadius: 10,
+            offset: Offset(0, 2),
           ),
         ],
       ),

@@ -9,6 +9,7 @@ import '../core/config/public_release_config.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'industrial_icon_assets.dart';
 import 'marketplace_data_state.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_site_footer.dart';
 
 enum MarketplacePublicInformationKind {
@@ -70,7 +71,9 @@ class MarketplacePublicInformationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Pipe Buyer',
         leading: IconButton(
           tooltip: 'Return to Pipe Buyer',
           onPressed: () {
@@ -80,9 +83,8 @@ class MarketplacePublicInformationPage extends StatelessWidget {
               context.go('/');
             }
           },
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
         ),
-        title: const Text('Pipe Buyer'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -126,19 +128,9 @@ class _PublicPageHeader extends StatelessWidget {
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-            ),
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x21000000),
-                blurRadius: 24,
-                offset: Offset(0, 10),
-              ),
-            ],
+            color: PipeBuyerIosTokens.card,
+            borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+            border: Border.all(color: PipeBuyerIosTokens.border),
           ),
           child: Stack(
             children: [
@@ -150,7 +142,7 @@ class _PublicPageHeader extends StatelessWidget {
                   height: 210,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: PipeBuyerColors.orange.withValues(alpha: .08),
+                    color: PipeBuyerIosTokens.orangeSoft.withValues(alpha: .7),
                   ),
                 ),
               ),
@@ -160,12 +152,13 @@ class _PublicPageHeader extends StatelessWidget {
                   builder: (context, constraints) {
                     final compact = constraints.maxWidth < 620;
                     final artwork = Container(
-                      width: compact ? 78 : 104,
-                      height: compact ? 78 : 104,
+                      width: compact ? 76 : 98,
+                      height: compact ? 76 : 98,
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
+                        color: PipeBuyerIosTokens.canvas,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: PipeBuyerIosTokens.border),
                       ),
                       child: IndustrialAssetIcon(
                         label: kind.title,
@@ -175,12 +168,12 @@ class _PublicPageHeader extends StatelessWidget {
                             : kind == MarketplacePublicInformationKind.privacy
                                 ? IndustrialIconAssets.safetyShield
                                 : IndustrialIconAssets.industrialSite,
-                        size: compact ? 66 : 90,
+                        size: compact ? 62 : 84,
                         borderRadius: 11,
                         fallback: Icon(
                           kind.icon,
-                          color: PipeBuyerColors.orange,
-                          size: compact ? 34 : 46,
+                          color: PipeBuyerIosTokens.orange,
+                          size: compact ? 32 : 44,
                         ),
                       ),
                     );
@@ -190,27 +183,27 @@ class _PublicPageHeader extends StatelessWidget {
                         const Text(
                           'PIPE BUYER • TRUST & ACCOUNT',
                           style: TextStyle(
-                            color: PipeBuyerColors.orange,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
+                            color: PipeBuyerIosTokens.orange,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
                             letterSpacing: .72,
                           ),
                         ),
-                        const SizedBox(height: 7),
+                        const SizedBox(height: 6),
                         Text(
                           kind.title,
                           style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 27,
-                            height: 1.12,
-                            fontWeight: FontWeight.w900,
+                            color: PipeBuyerIosTokens.navy,
+                            fontSize: 25,
+                            height: 1.14,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           kind.subtitle,
                           style: const TextStyle(
-                            color: Colors.white70,
+                            color: PipeBuyerIosTokens.slate,
                             fontSize: 13.5,
                             height: 1.45,
                           ),

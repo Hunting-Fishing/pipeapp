@@ -12,6 +12,7 @@ import 'marketplace_subscription_billing_policy.dart';
 import 'pipebuyer_business_logo_uploader.dart';
 import 'pipebuyer_business_logo_widgets.dart';
 import 'pipebuyer_country_flag_icon.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_site_footer.dart';
 import 'pipebuyer_yellow_pages_client.dart';
 import 'pipebuyer_yellow_pages_taxonomy.dart';
@@ -341,27 +342,27 @@ class _PipeBuyerListServicesPageState extends State<PipeBuyerListServicesPage> {
     final isCompactScreen = MediaQuery.sizeOf(context).width < 600;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: PipeBuyerColors.ink,
-        foregroundColor: Colors.white,
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
         leading:
             !Navigator.of(context).canPop() && GoRouter.maybeOf(context) != null
                 ? IconButton(
                     tooltip: 'Back to Search Services',
-                    icon: const Icon(Icons.arrow_back_rounded),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
                     onPressed: () => GoRouter.of(context).go('/services'),
                   )
                 : null,
         title: isCompactScreen
+            ? 'List Services'
+            : 'List Services — Oilfield Directory',
+        titleSpacing: isCompactScreen ? 0 : null,
+        titleWidget: isCompactScreen
             ? PipeBuyerBrandTitle(
                 title: 'List Services',
                 onHome: () => MarketplaceNavigation.goHome(context),
-                onDark: true,
+                onDark: false,
               )
-            : const Text(
-                'LIST SERVICES — OILFIELD DIRECTORY',
-                style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.5),
-              ),
+            : null,
         bottom: const PipeBuyerGlobalHubBar(
           currentHub: PipeBuyerGlobalHub.listServices,
         ),
@@ -391,12 +392,12 @@ class _PipeBuyerListServicesPageState extends State<PipeBuyerListServicesPage> {
                     ),
                     const SizedBox(height: 14),
                     Container(
-                      padding: const EdgeInsets.all(22),
+                      padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF0B192C), Color(0xFF153462)],
-                        ),
-                        borderRadius: BorderRadius.circular(18),
+                        color: PipeBuyerIosTokens.card,
+                        borderRadius: BorderRadius.circular(
+                            PipeBuyerIosTokens.cardRadius),
+                        border: Border.all(color: PipeBuyerIosTokens.border),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -407,16 +408,18 @@ class _PipeBuyerListServicesPageState extends State<PipeBuyerListServicesPage> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: PipeBuyerColors.orange,
+                              color: PipeBuyerIosTokens.orangeSoft,
                               borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                  color: PipeBuyerIosTokens.orangeBorder),
                             ),
                             child: const Text(
                               'GLOBAL DIRECTORY • NORTH AMERICA & WORLDWIDE',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: PipeBuyerIosTokens.orange,
                                 fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.7,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
                               ),
                             ),
                           ),
@@ -424,16 +427,18 @@ class _PipeBuyerListServicesPageState extends State<PipeBuyerListServicesPage> {
                           const Text(
                             'Put Your Service Company First When Oilfield Buyers Search',
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
+                              color: PipeBuyerIosTokens.navy,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           const SizedBox(height: 8),
                           const Text(
                             'Paid Priority listings rank above all basic directory records across Search for Services and Dispatch discovery worldwide, with clickable website/email links, safety badges (COR, ISNetworld, API, ISO), and direct RFQ routing.',
-                            style:
-                                TextStyle(color: Colors.white70, height: 1.4),
+                            style: TextStyle(
+                              color: PipeBuyerIosTokens.slate,
+                              height: 1.4,
+                            ),
                           ),
                         ],
                       ),
@@ -1195,11 +1200,11 @@ class _TierPlanCard extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
+          color: selected ? PipeBuyerIosTokens.orangeSoft : PipeBuyerIosTokens.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? accentColor : Theme.of(context).dividerColor,
-            width: selected ? 2.5 : 1,
+            color: selected ? accentColor : PipeBuyerIosTokens.border,
+            width: selected ? 2.0 : 1,
           ),
         ),
         child: Column(

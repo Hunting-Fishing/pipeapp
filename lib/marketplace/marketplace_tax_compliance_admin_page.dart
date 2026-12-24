@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/accessibility/pipe_status_feedback.dart';
 import 'marketplace_admin_access.dart';
 import 'marketplace_command_client.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplaceTaxComplianceAdminPage extends StatefulWidget {
   const MarketplaceTaxComplianceAdminPage({super.key});
@@ -227,16 +228,36 @@ class _MarketplaceTaxComplianceAdminPageState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppBar(
-                  automaticallyImplyLeading: false,
-                  title: const Text('Private tax evidence'),
-                  actions: [
-                    IconButton(
-                      tooltip: 'Close',
-                      onPressed: () => Navigator.pop(dialogContext),
-                      icon: const Icon(Icons.close),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 8, 12),
+                  decoration: const BoxDecoration(
+                    color: PipeBuyerIosTokens.card,
+                    border: Border(
+                      bottom: BorderSide(color: PipeBuyerIosTokens.divider),
                     ),
-                  ],
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Private tax evidence',
+                          style: TextStyle(
+                            color: PipeBuyerIosTokens.navy,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.pop(dialogContext),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: PipeBuyerIosTokens.navy,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 Flexible(
                   child: InteractiveViewer(
@@ -512,13 +533,19 @@ class _MarketplaceTaxComplianceAdminPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tax Compliance Queue'),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Tax Compliance Queue',
         actions: [
-          IconButton(
-            onPressed: _load,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IosHeaderIconButton(
+                onPressed: _load,
+                icon: Icons.refresh_rounded,
+                tooltip: 'Refresh',
+              ),
+            ),
           ),
         ],
       ),
@@ -532,17 +559,42 @@ class _MarketplaceTaxComplianceAdminPageState
                   ),
                 )
               : ListView(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
                   children: [
-                    const Card(
-                      child: ListTile(
-                        leading: Icon(Icons.gavel_outlined),
-                        title: Text('MFA administrator verification required'),
+                    Material(
+                      color: PipeBuyerIosTokens.card,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          PipeBuyerIosTokens.cardRadius,
+                        ),
+                        side:
+                            const BorderSide(color: PipeBuyerIosTokens.border),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: const ListTile(
+                        leading: IosIconTile(
+                          icon: Icons.gavel_outlined,
+                          color: PipeBuyerIosTokens.orange,
+                          background: PipeBuyerIosTokens.orangeSoft,
+                        ),
+                        title: Text(
+                          'MFA administrator verification required',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: PipeBuyerIosTokens.navy,
+                          ),
+                        ),
                         subtitle: Text(
                           'User-entered tax IDs and PST exemption claims never self-approve. Record the official verification source and retain exemption evidence before approval.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: PipeBuyerIosTokens.slate,
+                          ),
                         ),
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    _buildSummaryKpiRow(),
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
@@ -564,53 +616,124 @@ class _MarketplaceTaxComplianceAdminPageState
                         _countChip('Open recoveries', _recoveryCases.length),
                       ],
                     ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Tax registration verification',
-                      style:
-                          TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                    const SizedBox(height: 20),
+                    const IosSectionHeader(
+                      title: 'Tax registration verification',
+                      padding: EdgeInsets.fromLTRB(4, 2, 4, 8),
                     ),
-                    const SizedBox(height: 8),
                     if (_profiles.isEmpty)
-                      const Card(
-                        child: ListTile(title: Text('No tax IDs need review.')),
+                      Material(
+                        color: PipeBuyerIosTokens.card,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            PipeBuyerIosTokens.cardRadius,
+                          ),
+                          side: const BorderSide(
+                            color: PipeBuyerIosTokens.border,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: const ListTile(
+                          title: Text('No tax IDs need review.'),
+                        ),
                       ),
                     ..._profiles.map(_profileCard),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'B.C. PST exemption claims',
-                      style:
-                          TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                    const SizedBox(height: 20),
+                    const IosSectionHeader(
+                      title: 'B.C. PST exemption claims',
+                      padding: EdgeInsets.fromLTRB(4, 2, 4, 8),
                     ),
-                    const SizedBox(height: 8),
                     if (_claims.isEmpty)
-                      const Card(
-                        child: ListTile(
+                      Material(
+                        color: PipeBuyerIosTokens.card,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            PipeBuyerIosTokens.cardRadius,
+                          ),
+                          side: const BorderSide(
+                            color: PipeBuyerIosTokens.border,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: const ListTile(
                           title: Text('No exemption claims need review.'),
                         ),
                       ),
                     ..._claims.map(_claimCard),
-                    const SizedBox(height: 26),
+                    const SizedBox(height: 22),
                     _buildRecoverySection(),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 24),
                   ],
                 ),
+    );
+  }
+
+  Widget _buildSummaryKpiRow() {
+    final pendingTotal = ((_counts['pstPending'] as num?)?.toInt() ?? 0) +
+        ((_counts['gstPending'] as num?)?.toInt() ?? 0) +
+        ((_counts['exemptionPending'] as num?)?.toInt() ?? 0);
+    final verifiedTotal = ((_counts['pstVerified'] as num?)?.toInt() ?? 0) +
+        ((_counts['gstVerified'] as num?)?.toInt() ?? 0) +
+        ((_counts['exemptionApproved'] as num?)?.toInt() ?? 0);
+    final holdsTotal = _recoveryCases.length;
+
+    Widget tile(String label, int value, Color accent) => Expanded(
+          child: IosGroupedCard(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            child: Column(
+              children: [
+                Text(
+                  '$value',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: PipeBuyerIosTokens.slate,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+    return Row(
+      children: [
+        tile('Pending', pendingTotal, PipeBuyerIosTokens.orange),
+        const SizedBox(width: 8),
+        tile('Verified', verifiedTotal, PipeBuyerIosTokens.green),
+        const SizedBox(width: 8),
+        tile('Open holds', holdsTotal, PipeBuyerIosTokens.red),
+      ],
     );
   }
 
   Widget _buildRecoverySection() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Tax recovery & account holds',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+          const IosSectionHeader(
+            title: 'Tax recovery & account holds',
+            subtitle:
+                'Use only after a tax shortfall has been reasonably substantiated. Opening a case creates an auditable obligation and compliance hold. Seller responsibility also places a payout hold. It does not silently charge a stored buyer card.',
+            padding: EdgeInsets.fromLTRB(4, 2, 4, 10),
           ),
-          const SizedBox(height: 6),
-          const Text(
-            'Use only after a tax shortfall has been reasonably substantiated. Opening a case creates an auditable obligation and compliance hold. Seller responsibility also places a payout hold. It does not silently charge a stored buyer card.',
-          ),
-          const SizedBox(height: 10),
-          Card(
+          Material(
+            color: PipeBuyerIosTokens.card,
+            shape: RoundedRectangleBorder(
+              borderRadius:
+                  BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+              side: const BorderSide(color: PipeBuyerIosTokens.border),
+            ),
+            clipBehavior: Clip.antiAlias,
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -750,50 +873,79 @@ class _MarketplaceTaxComplianceAdminPageState
           ),
           const SizedBox(height: 12),
           if (_recoveryCases.isEmpty)
-            const Card(
-              child: ListTile(title: Text('No open tax recovery cases.')),
+            Material(
+              color: PipeBuyerIosTokens.card,
+              shape: RoundedRectangleBorder(
+                borderRadius:
+                    BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+                side: const BorderSide(color: PipeBuyerIosTokens.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: const ListTile(
+                title: Text('No open tax recovery cases.'),
+              ),
             ),
           ..._recoveryCases.map(_recoveryCard),
         ],
       );
 
-  Widget _profileCard(Map<String, dynamic> profile) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${profile['legalBusinessName'] ?? 'Tax profile'}',
-                style:
-                    const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-              ),
-              Text(
-                '${profile['countryCode'] ?? ''}-${profile['regionCode'] ?? ''} • ${profile['uid'] ?? ''}',
-              ),
-              const Divider(height: 22),
-              _registrationRow(
-                profile,
-                'businessNumber',
-                'Business Number',
-                '${profile['businessNumberStatus'] ?? 'not_provided'}',
-              ),
-              _registrationRow(
-                profile,
-                'gstHstNumber',
-                'GST/HST',
-                '${profile['gstHstStatus'] ?? 'not_provided'}',
-              ),
-              _registrationRow(
-                profile,
-                'pstBcNumber',
-                'B.C. PST',
-                '${profile['pstBcStatus'] ?? 'not_provided'}',
-              ),
-              Text(
-                'Seller normal GST/HST regime: ${profile['sellerNormalGstHstRegistered'] ?? 'pending'}',
-              ),
-            ],
+  Widget _profileCard(Map<String, dynamic> profile) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: PipeBuyerIosTokens.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+            side: const BorderSide(color: PipeBuyerIosTokens.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${profile['legalBusinessName'] ?? 'Tax profile'}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15.5,
+                    color: PipeBuyerIosTokens.navy,
+                  ),
+                ),
+                Text(
+                  '${profile['countryCode'] ?? ''}-${profile['regionCode'] ?? ''} • ${profile['uid'] ?? ''}',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: PipeBuyerIosTokens.slate,
+                  ),
+                ),
+                const Divider(height: 20, color: PipeBuyerIosTokens.divider),
+                _registrationRow(
+                  profile,
+                  'businessNumber',
+                  'Business Number',
+                  '${profile['businessNumberStatus'] ?? 'not_provided'}',
+                ),
+                _registrationRow(
+                  profile,
+                  'gstHstNumber',
+                  'GST/HST',
+                  '${profile['gstHstStatus'] ?? 'not_provided'}',
+                ),
+                _registrationRow(
+                  profile,
+                  'pstBcNumber',
+                  'B.C. PST',
+                  '${profile['pstBcStatus'] ?? 'not_provided'}',
+                ),
+                Text(
+                  'Seller normal GST/HST regime: ${profile['sellerNormalGstHstRegistered'] ?? 'pending'}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: PipeBuyerIosTokens.slate,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -820,48 +972,106 @@ class _MarketplaceTaxComplianceAdminPageState
     );
   }
 
-  Widget _claimCard(Map<String, dynamic> claim) => Card(
-        child: ListTile(
-          leading: const Icon(Icons.fact_check_outlined),
-          title: Text('${claim['exemptionType'] ?? 'Exemption claim'}'),
-          subtitle: Text(
-            '${claim['jurisdiction'] ?? ''} • ${claim['status'] ?? ''}\n${claim['intendedUse'] ?? ''}',
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
+  Widget _claimCard(Map<String, dynamic> claim) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: PipeBuyerIosTokens.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+            side: const BorderSide(color: PipeBuyerIosTokens.border),
           ),
-          isThreeLine: true,
-          trailing: FilledButton(
-            onPressed: () => _reviewClaim(claim),
-            child: const Text('Review'),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: const IosIconTile(
+              icon: Icons.fact_check_outlined,
+              color: PipeBuyerIosTokens.blue,
+              background: PipeBuyerIosTokens.blueSoft,
+            ),
+            title: Text(
+              '${claim['exemptionType'] ?? 'Exemption claim'}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: PipeBuyerIosTokens.navy,
+              ),
+            ),
+            subtitle: Text(
+              '${claim['jurisdiction'] ?? ''} • ${claim['status'] ?? ''}\n${claim['intendedUse'] ?? ''}',
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+            ),
+            isThreeLine: true,
+            trailing: FilledButton(
+              onPressed: () => _reviewClaim(claim),
+              child: const Text('Review'),
+            ),
           ),
         ),
       );
 
   Widget _recoveryCard(Map<String, dynamic> recoveryCase) {
     final amount = ((recoveryCase['amountMinor'] as num?)?.toInt() ?? 0) / 100;
-    return Card(
-      color: const Color(0xFFFFF7E6),
-      child: ListTile(
-        leading: const Icon(Icons.warning_amber_rounded),
-        title: Text(
-          '${recoveryCase['currency'] ?? ''} \$${amount.toStringAsFixed(2)} • ${recoveryCase['taxType'] ?? ''}',
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: PipeBuyerIosTokens.orangeSoft,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+          side: const BorderSide(color: PipeBuyerIosTokens.orangeBorder),
         ),
-        subtitle: Text(
-          'Transaction ${recoveryCase['transactionId'] ?? ''}\nResponsible: ${recoveryCase['responsibleParty'] ?? ''} • ${recoveryCase['reason'] ?? ''}',
-          maxLines: 4,
-          overflow: TextOverflow.ellipsis,
-        ),
-        isThreeLine: true,
-        trailing: TextButton(
-          onPressed: () => _resolveRecovery(recoveryCase),
-          child: const Text('Resolve'),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: const IosIconTile(
+            icon: Icons.warning_amber_rounded,
+            color: PipeBuyerIosTokens.orange,
+            background: PipeBuyerIosTokens.card,
+          ),
+          title: Text(
+            '${recoveryCase['currency'] ?? ''} \$${amount.toStringAsFixed(2)} • ${recoveryCase['taxType'] ?? ''}',
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              color: PipeBuyerIosTokens.navy,
+            ),
+          ),
+          subtitle: Text(
+            'Transaction ${recoveryCase['transactionId'] ?? ''}\nResponsible: ${recoveryCase['responsibleParty'] ?? ''} • ${recoveryCase['reason'] ?? ''}',
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+          ),
+          isThreeLine: true,
+          trailing: TextButton(
+            onPressed: () => _resolveRecovery(recoveryCase),
+            child: const Text('Resolve'),
+          ),
         ),
       ),
     );
   }
 
-  Widget _countChip(String label, Object? value) => Chip(
-        avatar: const Icon(Icons.shield_outlined, size: 16),
-        label: Text('$label: ${(value as num?)?.toInt() ?? 0}'),
+  Widget _countChip(String label, Object? value) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: PipeBuyerIosTokens.card,
+          borderRadius: BorderRadius.circular(PipeBuyerIosTokens.pillRadius),
+          border: Border.all(color: PipeBuyerIosTokens.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.shield_outlined,
+              size: 14,
+              color: PipeBuyerIosTokens.slate,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              '$label: ${(value as num?)?.toInt() ?? 0}',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: PipeBuyerIosTokens.navy,
+              ),
+            ),
+          ],
+        ),
       );
 }

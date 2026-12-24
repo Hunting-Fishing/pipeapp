@@ -419,7 +419,7 @@ class _MarketplaceAuthActionPageState extends State<MarketplaceAuthActionPage> {
     };
 
     return Scaffold(
-      backgroundColor: PipeBuyerColors.ink,
+      backgroundColor: const Color(0xFFF4F7FA),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -427,9 +427,10 @@ class _MarketplaceAuthActionPageState extends State<MarketplaceAuthActionPage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: Card(
-                elevation: 8,
+                elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(18),
+                  side: const BorderSide(color: Color(0xFFD8E6F2)),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(28),

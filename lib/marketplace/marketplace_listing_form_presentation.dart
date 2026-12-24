@@ -18,9 +18,19 @@ MarketplaceListingGuide marketplaceListingGuideFor(
   String? category,
   String? productType,
 ) {
-  if (category == 'Pipe, Tubing & Materials' ||
+  if (category == 'Pipe & Tubing' ||
+      (category == 'Pipe, Tubing & Materials' &&
+          !const {
+            'Fittings',
+            'Flanges',
+            'Steel Plate',
+            'Culverts',
+            'Structural Steel',
+            'Rig Mat',
+          }.contains(productType)) ||
       const {
         'Drill Pipe',
+        'Drill Stem',
         'Casing',
         'Tubing',
         'Line Pipe',
@@ -37,6 +47,21 @@ MarketplaceListingGuide marketplaceListingGuideFor(
         'Quantity / joints',
         'Condition / band',
         'Inspection status',
+        'Pickup location',
+      ],
+    );
+  }
+  if (category == 'Materials & Others') {
+    return const MarketplaceListingGuide(
+      title: 'Materials & surplus details buyers compare first',
+      summary:
+          'Provide clear dimensions, material rating, quantity and mill or visual inspection notes.',
+      recommendedFacts: [
+        'Material / item type',
+        'Dimensions / rating',
+        'Quantity / lot size',
+        'Condition',
+        'MTR / inspection',
         'Pickup location',
       ],
     );

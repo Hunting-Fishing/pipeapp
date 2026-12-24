@@ -30,6 +30,10 @@ Future<void> _waitForIndustrialArtwork(WidgetTester tester) async {
 
 void main() {
   test('industrial icon resolver maps primary marketplace categories', () {
+    expect(IndustrialIconAssets.forLabel('Pipe & Tubing'),
+        IndustrialIconAssets.pipeBundle);
+    expect(IndustrialIconAssets.forLabel('Materials & Others'),
+        IndustrialIconAssets.steelPlate);
     expect(IndustrialIconAssets.forLabel('Pipe, Tubing & Materials'),
         IndustrialIconAssets.pipeBundle);
     expect(IndustrialIconAssets.forLabel('Vacuum Truck'),

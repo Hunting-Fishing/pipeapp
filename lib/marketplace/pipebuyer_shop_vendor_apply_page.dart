@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_navigation.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_shop_client.dart';
 import 'pipebuyer_shop_directory.dart';
 import 'pipebuyer_shop_taxonomy.dart';
@@ -279,15 +280,9 @@ class _PipeBuyerShopVendorApplyPageState
   Widget build(BuildContext context) {
     final mobile = MediaQuery.sizeOf(context).width < 600;
     return Scaffold(
-      backgroundColor: PipeBuyerColors.canvas,
-      appBar: AppBar(
-        backgroundColor: mobile ? Colors.white : PipeBuyerColors.ink,
-        titleTextStyle: mobile ? Theme.of(context).textTheme.titleLarge?.copyWith(color: PipeBuyerColors.ink,fontWeight: FontWeight.w800) : null,
-        iconTheme: mobile ? const IconThemeData(color: PipeBuyerColors.ink) : null,
-        foregroundColor: mobile ? PipeBuyerColors.ink : Colors.white,
-        title: Text(
-          mobile ? 'Sell in Shop Tools' : 'Vendor, Distributor & Brand Portal',
-        ),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: mobile ? 'Sell in Shop Tools' : 'Vendor & Brand Portal',
         bottom: mobile
             ? null
             : const PipeBuyerGlobalHubBar(
@@ -443,17 +438,11 @@ class _PipeBuyerShopVendorApplyPageState
 
   Widget _buildHeroBanner(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: <Color>[PipeBuyerColors.ink, PipeBuyerColors.graphite],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: PipeBuyerColors.orange.withValues(alpha: .35),
-        ),
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,16 +450,17 @@ class _PipeBuyerShopVendorApplyPageState
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: PipeBuyerColors.orange.withValues(alpha: .18),
+              color: PipeBuyerIosTokens.orangeSoft,
               borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: PipeBuyerIosTokens.orangeBorder),
             ),
             child: const Text(
               'REQUEST TO LIST ON PIPE BUYER • OEM, DEALER & BRAND PORTAL',
               style: TextStyle(
-                color: PipeBuyerColors.orange,
+                color: PipeBuyerIosTokens.orange,
                 fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.0,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
               ),
             ),
           ),
@@ -478,17 +468,17 @@ class _PipeBuyerShopVendorApplyPageState
           const Text(
             'Request to List Your Equipment, Tools & Brand Catalog on Pipe Buyer',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
+              color: PipeBuyerIosTokens.navy,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
               height: 1.2,
             ),
           ),
           const SizedBox(height: 8),
-          Text(
+          const Text(
             'Built for heavy equipment OEMs & authorized dealers (Caterpillar, Brandt Tractor, John Deere, Komatsu), professional tool & diagnostic manufacturers (Milwaukee, Snap-on, RIDGID, Lincoln Electric), and industrial distributors across North America. No consumer sign-in required — your request notifies our Partnerships & Store Admin team immediately.',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: .84),
+              color: PipeBuyerIosTokens.slate,
               fontSize: 13.5,
               height: 1.45,
             ),
@@ -550,7 +540,12 @@ class _PipeBuyerShopVendorApplyPageState
   }
 
   Widget _buildMySubmittedRequestsCard() {
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PipeBuyerIosTokens.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -769,7 +764,12 @@ class _PipeBuyerShopVendorApplyPageState
   }
 
   Widget _buildBusinessDetailsCard(BuildContext context) {
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PipeBuyerIosTokens.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -948,7 +948,12 @@ class _PipeBuyerShopVendorApplyPageState
     final activeBrandsLower =
         _parsedBrandSet().map((b) => b.toLowerCase()).toSet();
 
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PipeBuyerIosTokens.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -1389,20 +1394,20 @@ class _HeroFeaturePill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .08),
+        color: PipeBuyerIosTokens.canvas,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: .16)),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: PipeBuyerColors.orange),
+          Icon(icon, size: 14, color: PipeBuyerIosTokens.orange),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
               label,
               style: const TextStyle(
-                color: Colors.white,
+                color: PipeBuyerIosTokens.navy,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
               ),

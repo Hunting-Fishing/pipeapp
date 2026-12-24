@@ -459,7 +459,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('PIPEBUYER OILFIELD DIRECTORY • SEARCH SERVICES'),
+      find.text('Pipe Buyer Oilfield Directory'),
       findsOneWidget,
     );
     expect(find.textContaining('Yellow Pages'), findsNothing);

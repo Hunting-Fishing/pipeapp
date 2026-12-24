@@ -7,6 +7,7 @@ import 'marketplace_dispatch_directory.dart';
 import 'marketplace_dispatch_my_requests_page.dart';
 import 'marketplace_dispatch_request_service_page.dart';
 import 'marketplace_navigation.dart';
+import 'pipebuyer_ios_kit.dart';
 
 enum DispatchSection {
   dashboard,
@@ -378,15 +379,11 @@ class MarketplaceDispatchCustomerHome extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 36),
         children: [
           Container(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-              ),
-              borderRadius: BorderRadius.circular(22),
-              border: const Border(
-                left: BorderSide(color: PipeBuyerColors.orange, width: 6),
-              ),
+              color: PipeBuyerIosTokens.card,
+              borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+              border: Border.all(color: PipeBuyerIosTokens.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -396,23 +393,26 @@ class MarketplaceDispatchCustomerHome extends StatelessWidget {
                   icon: Icons.route_outlined,
                   tone: PipeBuyerStatusTone.premium,
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Text(
                   'Find the service you need without starting another account.',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
+                        color: PipeBuyerIosTokens.navy,
+                        fontWeight: FontWeight.w800,
                       ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 const Text(
                   'Request transportation, browse industrial service providers, or list your own business in the Dispatch network.',
-                  style: TextStyle(color: Colors.white70, height: 1.45),
+                  style: TextStyle(
+                    color: PipeBuyerIosTokens.slate,
+                    height: 1.45,
+                  ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     FilledButton.icon(
                       onPressed: () => _openDispatchRequestService(context),
@@ -421,8 +421,9 @@ class MarketplaceDispatchCustomerHome extends StatelessWidget {
                     ),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white38),
+                        foregroundColor: PipeBuyerIosTokens.navy,
+                        backgroundColor: PipeBuyerIosTokens.canvas,
+                        side: const BorderSide(color: PipeBuyerIosTokens.border),
                       ),
                       onPressed: () =>
                           MarketplaceNavigation.openSearchServices(context),
@@ -431,16 +432,18 @@ class MarketplaceDispatchCustomerHome extends StatelessWidget {
                     ),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white38),
+                        foregroundColor: PipeBuyerIosTokens.navy,
+                        backgroundColor: PipeBuyerIosTokens.canvas,
+                        side: const BorderSide(color: PipeBuyerIosTokens.border),
                       ),
                       onPressed: onBrowseDirectory,
                       icon: const Icon(Icons.business_outlined),
                       label: const Text('Find Companies'),
                     ),
                     TextButton.icon(
-                      style:
-                          TextButton.styleFrom(foregroundColor: Colors.white),
+                      style: TextButton.styleFrom(
+                        foregroundColor: PipeBuyerIosTokens.orange,
+                      ),
                       onPressed: onBrowseJobs,
                       icon: const Icon(Icons.work_outline),
                       label: const Text('Browse Jobs'),

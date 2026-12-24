@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'pipebuyer_ios_kit.dart';
+
 class MarketplaceMenuAction {
   const MarketplaceMenuAction({
     required this.label,
@@ -9,6 +11,7 @@ class MarketplaceMenuAction {
     required this.selected,
     required this.onTap,
     this.asset,
+    this.subtitle,
     this.trailing,
   });
 
@@ -17,6 +20,7 @@ class MarketplaceMenuAction {
   final bool selected;
   final VoidCallback onTap;
   final String? asset;
+  final String? subtitle;
   final Widget? trailing;
 }
 
@@ -35,6 +39,7 @@ class MarketplaceActionMenu extends StatefulWidget {
     super.key,
     this.primaryActions = const [],
     this.gridActions = const [],
+    this.quickGridActions = const [],
     this.sections = const [],
     this.moreActions = const [],
     this.footer = const [],
@@ -42,6 +47,7 @@ class MarketplaceActionMenu extends StatefulWidget {
 
   final List<MarketplaceMenuAction> primaryActions;
   final List<MarketplaceMenuAction> gridActions;
+  final List<MarketplaceMenuAction> quickGridActions;
   final List<MarketplaceMenuSection> sections;
   final List<Widget> moreActions;
   final List<Widget> footer;
@@ -66,6 +72,7 @@ class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
     final actions = [
       ...widget.primaryActions,
       ...widget.gridActions,
+      ...widget.quickGridActions,
       for (final section in widget.sections) ...section.actions,
     ];
     try {
@@ -277,8 +284,29 @@ class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
                 children: [
+                  if (widget.quickGridActions.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 0, 6, 7),
+                      child: Semantics(
+                        header: true,
+                        child: const Text(
+                          'QUICK ACCESS',
+                          style: TextStyle(
+                            color: Color(0xFF5A6B7C),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                      ),
+                    ),
+                    _MarketplaceQuickAccessGrid(
+                      actions: widget.quickGridActions,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   for (final section in visibleSections) ...[
                     Padding(
                       padding: const EdgeInsets.fromLTRB(6, 2, 6, 7),
@@ -344,10 +372,147 @@ class _MarketplaceActionMenuState extends State<MarketplaceActionMenu> {
                     const Divider(color: _iosBorder, height: 18),
                     ...widget.footer,
                   ],
+                  const SizedBox(height: 6),
+                  const Center(child: IosVersionFooter()),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MarketplaceQuickAccessGrid extends StatelessWidget {
+  const _MarketplaceQuickAccessGrid({required this.actions});
+
+  final List<MarketplaceMenuAction> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < actions.length; i += 2) {
+      if (i > 0) rows.add(const SizedBox(height: 6));
+      rows.add(
+        Row(
+          children: [
+            Expanded(child: _QuickAccessCard(action: actions[i])),
+            const SizedBox(width: 6),
+            Expanded(
+              child: i + 1 < actions.length
+                  ? _QuickAccessCard(action: actions[i + 1])
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      );
+    }
+    return Column(children: rows);
+  }
+}
+
+class _QuickAccessCard extends StatelessWidget {
+  const _QuickAccessCard({required this.action});
+
+  final MarketplaceMenuAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    const navy = Color(0xFF0A2136);
+    const orange = Color(0xFFC74A00);
+    return Semantics(
+      button: true,
+      selected: action.selected,
+      child: Material(
+        color: action.selected ? const Color(0xFFFFF5EE) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(13),
+          side: BorderSide(
+            color: action.selected
+                ? const Color(0xFFF5D0B5)
+                : const Color(0xFFD8E6F2),
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: action.onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 50),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+              child: Row(
+                children: [
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF4F7FA),
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(
+                          color: action.selected
+                              ? const Color(0xFFF5D0B5)
+                              : const Color(0xFFE2E8F0),
+                        ),
+                      ),
+                      child: action.asset != null
+                          ? Image.asset(
+                              action.asset!,
+                              width: 34,
+                              height: 34,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Icon(
+                                action.icon,
+                                size: 18,
+                                color: action.selected ? orange : navy,
+                              ),
+                            )
+                          : Icon(
+                              action.icon,
+                              size: 18,
+                              color: action.selected ? orange : navy,
+                            ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          action.label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: navy,
+                            fontSize: 11.8,
+                            fontWeight: FontWeight.w800,
+                            height: 1.12,
+                          ),
+                        ),
+                        if (action.subtitle != null &&
+                            action.subtitle!.isNotEmpty)
+                          Text(
+                            action.subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF5A6B7C),
+                              fontSize: 10.2,
+                              fontWeight: FontWeight.w500,
+                              height: 1.2,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -380,31 +545,70 @@ class _MarketplaceGroupedMenuRow extends StatelessWidget {
                 children: [
                   ExcludeSemantics(
                     child: Container(
-                      width: 34,
-                      height: 34,
+                      width: 38,
+                      height: 38,
+                      clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
                         color: action.selected
                             ? const Color(0xFFFFE5D3)
                             : const Color(0xFFF4F7FA),
                         borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: action.selected
+                              ? const Color(0xFFF5D0B5)
+                              : const Color(0xFFD8E6F2),
+                        ),
                       ),
-                      child: Icon(
-                        action.icon,
-                        size: 19,
-                        color: action.selected ? orange : navy,
-                      ),
+                      child: action.asset != null
+                          ? Image.asset(
+                              action.asset!,
+                              width: 38,
+                              height: 38,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Icon(
+                                action.icon,
+                                size: 19,
+                                color: action.selected ? orange : navy,
+                              ),
+                            )
+                          : Icon(
+                              action.icon,
+                              size: 19,
+                              color: action.selected ? orange : navy,
+                            ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      action.label,
-                      style: TextStyle(
-                        color: action.selected ? navy : ink,
-                        fontSize: 15,
-                        fontWeight:
-                            action.selected ? FontWeight.w800 : FontWeight.w700,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          action.label,
+                          style: TextStyle(
+                            color: action.selected ? navy : ink,
+                            fontSize: 14.5,
+                            fontWeight: action.selected
+                                ? FontWeight.w800
+                                : FontWeight.w700,
+                          ),
+                        ),
+                        if (action.subtitle != null &&
+                            action.subtitle!.isNotEmpty) ...[
+                          const SizedBox(height: 1),
+                          Text(
+                            action.subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF5A6B7C),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   if (action.trailing != null) ...[

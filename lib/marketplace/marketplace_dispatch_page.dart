@@ -23,6 +23,7 @@ import 'marketplace_dispatch_dashboard.dart';
 import 'marketplace_dispatch_navigation.dart';
 import 'marketplace_dispatch_multi_service_selector.dart';
 import 'marketplace_deep_links.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'marketplace_data_state.dart';
 import 'marketplace_dispatch_transaction.dart';
 import 'marketplace_dispatch_messaging.dart';
@@ -156,13 +157,14 @@ class _MarketplaceDispatchJobRoutePageState
           builder: (context, snapshot) {
             final document = snapshot.data;
             return Scaffold(
-              appBar: AppBar(
-                title: const Text('Dispatch job'),
+              backgroundColor: PipeBuyerIosTokens.canvas,
+              appBar: buildIosAppBar(
+                title: 'Dispatch job',
                 leading: IconButton(
                     tooltip: 'Back',
                     onPressed: () =>
                         context.canPop() ? context.pop() : context.go('/'),
-                    icon: const Icon(Icons.arrow_back)),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19)),
                 actions: [
                   IconButton(
                       tooltip: 'Copy job link',
@@ -313,7 +315,8 @@ class _DispatchJobRouteDetails extends StatelessWidget {
       FilledButton.icon(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => Scaffold(
-                  appBar: AppBar(title: const Text('Dispatch')),
+                  backgroundColor: PipeBuyerIosTokens.canvas,
+                  appBar: buildIosAppBar(title: 'Dispatch'),
                   body: const MarketplaceDispatchPage()))),
           icon: const Icon(Icons.dashboard_outlined),
           label: Text(
@@ -370,12 +373,11 @@ class _MarketplaceDispatchPageState extends State<MarketplaceDispatchPage> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          appBar: AppBar(
-            title: Text(
-              accountState.providerRegistered
-                  ? 'Dispatch company profile'
-                  : 'Join Pipe Buyer Dispatch',
-            ),
+          backgroundColor: PipeBuyerIosTokens.canvas,
+          appBar: buildIosAppBar(
+            title: accountState.providerRegistered
+                ? 'Dispatch company profile'
+                : 'Join Pipe Buyer Dispatch',
           ),
           body: accountState.providerRegistered
               ? const MarketplaceDispatchCompanyProfilePage()
@@ -712,30 +714,151 @@ class _JobBoardState extends State<_JobBoard> {
               ),
               itemBuilder: (context, job) {
                 final data = job.data();
-                return Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      child: Icon(Icons.local_shipping_outlined),
+                final isOwner = data['createdByUid'] ==
+                    FirebaseAuth.instance.currentUser?.uid;
+                final route =
+                    '${data['pickupLabel'] ?? ''} → ${data['deliveryLabel'] ?? ''}';
+                final weight = data['estimatedWeightKg'] == null
+                    ? 'Weight TBC'
+                    : '${data['estimatedWeightKg']} kg';
+                final bids = data['bidCount'] ?? 0;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: PipeBuyerIosTokens.card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: PipeBuyerIosTokens.border),
                     ),
-                    title: Text(
-                      '${data['title'] ?? 'Dispatch load'}',
-                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    clipBehavior: Clip.antiAlias,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => isOwner
+                            ? _showJobManager(context, job)
+                            : _openCarrierJob(context, job),
+                        child: Padding(
+                          padding: const EdgeInsets.all(13),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const IosIconTile(
+                                    icon: Icons.local_shipping_outlined,
+                                    color: PipeBuyerIosTokens.blue,
+                                    background: PipeBuyerIosTokens.blueSoft,
+                                    size: 36,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${data['title'] ?? 'Dispatch load'}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: PipeBuyerIosTokens.navy,
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          route,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: PipeBuyerIosTokens.slate,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 34,
+                                      minHeight: 34,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    tooltip: 'Copy job link',
+                                    onPressed: () => _copyJobLink(job.id),
+                                    icon: const Icon(
+                                      Icons.share_outlined,
+                                      size: 18,
+                                      color: PipeBuyerIosTokens.slate,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 9),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      children: [
+                                        IosStatusPill(
+                                          label: dispatchDistanceLabel(data),
+                                          background: PipeBuyerIosTokens.canvas,
+                                          foreground: PipeBuyerIosTokens.navy,
+                                          borderColor:
+                                              PipeBuyerIosTokens.border,
+                                          fontSize: 10,
+                                        ),
+                                        IosStatusPill(
+                                          label: weight,
+                                          background: PipeBuyerIosTokens.canvas,
+                                          foreground: PipeBuyerIosTokens.slate,
+                                          borderColor:
+                                              PipeBuyerIosTokens.border,
+                                          fontSize: 10,
+                                        ),
+                                        IosStatusPill(
+                                          label: '$bids bids',
+                                          background:
+                                              PipeBuyerIosTokens.blueSoft,
+                                          foreground: PipeBuyerIosTokens.blue,
+                                          borderColor:
+                                              PipeBuyerIosTokens.blueBorder,
+                                          fontSize: 10,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 11,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: PipeBuyerIosTokens.orange,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      isOwner ? 'Manage' : 'Bid / View',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                    subtitle: Text(
-                      '${data['pickupLabel'] ?? ''} → ${data['deliveryLabel'] ?? ''}\n${dispatchDistanceLabel(data)} • ${data['estimatedWeightKg'] == null ? 'Weight to confirm' : '${data['estimatedWeightKg']} kg estimated'}\n${data['bidCount'] ?? 0} carrier bids',
-                    ),
-                    isThreeLine: true,
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      IconButton(
-                          tooltip: 'Copy job link',
-                          onPressed: () => _copyJobLink(job.id),
-                          icon: const Icon(Icons.share_outlined)),
-                      const Icon(Icons.chevron_right),
-                    ]),
-                    onTap: () => data['createdByUid'] ==
-                            FirebaseAuth.instance.currentUser?.uid
-                        ? _showJobManager(context, job)
-                        : _openCarrierJob(context, job),
                   ),
                 );
               },

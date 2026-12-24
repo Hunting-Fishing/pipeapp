@@ -5,6 +5,7 @@ import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_admin_access.dart';
 import 'marketplace_navigation.dart';
 import 'pipebuyer_business_logo_widgets.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_partner_client.dart';
 import 'pipebuyer_partner_taxonomy.dart';
 
@@ -27,6 +28,7 @@ class _PipeBuyerPartnerAdminPageState extends State<PipeBuyerPartnerAdminPage>
     with SingleTickerProviderStateMixin {
   late final PipeBuyerPartnerClient _client;
   late final TabController _tabController;
+  int _activeTabIndex = 0;
 
   bool _checkingAuth = true;
   bool _authorized = false;
@@ -42,6 +44,10 @@ class _PipeBuyerPartnerAdminPageState extends State<PipeBuyerPartnerAdminPage>
     super.initState();
     _client = widget.client ?? PipeBuyerPartnerClient();
     _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(() {
+      if (!mounted || _activeTabIndex == _tabController.index) return;
+      setState(() => _activeTabIndex = _tabController.index);
+    });
     _initialize();
   }
 
@@ -170,7 +176,8 @@ class _PipeBuyerPartnerAdminPageState extends State<PipeBuyerPartnerAdminPage>
 
     if (!_authorized) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Partner Program Admin')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Partner Program Admin'),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -205,8 +212,32 @@ class _PipeBuyerPartnerAdminPageState extends State<PipeBuyerPartnerAdminPage>
             .where((item) => '${item['status'] ?? 'new'}' == _statusFilter)
             .toList(growable: false);
 
+    final options = <IosSectionOption>[
+      IosSectionOption(
+        index: 0,
+        label: 'Partner Inquiries (${_inquiries.length})',
+        icon: Icons.handshake_outlined,
+        svgIcon: PipeBuyerIosIcons.partnerDeals,
+        subtitle: 'Inbound OEM & corporate inquiries',
+      ),
+      IosSectionOption(
+        index: 1,
+        label: 'Live Showcases & Deals (${_showcases.length})',
+        icon: Icons.workspace_premium_outlined,
+        subtitle: 'Published partner showcases',
+      ),
+      IosSectionOption(
+        index: 2,
+        label: 'Fleet & Deal Leads (${_dealLeads.length})',
+        icon: Icons.groups_outlined,
+        subtitle: 'Qualified buyer leads',
+      ),
+    ];
+
     return Scaffold(
-      appBar: AppBar(
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Partner Admin',
         leading: IconButton(
           tooltip: 'Return to Pipe Buyer',
           onPressed: () {
@@ -216,40 +247,106 @@ class _PipeBuyerPartnerAdminPageState extends State<PipeBuyerPartnerAdminPage>
               MarketplaceNavigation.goHome(context);
             }
           },
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
         ),
-        title: const Text('Partner With Us • Admin Queue'),
         actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            onPressed: _loading ? null : _refresh,
-            icon: const Icon(Icons.refresh_rounded),
+          Center(
+            child: IosHeaderIconButton(
+              icon: Icons.refresh_rounded,
+              tooltip: 'Refresh',
+              onPressed: _loading ? null : _refresh,
+            ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
-              onPressed: () => _openCreateOrEditShowcase(),
-              icon: const Icon(Icons.add_business_outlined, size: 18),
-              label: const Text('New Showcase / Deal'),
+          const SizedBox(width: 8),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: IosHeaderPrimaryPill(
+                label: 'New Deal',
+                icon: Icons.add_business_outlined,
+                onPressed: () => _openCreateOrEditShowcase(),
+              ),
             ),
           ),
         ],
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          tabs: [
-            Tab(text: 'Partner Inquiries (${_inquiries.length})'),
-            Tab(text: 'Live Showcases & Deals (${_showcases.length})'),
-            Tab(text: 'Fleet & Deal Leads (${_dealLeads.length})'),
-          ],
-        ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          _buildInquiriesTab(filteredInquiries),
-          _buildShowcasesTab(),
-          _buildLeadsTab(),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 760) {
+                return Container(
+                  width: double.infinity,
+                  color: PipeBuyerIosTokens.card,
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < options.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          Material(
+                            color: i == _activeTabIndex
+                                ? PipeBuyerIosTokens.orangeSoft
+                                : PipeBuyerIosTokens.canvas,
+                            shape: StadiumBorder(
+                              side: BorderSide(
+                                color: i == _activeTabIndex
+                                    ? PipeBuyerIosTokens.orange
+                                    : PipeBuyerIosTokens.border,
+                              ),
+                            ),
+                            child: InkWell(
+                              customBorder: const StadiumBorder(),
+                              onTap: () => _tabController.animateTo(i),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 7,
+                                ),
+                                child: Text(
+                                  options[i].label,
+                                  style: TextStyle(
+                                    color: i == _activeTabIndex
+                                        ? PipeBuyerIosTokens.orange
+                                        : PipeBuyerIosTokens.navy,
+                                    fontSize: 12.5,
+                                    fontWeight: i == _activeTabIndex
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+                child: IosSectionPickerCard(
+                  options: options,
+                  selectedIndex: _activeTabIndex,
+                  sheetTitle: 'Partner Admin Sections',
+                  helperCaption: 'Inquiries · Live Showcases · Deal Leads',
+                  onSelected: (index) => _tabController.animateTo(index),
+                ),
+              );
+            },
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildInquiriesTab(filteredInquiries),
+                _buildShowcasesTab(),
+                _buildLeadsTab(),
+              ],
+            ),
+          ),
         ],
       ),
     );

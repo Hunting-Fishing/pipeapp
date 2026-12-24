@@ -14,6 +14,7 @@ import 'marketplace_payment_readiness.dart';
 import 'marketplace_profile_tags.dart';
 import 'marketplace_reporting.dart';
 import 'marketplace_tax_compliance_admin_page.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplaceAdminDashboard extends StatefulWidget {
   const MarketplaceAdminDashboard({
@@ -30,9 +31,94 @@ class MarketplaceAdminDashboard extends StatefulWidget {
       _MarketplaceAdminDashboardState();
 }
 
+class _AdminSectionMeta {
+  const _AdminSectionMeta({
+    required this.index,
+    required this.shortLabel,
+    required this.fullLabel,
+    required this.subtitle,
+    required this.icon,
+  });
+
+  final int index;
+  final String shortLabel;
+  final String fullLabel;
+  final String subtitle;
+  final IconData icon;
+}
+
 class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
     with SingleTickerProviderStateMixin {
+  static const Color _iosCanvas = Color(0xFFF4F7FA);
+  static const Color _iosBorder = Color(0xFFD8E6F2);
+  static const Color _iosDivider = Color(0xFFE8EFF6);
+  static const Color _iosNavy = Color(0xFF0A2136);
+  static const Color _iosSlate = Color(0xFF5A6B7C);
+  static const Color _iosOrange = Color(0xFFC74A00);
+  static const Color _iosOrangeSoft = Color(0xFFFFF4EC);
+  static const Color _iosOrangeBorder = Color(0xFFF5D0B5);
+
+  static const List<_AdminSectionMeta> _sections = <_AdminSectionMeta>[
+    _AdminSectionMeta(
+      index: 0,
+      shortLabel: 'Intelligence',
+      fullLabel: 'Marketplace Intelligence',
+      subtitle: 'Volume, global basins & category breakdown',
+      icon: Icons.analytics_outlined,
+    ),
+    _AdminSectionMeta(
+      index: 1,
+      shortLabel: 'Auctions',
+      fullLabel: 'Auctions Engine & Control Board',
+      subtitle: 'Live timed auctions, bids & overrides',
+      icon: Icons.gavel_outlined,
+    ),
+    _AdminSectionMeta(
+      index: 2,
+      shortLabel: 'Records',
+      fullLabel: 'Transaction Records',
+      subtitle: 'Read-only lifecycle & deal records',
+      icon: Icons.receipt_long_outlined,
+    ),
+    _AdminSectionMeta(
+      index: 3,
+      shortLabel: 'Billing',
+      fullLabel: 'Billing & Provider Readiness',
+      subtitle: 'Stripe, payouts & fee schedules',
+      icon: Icons.account_balance_outlined,
+    ),
+    _AdminSectionMeta(
+      index: 4,
+      shortLabel: 'Users',
+      fullLabel: 'Users, Permissions & Restrictions',
+      subtitle: 'Roles, affiliate access & suspensions',
+      icon: Icons.people_outline_rounded,
+    ),
+    _AdminSectionMeta(
+      index: 5,
+      shortLabel: 'Safety',
+      fullLabel: 'Moderation & Safety',
+      subtitle: 'Reports, tags & verification queues',
+      icon: Icons.fact_check_outlined,
+    ),
+    _AdminSectionMeta(
+      index: 6,
+      shortLabel: 'Dispatch',
+      fullLabel: 'Freight & Dispatch',
+      subtitle: 'Active haul jobs & BOL monitoring',
+      icon: Icons.local_shipping_outlined,
+    ),
+    _AdminSectionMeta(
+      index: 7,
+      shortLabel: 'Settings',
+      fullLabel: 'Admin Settings',
+      subtitle: 'Specialized portals, flags & eXp Realty',
+      icon: Icons.settings_outlined,
+    ),
+  ];
+
   late final TabController _tabController;
+  int _activeTabIndex = 0;
 
   // Analytics time granularity and filter states
   String _selectedGranularity =
@@ -58,19 +144,156 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
   @override
   void initState() {
     super.initState();
+    _activeTabIndex = widget.initialTabIndex.clamp(0, 7);
     _tabController = TabController(
-      length: 8,
-      initialIndex: widget.initialTabIndex.clamp(0, 7),
+      length: _sections.length,
+      initialIndex: _activeTabIndex,
       vsync: this,
     );
+    _tabController.addListener(_syncActiveTab);
     _checkAdminAuth();
     _loadFeatureFlags();
   }
 
+  void _syncActiveTab() {
+    if (!mounted || _activeTabIndex == _tabController.index) return;
+    setState(() => _activeTabIndex = _tabController.index);
+  }
+
   @override
   void dispose() {
+    _tabController.removeListener(_syncActiveTab);
     _tabController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openSectionPicker() async {
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: _iosCanvas,
+      showDragHandle: true,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(6, 0, 6, 10),
+                child: Text(
+                  'Admin Sections',
+                  style: TextStyle(
+                    color: _iosNavy,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: _iosBorder),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < _sections.length; i++) ...[
+                            if (i > 0)
+                              const Divider(
+                                height: 1,
+                                thickness: 1,
+                                indent: 56,
+                                color: _iosDivider,
+                              ),
+                            _buildPickerRow(sheetCtx, _sections[i]),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen != null && mounted) {
+      _tabController.animateTo(chosen);
+    }
+  }
+
+  Widget _buildPickerRow(BuildContext sheetCtx, _AdminSectionMeta section) {
+    final selected = section.index == _activeTabIndex;
+    return Material(
+      color: selected ? _iosOrangeSoft : Colors.white,
+      child: InkWell(
+        onTap: () => Navigator.of(sheetCtx).pop(section.index),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? const Color(0xFFFFE5D3)
+                      : _iosCanvas,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  section.icon,
+                  size: 19,
+                  color: selected ? _iosOrange : _iosNavy,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      section.fullLabel,
+                      style: TextStyle(
+                        color: selected ? _iosNavy : const Color(0xFF102033),
+                        fontSize: 14,
+                        fontWeight:
+                            selected ? FontWeight.w900 : FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      section.subtitle,
+                      style: const TextStyle(
+                        color: _iosSlate,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (selected)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 20,
+                  color: _iosOrange,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _checkAdminAuth() async {
@@ -205,7 +428,8 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
         return unauthorizedBody;
       }
       return Scaffold(
-        appBar: AppBar(title: const Text('Admin Portal Access')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Admin Portal Access'),
         body: unauthorizedBody,
       );
     }
@@ -226,284 +450,619 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
       stream: pendingAppsStream,
       builder: (context, pendingSnap) {
         final pendingVendorApps = pendingSnap.data?.docs.length ?? 0;
-        final titleRow = Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: Colors.purple.shade700,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: const Icon(
-                Icons.admin_panel_settings,
-                color: Colors.white,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Flexible(
-              child: Text(
-                'PIPE BUYER ADMIN PORTAL',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ),
-          ],
-        );
+        final isWide = MediaQuery.sizeOf(context).width >= 1100;
+        final activeSection = _sections[_activeTabIndex.clamp(0, 7)];
 
-        final actionWidgets = MediaQuery.sizeOf(context).width >= 1220
-            ? <Widget>[
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: OutlinedButton.icon(
-                    onPressed: _switchToRegularUserView,
-                    icon: const Icon(Icons.visibility_outlined, size: 18),
-                    label: const Text('View What Everyone Else Sees'),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: OutlinedButton.icon(
-                    onPressed: () => MarketplaceNavigation.openShopAdmin(
-                      context,
-                      initialSection:
-                          pendingVendorApps > 0 ? 'applications' : '',
-                    ),
-                    icon: Badge(
-                      isLabelVisible: pendingVendorApps > 0,
-                      label: Text('$pendingVendorApps'),
-                      child: const Icon(
-                        Icons.shopping_bag_outlined,
-                        size: 18,
-                      ),
-                    ),
-                    label: const Text('Store & Affiliate Admin'),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: OutlinedButton.icon(
-                    onPressed: () =>
-                        MarketplaceNavigation.openPartnerAdmin(context),
-                    icon: const Icon(Icons.handshake_outlined, size: 18),
-                    label: const Text('Partner With Us Queue'),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: OutlinedButton.icon(
-                    onPressed: () =>
-                        MarketplaceNavigation.openInsuranceAdmin(context),
-                    icon: const Icon(Icons.shield_outlined, size: 18),
-                    label: const Text('Commercial Insurance Admin'),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: FilledButton.icon(
-                    onPressed: () =>
-                        MarketplaceNavigation.openYellowPagesAdmin(context),
-                    icon: const Icon(Icons.menu_book_outlined, size: 18),
-                    label: const Text('Oilfield Directory Admin & Flagged'),
-                  ),
-                ),
-              ]
-            : <Widget>[
-                IconButton(
-                  tooltip: 'View what everyone else sees',
-                  onPressed: _switchToRegularUserView,
-                  icon: const Icon(Icons.visibility_outlined),
-                ),
-                IconButton(
-                  tooltip: 'Store & Affiliate Admin',
-                  onPressed: () => MarketplaceNavigation.openShopAdmin(
-                    context,
-                    initialSection: pendingVendorApps > 0 ? 'applications' : '',
-                  ),
-                  icon: Badge(
-                    isLabelVisible: pendingVendorApps > 0,
-                    label: Text('$pendingVendorApps'),
-                    child: const Icon(Icons.shopping_bag_outlined),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Partner With Us Queue',
-                  onPressed: () =>
-                      MarketplaceNavigation.openPartnerAdmin(context),
-                  icon: const Icon(Icons.handshake_outlined),
-                ),
-                IconButton(
-                  tooltip: 'Commercial Insurance Admin',
-                  onPressed: () =>
-                      MarketplaceNavigation.openInsuranceAdmin(context),
-                  icon: const Icon(Icons.shield_outlined),
-                ),
-                IconButton(
-                  tooltip: 'Oilfield Directory Admin & Flagged',
-                  onPressed: () =>
-                      MarketplaceNavigation.openYellowPagesAdmin(context),
-                  icon: const Icon(Icons.menu_book_outlined),
-                ),
-              ];
+        final labeledShortcuts = <Widget>[
+          _AdminShortcutPill(
+            icon: Icons.visibility_outlined,
+            label: isWide ? 'View What Everyone Else Sees' : 'User View',
+            onTap: _switchToRegularUserView,
+          ),
+          _AdminShortcutPill(
+            icon: Icons.shopping_bag_outlined,
+            label: isWide ? 'Store & Affiliate Admin' : 'Store',
+            badgeCount: pendingVendorApps,
+            onTap: () => MarketplaceNavigation.openShopAdmin(
+              context,
+              initialSection: pendingVendorApps > 0 ? 'applications' : '',
+            ),
+          ),
+          _AdminShortcutPill(
+            icon: Icons.handshake_outlined,
+            label: isWide ? 'Partner With Us Queue' : 'Partners',
+            onTap: () => MarketplaceNavigation.openPartnerAdmin(context),
+          ),
+          _AdminShortcutPill(
+            icon: Icons.shield_outlined,
+            label: isWide ? 'Commercial Insurance Admin' : 'Insurance',
+            onTap: () => MarketplaceNavigation.openInsuranceAdmin(context),
+          ),
+          _AdminShortcutPill(
+            icon: Icons.menu_book_outlined,
+            label: isWide ? 'Oilfield Directory Admin & Flagged' : 'Directory',
+            highlighted: true,
+            onTap: () => MarketplaceNavigation.openYellowPagesAdmin(context),
+          ),
+        ];
 
-        final tabBar = TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          tabs: const [
-            Tab(
-              icon: Icon(Icons.analytics_outlined),
-              text: 'Marketplace Intelligence',
-            ),
-            Tab(
-              icon: Icon(Icons.gavel_outlined),
-              text: '🔨 Auctions Engine & Control Board',
-            ),
-            Tab(
-              icon: Icon(Icons.payments_outlined),
-              text: 'Transaction Records',
-            ),
-            Tab(
-              icon: Icon(Icons.account_balance_outlined),
-              text: 'Billing & Provider Readiness',
-            ),
-            Tab(
-              icon: Icon(Icons.people_outline),
-              text: 'Users, Permissions & Restrictions',
-            ),
-            Tab(
-              icon: Icon(Icons.fact_check_outlined),
-              text: 'Moderation & Safety',
-            ),
-            Tab(
-              icon: Icon(Icons.local_shipping_outlined),
-              text: 'Freight & Dispatch',
-            ),
-            Tab(
-              icon: Icon(Icons.admin_panel_settings_outlined),
-              text: '⚙️ Admin Settings',
-            ),
-          ],
-        );
-
-        final portalBody = Column(
-          children: [
-            if (pendingVendorApps > 0)
-              Material(
-                color: const Color(0xFFEFF6FF),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  child: Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.notifications_active_rounded,
-                            color: Color(0xFF1D4ED8),
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Flexible(
-                            child: Text(
-                              '$pendingVendorApps OEM, Brand, or Distributor Listing Request(s) awaiting Admin review.',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 13,
-                                color: Color(0xFF0F172A),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      FilledButton.tonalIcon(
-                        onPressed: () => MarketplaceNavigation.openShopAdmin(
-                          context,
-                          initialSection: 'applications',
+        final sectionNav = isWide
+            ? SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Row(
+                  children: [
+                    for (final section in _sections) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: _AdminTabChip(
+                          icon: section.icon,
+                          label: section.shortLabel,
+                          selected: section.index == _activeTabIndex,
+                          onTap: () => _tabController.animateTo(section.index),
                         ),
-                        icon: const Icon(Icons.storefront_outlined, size: 16),
-                        label: const Text('Review Applications'),
                       ),
                     ],
-                  ),
+                  ],
+                ),
+              )
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Material(
+                        color: _iosOrange,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          key: const Key('admin_section_picker_button'),
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: _openSectionPicker,
+                          child: Container(
+                            height: 44,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  activeSection.icon,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    activeSection.fullLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Material(
+                      color: _activeTabIndex == 7 ? _iosNavy : Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: _activeTabIndex == 7 ? _iosNavy : _iosBorder,
+                        ),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => _tabController.animateTo(7),
+                        child: Container(
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.settings_outlined,
+                                size: 17,
+                                color: _activeTabIndex == 7
+                                    ? Colors.white
+                                    : _iosNavy,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'Settings',
+                                style: TextStyle(
+                                  color: _activeTabIndex == 7
+                                      ? Colors.white
+                                      : _iosNavy,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+
+        final headerBlock = Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(bottom: BorderSide(color: _iosBorder)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: _iosNavy,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.admin_panel_settings_rounded,
+                        color: Colors.white,
+                        size: 17,
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    const Expanded(
+                      child: Text(
+                        'Admin Portal',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _iosNavy,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _iosOrangeSoft,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: _iosOrangeBorder),
+                      ),
+                      child: const Text(
+                        'ADMIN',
+                        style: TextStyle(
+                          color: _iosOrange,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildAnalyticsTab(),
-                  _buildAuctionsTab(),
-                  _buildTransactionsTab(),
-                  _buildBankingGatewaysTab(),
-                  _buildUsersTab(),
-                  _buildModerationTab(),
-                  _buildDispatchTab(),
-                  _buildSystemConfigTab(),
-                ],
+              SizedBox(
+                height: 38,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                  itemCount: labeledShortcuts.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 7),
+                  itemBuilder: (_, idx) => labeledShortcuts[idx],
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              sectionNav,
+            ],
+          ),
         );
 
-        if (widget.embedded) {
-          return Material(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Material(
-                  color: Colors.white,
-                  elevation: 1,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 12, 8),
-                        child: Wrap(
-                          spacing: 12,
-                          runSpacing: 8,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+        final portalBody = ColoredBox(
+          color: _iosCanvas,
+          child: Column(
+            children: [
+              if (pendingVendorApps > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+                  child: Material(
+                    color: const Color(0xFFEFF6FF),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: const BorderSide(color: Color(0xFFBFDBFE)),
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => MarketplaceNavigation.openShopAdmin(
+                        context,
+                        initialSection: 'applications',
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
                           children: [
-                            titleRow,
-                            Wrap(
-                              spacing: 4,
-                              runSpacing: 6,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: actionWidgets,
+                            const Icon(
+                              Icons.notifications_active_rounded,
+                              color: Color(0xFF1D4ED8),
+                              size: 17,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '$pendingVendorApps Vendor Request${pendingVendorApps == 1 ? '' : 's'} awaiting review',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12.5,
+                                  color: _iosNavy,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _iosOrange,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: const Text(
+                                'Review',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      tabBar,
-                    ],
+                    ),
                   ),
                 ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildAnalyticsTab(),
+                    _buildAuctionsTab(),
+                    _buildTransactionsTab(),
+                    _buildBankingGatewaysTab(),
+                    _buildUsersTab(),
+                    _buildModerationTab(),
+                    _buildDispatchTab(),
+                    _buildSystemConfigTab(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+
+        if (widget.embedded) {
+          return Material(
+            color: _iosCanvas,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                headerBlock,
                 Expanded(child: portalBody),
               ],
             ),
           );
         }
 
+        // Responsive iPad / Tablet / Desktop Master-Detail Split View
+        if (MediaQuery.sizeOf(context).width >= 960) {
+          return Scaffold(
+            backgroundColor: _iosCanvas,
+            body: SafeArea(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: 280,
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        color: _iosCanvas,
+                        border: Border(right: BorderSide(color: _iosBorder)),
+                      ),
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+                        children: [
+                          Row(
+                            children: [
+                              const IosIconTile(
+                                svgIcon: PipeBuyerIosIcons.rolesAccess,
+                                color: _iosOrange,
+                                background: _iosOrangeSoft,
+                                size: 38,
+                                iconSize: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Pipe Buyer Admin',
+                                      style: TextStyle(
+                                        color: _iosNavy,
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(999),
+                                      onTap: () {
+                                        marketplaceAdminViewAsUserMode.value =
+                                            true;
+                                        if (Navigator.of(context).canPop()) {
+                                          Navigator.of(context).pop();
+                                        }
+                                      },
+                                      child: const IosStatusPill(
+                                        label: 'User View',
+                                        background: PipeBuyerIosTokens.neutralSoft,
+                                        foreground: _iosSlate,
+                                        borderColor: _iosBorder,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (Navigator.of(context).canPop())
+                                IosHeaderIconButton(
+                                  icon: Icons.close_rounded,
+                                  tooltip: 'Close Admin Portal',
+                                  onPressed: () => Navigator.of(context).pop(),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          const IosSectionHeader(title: 'Core Admin'),
+                          IosGroupedCard.divided(
+                            dividerIndent: 56,
+                            children: _sections.map((section) {
+                              final selected = section.index == _activeTabIndex;
+                              return IosGroupedRow(
+                                icon: section.icon,
+                                iconColor: selected ? _iosOrange : _iosNavy,
+                                iconBackground: selected
+                                    ? _iosOrangeSoft
+                                    : PipeBuyerIosTokens.slateSoft,
+                                title: section.shortLabel,
+                                titleColor: selected ? _iosOrange : _iosNavy,
+                                showChevron: false,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                onTap: () =>
+                                    _tabController.animateTo(section.index),
+                              );
+                            }).toList(growable: false),
+                          ),
+                          const SizedBox(height: 16),
+                          const IosSectionHeader(title: 'Sub-Portals'),
+                          IosGroupedCard.divided(
+                            dividerIndent: 56,
+                            children: [
+                              IosGroupedRow(
+                                svgIcon: PipeBuyerIosIcons.storeTools,
+                                iconColor: _iosOrange,
+                                iconBackground: _iosOrangeSoft,
+                                title: 'Store & Vendors',
+                                badge: pendingVendorApps > 0
+                                    ? IosStatusPill(
+                                        label: '$pendingVendorApps',
+                                        background: _iosOrangeSoft,
+                                        foreground: _iosOrange,
+                                      )
+                                    : null,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                onTap: () => MarketplaceNavigation.openShopAdmin(
+                                  context,
+                                  initialSection: pendingVendorApps > 0
+                                      ? 'applications'
+                                      : '',
+                                ),
+                              ),
+                              IosGroupedRow(
+                                svgIcon: PipeBuyerIosIcons.directoryAdmin,
+                                iconColor: _iosNavy,
+                                iconBackground: PipeBuyerIosTokens.slateSoft,
+                                title: 'Directory Admin',
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                onTap: () => MarketplaceNavigation
+                                    .openYellowPagesAdmin(context),
+                              ),
+                              IosGroupedRow(
+                                svgIcon: PipeBuyerIosIcons.insuranceHub,
+                                iconColor: PipeBuyerIosTokens.green,
+                                iconBackground: PipeBuyerIosTokens.greenSoft,
+                                title: 'Insurance Admin',
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                onTap: () => MarketplaceNavigation
+                                    .openInsuranceAdmin(context),
+                              ),
+                              IosGroupedRow(
+                                svgIcon: PipeBuyerIosIcons.partnerDeals,
+                                iconColor: _iosOrange,
+                                iconBackground: _iosOrangeSoft,
+                                title: 'Partner Admin',
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                onTap: () =>
+                                    MarketplaceNavigation.openPartnerAdmin(
+                                      context,
+                                    ),
+                              ),
+                              IosGroupedRow(
+                                svgIcon: PipeBuyerIosIcons.taxCompliance,
+                                iconColor: _iosNavy,
+                                iconBackground: PipeBuyerIosTokens.slateSoft,
+                                title: 'Tax & Weight',
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const MarketplaceAdminTransactionPortal(),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            border: Border(
+                              bottom: BorderSide(color: _iosBorder),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  activeSection.fullLabel,
+                                  style: const TextStyle(
+                                    color: _iosNavy,
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                activeSection.subtitle,
+                                style: const TextStyle(
+                                  color: _iosSlate,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(child: portalBody),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
         return Scaffold(
+          backgroundColor: _iosCanvas,
           appBar: AppBar(
-            title: titleRow,
-            actions: actionWidgets,
-            bottom: tabBar,
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            foregroundColor: _iosNavy,
+            elevation: 0,
+            title: const Text(
+              'Admin Portal',
+              style: TextStyle(
+                color: _iosNavy,
+                fontWeight: FontWeight.w900,
+                fontSize: 18,
+              ),
+            ),
+            actions: [
+              TextButton.icon(
+                onPressed: _openSectionPicker,
+                icon: const Icon(Icons.grid_view_rounded, size: 17),
+                label: const Text(
+                  'Sections',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                style: TextButton.styleFrom(foregroundColor: _iosOrange),
+              ),
+              const SizedBox(width: 4),
+            ],
           ),
-          body: portalBody,
+          body: SafeArea(
+            top: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    border: Border(bottom: BorderSide(color: _iosBorder)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: 38,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                          itemCount: labeledShortcuts.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 7),
+                          itemBuilder: (_, idx) => labeledShortcuts[idx],
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      sectionNav,
+                    ],
+                  ),
+                ),
+                Expanded(child: portalBody),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -835,7 +1394,7 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
         }
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -845,83 +1404,26 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                     'Monitors gross marketplace lifecycle volume, signup countries, item categories, and time-based activity. Payment revenue and provider settlement remain inactive until the separately approved payment release.',
               ),
               if (isLoading) const LinearProgressIndicator(),
-              const SizedBox(height: 16),
-              Card(
-                elevation: 0,
-                color: Colors.blue.shade50,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.tune, color: Colors.blue),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'TIME GRANULARITY:',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      DropdownButton<String>(
-                        value: _selectedGranularity,
-                        onChanged: (val) => setState(
-                          () => _selectedGranularity =
-                              val ?? 'Month (Month-by-Month)',
-                        ),
-                        items: [
-                          'Day (Daily Breakdown)',
-                          'Week (Weekly Breakdown)',
-                          'Month (Month-by-Month)',
-                          'Quarter (Quarterly Breakdown)',
-                        ]
-                            .map(
-                              (t) => DropdownMenuItem(
-                                value: t,
-                                child: Text(
-                                  t,
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                      const SizedBox(width: 16),
-                      const Text(
-                        'PRODUCT FILTER:',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      DropdownButton<String>(
-                        value: _selectedCategoryFilter,
-                        onChanged: (val) => setState(
-                          () =>
-                              _selectedCategoryFilter = val ?? 'All Categories',
-                        ),
-                        items: [
-                          'All Categories',
-                          'OCTG Casing & Tubing',
-                          'Line Pipe',
-                          'Structural Pipe',
-                          'Valves & Wellheads',
-                          'Rig & Drilling Equipment',
-                        ]
-                            .map(
-                              (c) => DropdownMenuItem(
-                                value: c,
-                                child: Text(
-                                  c,
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ],
-                  ),
+              const SizedBox(height: 12),
+              _buildFilterBar(
+                granularityLabel: 'Time Granularity',
+                granularityValue: _selectedGranularity,
+                onGranularityChanged: (val) => setState(
+                  () => _selectedGranularity =
+                      val ?? 'Month (Month-by-Month)',
+                ),
+                categoryLabel: 'Product Filter',
+                categoryValue: _selectedCategoryFilter,
+                categoryItems: const [
+                  'All Categories',
+                  'OCTG Casing & Tubing',
+                  'Line Pipe',
+                  'Structural Pipe',
+                  'Valves & Wellheads',
+                  'Rig & Drilling Equipment',
+                ],
+                onCategoryChanged: (val) => setState(
+                  () => _selectedCategoryFilter = val ?? 'All Categories',
                 ),
               ),
               const SizedBox(height: 16),
@@ -929,195 +1431,207 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                 'PLATFORM FINANCIAL PERFORMANCE',
                 style: _sectionTitleStyle,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   _metricCard(
                     'GROSS MARKETPLACE VOLUME',
                     '\$${totalVolume.toStringAsFixed(2)}',
                     Icons.trending_up,
-                    Colors.blue,
+                    const Color(0xFF0F52BA),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   _metricCard(
                     'PAYMENT REVENUE',
                     'Not active',
                     Icons.account_balance_wallet_outlined,
-                    Colors.grey,
+                    _iosSlate,
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   _metricCard(
                     'COMMISSION SCHEDULE',
                     'Draft only',
                     Icons.percent_outlined,
-                    Colors.grey,
+                    _iosSlate,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   _metricCard(
                     'PROVIDER SETTLEMENT',
                     'Not connected',
                     Icons.account_balance_outlined,
-                    Colors.grey,
+                    _iosSlate,
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  const Text(
-                    'GLOBAL REGIONAL ENERGY SALES DISTRIBUTION',
-                    style: _sectionTitleStyle,
-                  ),
-                  const Spacer(),
-                  Chip(
-                    avatar: const Icon(
-                      Icons.public,
-                      size: 14,
-                      color: Colors.blue,
-                    ),
-                    label: Text(
-                      '${dynamicCountryMarkets.length} Energy Markets Active',
-                    ),
-                    backgroundColor: Colors.blue.shade50,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Auto-detects member signup countries and global energy transactions. Any country signing up is automatically added here.',
-                style: TextStyle(fontSize: 11, color: Colors.grey),
-              ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 20),
               Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: dynamicCountryMarkets.entries.map((entry) {
-                  final countryName = entry.key;
-                  final info = entry.value;
-                  final deals = info['deals'] as int;
-                  final vol = info['volume'] as double;
-                  final flag = info['flag'] as String;
-                  final reg = info['region'] as String;
-
-                  return SizedBox(
-                    width: 260,
-                    child: Card(
-                      elevation: 1,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        side: BorderSide(
-                          color: deals > 0
-                              ? Colors.blue.shade300
-                              : Colors.grey.shade200,
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  flag,
-                                  style: const TextStyle(fontSize: 16),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    countryName.toUpperCase(),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: deals > 0
-                                        ? Colors.green.shade50
-                                        : Colors.grey.shade100,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    '$deals Deals',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: deals > 0
-                                          ? Colors.green.shade800
-                                          : Colors.grey,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              reg,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: Colors.grey,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '\$${vol.toStringAsFixed(2)} Vol',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13,
-                                color: Colors.blueGrey.shade900,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 28),
-              Row(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'MARKETPLACE ITEM TYPES & PIECES SOLD',
+                    'GLOBAL REGIONAL ENERGY SALES',
                     style: _sectionTitleStyle,
                   ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.purple.shade50,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Text(
-                      'COLLAPSED BY DEFAULT ✓',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.purple,
-                      ),
-                    ),
+                  _compactStatusPill(
+                    icon: Icons.public,
+                    label: '${dynamicCountryMarkets.length} Markets',
+                    color: const Color(0xFF0F52BA),
+                    background: const Color(0xFFEFF6FF),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               const Text(
-                'Every listed item category is displayed in a collapsible accordion with a trailing badge showing total pieces sold.',
-                style: TextStyle(fontSize: 11, color: Colors.grey),
+                'Auto-detects member signup countries and global energy transactions.',
+                style: TextStyle(fontSize: 11.5, color: _iosSlate),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cols = constraints.maxWidth >= 900
+                      ? 4
+                      : constraints.maxWidth >= 560
+                          ? 3
+                          : 2;
+                  const gap = 8.0;
+                  final tileW =
+                      (constraints.maxWidth - gap * (cols - 1)) / cols;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: dynamicCountryMarkets.entries.map((entry) {
+                      final countryName = entry.key;
+                      final info = entry.value;
+                      final deals = info['deals'] as int;
+                      final vol = info['volume'] as double;
+                      final flag = info['flag'] as String;
+                      final reg = info['region'] as String;
+
+                      return SizedBox(
+                        width: tileW,
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: deals > 0
+                                  ? const Color(0xFF93C5FD)
+                                  : _iosBorder,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    flag,
+                                    style: const TextStyle(fontSize: 15),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Text(
+                                      countryName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12,
+                                        color: _iosNavy,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                reg,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: _iosSlate,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '\$${vol.toStringAsFixed(0)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 13,
+                                        color: _iosNavy,
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: deals > 0
+                                          ? const Color(0xFFDCFCE7)
+                                          : _iosCanvas,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '$deals',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: deals > 0
+                                            ? const Color(0xFF166534)
+                                            : _iosSlate,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+              const SizedBox(height: 22),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'ITEM TYPES & PIECES SOLD',
+                    style: _sectionTitleStyle,
+                  ),
+                  _compactStatusPill(
+                    icon: Icons.unfold_more_rounded,
+                    label: 'Collapsed',
+                    color: _iosSlate,
+                    background: Colors.white,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Tap any category to expand its sold-pieces breakdown.',
+                style: TextStyle(fontSize: 11.5, color: _iosSlate),
+              ),
+              const SizedBox(height: 10),
               ...categoryItemTypes.entries.map((catEntry) {
                 final catTitle = catEntry.key;
                 final catData = catEntry.value;
@@ -1427,272 +1941,211 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
         }
 
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
           children: [
             _explanationBanner(
-              title: '🔨 Timed Auctions Intelligence & Master Control Board',
+              title: 'Timed Auctions Intelligence & Master Control Board',
               explanation:
-                  'Monitors live timed auctions, highest bid activity, global auction distribution across energy basins, and administrative auction lifecycle controls. Auction payment fees remain inactive until the separately approved payment release.',
+                  'Monitors live timed auctions, highest bid activity, global auction distribution, and lifecycle controls. Auction payment fees remain inactive until the separately approved payment release.',
             ),
             if (isLoading) const LinearProgressIndicator(),
-            const SizedBox(height: 16),
-
-            // Auctions Granularity & Filter Bar
-            Card(
-              elevation: 0,
-              color: Colors.deepOrange.shade50,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    const Icon(Icons.tune, color: Colors.deepOrange),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'AUCTION GRANULARITY:',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    DropdownButton<String>(
-                      value: _auctionGranularity,
-                      onChanged: (val) => setState(
-                        () => _auctionGranularity =
-                            val ?? 'Month (Month-by-Month)',
-                      ),
-                      items: [
-                        'Day (Daily Breakdown)',
-                        'Week (Weekly Breakdown)',
-                        'Month (Month-by-Month)',
-                        'Quarter (Quarterly Breakdown)',
-                      ]
-                          .map(
-                            (t) => DropdownMenuItem(
-                              value: t,
-                              child: Text(
-                                t,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                    const SizedBox(width: 16),
-                    const Text(
-                      'AUCTION CATEGORY:',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    DropdownButton<String>(
-                      value: _auctionCategoryFilter,
-                      onChanged: (val) => setState(
-                        () => _auctionCategoryFilter = val ?? 'All Categories',
-                      ),
-                      items: [
-                        'All Categories',
-                        'OCTG Casing & Tubing',
-                        'Line Pipe',
-                        'Structural Pipe',
-                        'Valves & Wellheads',
-                        'Rig Equipment',
-                      ]
-                          .map(
-                            (c) => DropdownMenuItem(
-                              value: c,
-                              child: Text(
-                                c,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ],
-                ),
+            const SizedBox(height: 12),
+            _buildFilterBar(
+              granularityLabel: 'Auction Granularity',
+              granularityValue: _auctionGranularity,
+              onGranularityChanged: (val) => setState(
+                () => _auctionGranularity = val ?? 'Month (Month-by-Month)',
+              ),
+              categoryLabel: 'Auction Category',
+              categoryValue: _auctionCategoryFilter,
+              categoryItems: const [
+                'All Categories',
+                'OCTG Casing & Tubing',
+                'Line Pipe',
+                'Structural Pipe',
+                'Valves & Wellheads',
+                'Rig Equipment',
+              ],
+              onCategoryChanged: (val) => setState(
+                () => _auctionCategoryFilter = val ?? 'All Categories',
               ),
             ),
             const SizedBox(height: 16),
-
-            // Mirrored Analytics Metrics Cards for Auctions
             const Text(
               'AUCTIONS FINANCIAL PERFORMANCE',
               style: _sectionTitleStyle,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Row(
               children: [
                 _metricCard(
                   'GROSS AUCTION BID VOLUME',
                   '\$${grossAuctionVolume.toStringAsFixed(2)}',
-                  Icons.gavel,
-                  Colors.deepOrange,
+                  Icons.gavel_outlined,
+                  _iosOrange,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 _metricCard(
                   'AUCTION PAYMENT FEES',
                   'Not active',
                   Icons.account_balance_wallet_outlined,
-                  Colors.grey,
+                  _iosSlate,
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Row(
               children: [
                 _metricCard(
                   'TOTAL TIMED AUCTIONS',
                   '${docs.length} Lots',
-                  Icons.inventory_2,
-                  Colors.blue,
+                  Icons.inventory_2_outlined,
+                  const Color(0xFF0F52BA),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 _metricCard(
                   'RESERVE MET RATE',
                   '${docs.isEmpty ? 0 : ((reserveMetCount / docs.length) * 100).toStringAsFixed(0)}%',
                   Icons.check_circle_outline,
-                  Colors.purple,
+                  const Color(0xFF15803D),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-
-            // Mirrored Global Energy Auction Distribution
-            Row(
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 const Text(
-                  'GLOBAL AUCTION REGIONAL DISTRIBUTION',
+                  'GLOBAL AUCTION DISTRIBUTION',
                   style: _sectionTitleStyle,
                 ),
-                const Spacer(),
-                Chip(
-                  avatar: const Icon(
-                    Icons.public,
-                    size: 14,
-                    color: Colors.deepOrange,
-                  ),
-                  label: Text(
-                    '${auctionCountryMarkets.length} Auction Markets',
-                  ),
-                  backgroundColor: Colors.deepOrange.shade50,
+                _compactStatusPill(
+                  icon: Icons.public,
+                  label: '${auctionCountryMarkets.length} Markets',
+                  color: _iosOrange,
+                  background: _iosOrangeSoft,
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: auctionCountryMarkets.entries.map((entry) {
-                final country = entry.key;
-                final info = entry.value;
-                final bids = info['bids'] as int;
-                final vol = info['volume'] as double;
-                final flag = info['flag'] as String;
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cols = constraints.maxWidth >= 900
+                    ? 4
+                    : constraints.maxWidth >= 560
+                        ? 3
+                        : 2;
+                const gap = 8.0;
+                final tileW = (constraints.maxWidth - gap * (cols - 1)) / cols;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: auctionCountryMarkets.entries.map((entry) {
+                    final country = entry.key;
+                    final info = entry.value;
+                    final bids = info['bids'] as int;
+                    final vol = info['volume'] as double;
+                    final flag = info['flag'] as String;
 
-                return SizedBox(
-                  width: 260,
-                  child: Card(
-                    elevation: 1,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: BorderSide(
-                        color: bids > 0
-                            ? Colors.deepOrange.shade300
-                            : Colors.grey.shade200,
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(flag, style: const TextStyle(fontSize: 16)),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  country.toUpperCase(),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: bids > 0
-                                      ? Colors.deepOrange.shade50
-                                      : Colors.grey.shade100,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  '$bids Auctions',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: bids > 0
-                                        ? Colors.deepOrange.shade900
-                                        : Colors.grey,
-                                  ),
-                                ),
-                              ),
-                            ],
+                    return SizedBox(
+                      width: tileW,
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: bids > 0 ? _iosOrangeBorder : _iosBorder,
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '\$${vol.toStringAsFixed(2)} Bid Vol',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 13,
-                              color: Colors.blueGrey.shade900,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(flag, style: const TextStyle(fontSize: 15)),
+                                const SizedBox(width: 5),
+                                Expanded(
+                                  child: Text(
+                                    country,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 12,
+                                      color: _iosNavy,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '\$${vol.toStringAsFixed(0)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 13,
+                                      color: _iosNavy,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        bids > 0 ? _iosOrangeSoft : _iosCanvas,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '$bids',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: bids > 0 ? _iosOrange : _iosSlate,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  }).toList(),
                 );
-              }).toList(),
+              },
             ),
-            const SizedBox(height: 28),
-
-            // Mirrored Collapsible Auction Categories (Collapsed First)
-            Row(
+            const SizedBox(height: 22),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 const Text(
                   'AUCTION ITEM CATEGORIES',
                   style: _sectionTitleStyle,
                 ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.deepOrange.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text(
-                    'COLLAPSED BY DEFAULT ✓',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.deepOrange,
-                    ),
-                  ),
+                _compactStatusPill(
+                  icon: Icons.unfold_more_rounded,
+                  label: 'Collapsed',
+                  color: _iosSlate,
+                  background: Colors.white,
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             ...auctionCategories.entries.map((catEntry) {
               final title = catEntry.key;
               final info = catEntry.value;
@@ -1848,36 +2301,39 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                           'Current Highest Bid: \$${currentBid.toStringAsFixed(2)} • Seller: $sellerEmail',
                           style: const TextStyle(color: Colors.grey),
                         ),
-                        const Divider(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
+                        const Divider(height: 18, color: _iosDivider),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.end,
                           children: [
                             OutlinedButton.icon(
                               onPressed: () =>
                                   _adminAuctionAction(listingId, 'force_end'),
                               icon: const Icon(
                                 Icons.gavel,
-                                color: Colors.purple,
+                                size: 17,
+                                color: _iosNavy,
                               ),
                               label: const Text('Force End & Settle'),
                             ),
-                            const SizedBox(width: 8),
                             OutlinedButton.icon(
                               onPressed: () =>
                                   _adminAuctionAction(listingId, 'extend_24h'),
                               icon: const Icon(
                                 Icons.more_time,
-                                color: Colors.blue,
+                                size: 17,
+                                color: Color(0xFF0F52BA),
                               ),
                               label: const Text('Extend +24 Hours'),
                             ),
-                            const SizedBox(width: 8),
                             OutlinedButton.icon(
                               onPressed: () =>
                                   _adminAuctionAction(listingId, 'cancel'),
                               icon: const Icon(
                                 Icons.cancel_outlined,
-                                color: Colors.red,
+                                size: 17,
+                                color: Color(0xFFDC2626),
                               ),
                               label: const Text('Cancel Auction'),
                             ),
@@ -1964,123 +2420,208 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Card(
-              color: const Color(0xFFFFF7ED),
-              margin: const EdgeInsets.only(bottom: 14),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.menu_book_outlined,
-                      color: Color(0xFFFF6A00),
-                      size: 30,
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'PipeBuyer Oilfield Directory — Master Admin Search, Viewing ON/OFF & Flagged Businesses',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Search any company name, current phone, or 2015/2016 Book phone number. Turn public website viewing ON or OFF in 1 click, flag prohibited businesses, and manage the blocked phone blacklist.',
-                            style: TextStyle(fontSize: 13),
-                          ),
-                        ],
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _iosBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: _iosOrangeSoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.menu_book_outlined,
+                          color: _iosOrange,
+                          size: 20,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    FilledButton.icon(
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Oilfield Directory Control',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 14.5,
+                                color: _iosNavy,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'Search any company or phone, toggle public visibility ON/OFF, flag prohibited businesses, and manage the blocked list.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: _iosSlate,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _iosNavy,
+                        foregroundColor: Colors.white,
+                      ),
                       onPressed: () =>
                           MarketplaceNavigation.openYellowPagesAdmin(context),
-                      icon: const Icon(Icons.manage_search_rounded),
+                      icon: const Icon(Icons.manage_search_rounded, size: 17),
                       label: const Text('Open Directory Control'),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            Card(
-              color: const Color(0xFFEFF6FF),
-              margin: const EdgeInsets.only(bottom: 14),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.shopping_bag_outlined,
-                      color: Color(0xFF0F52BA),
-                      size: 30,
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'PipeBuyer Shopping Store — Global Affiliate Networks, Products & Vendor Applications',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Configure Amazon, AliExpress, Lazada, Shopee, Involve Asia, eBay & partner affiliate IDs, publish products across 8 categories & 48 subcategories, bulk-import CSV catalogs, and review vendor applications.',
-                            style: TextStyle(fontSize: 13),
-                          ),
-                        ],
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _iosBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.shopping_bag_outlined,
+                          color: Color(0xFF0F52BA),
+                          size: 20,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    FilledButton.icon(
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Shopping Store & Affiliates',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 14.5,
+                                color: _iosNavy,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'Configure Amazon, AliExpress, Lazada, Shopee & partner tags, manage catalog categories, and review vendor applications.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: _iosSlate,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _iosOrange,
+                        foregroundColor: Colors.white,
+                      ),
                       onPressed: () =>
                           MarketplaceNavigation.openShopAdmin(context),
-                      icon: const Icon(Icons.tune_rounded),
+                      icon: const Icon(Icons.tune_rounded, size: 17),
                       label: const Text('Open Store Control'),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            Card(
-              margin: const EdgeInsets.only(bottom: 14),
-              child: ListTile(
-                leading: const Icon(
-                  Icons.verified_user_outlined,
-                  color: Color(0xFF0878E8),
-                  size: 28,
-                ),
-                title: const Text(
-                  'Verification, Dispatch, Reports & Support Queues',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-                subtitle: const Text(
-                  'Review seller identity verifications, carrier credentials, moderation cases, delivery alerts, and support tickets.',
-                ),
-                trailing: FilledButton.tonalIcon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => Scaffold(
-                        appBar: AppBar(
-                          title: const Text(
-                            'Moderation, Verification & Support Queues',
-                          ),
-                        ),
-                        body: const AdminModerationDashboard(),
-                      ),
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _iosBorder),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.verified_user_outlined,
+                      color: Color(0xFF0878E8),
+                      size: 20,
                     ),
                   ),
-                  icon: const Icon(Icons.open_in_new, size: 17),
-                  label: const Text('Open Queues'),
-                ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Verification, Reports & Support',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 14,
+                            color: _iosNavy,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Review seller verifications, carrier credentials, and tickets.',
+                          style: TextStyle(fontSize: 11.5, color: _iosSlate),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.tonal(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => Scaffold(
+                          backgroundColor: PipeBuyerIosTokens.canvas,
+                          appBar: buildIosAppBar(
+                            title: 'Moderation, Verification & Support Queues',
+                          ),
+                          body: const AdminModerationDashboard(),
+                        ),
+                      ),
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ],
               ),
             ),
             const Padding(
@@ -2183,52 +2724,49 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
               'Full administrative control over live Marketplace modules, Real Estate & Business listings, eXp Realty & Licensed Realtor integration, Stripe & payout readiness, directories, and administrator roles.',
         ),
         const SizedBox(height: 16),
-        Card(
-          color: Colors.purple.shade50,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: Colors.purple.shade200),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: _iosNavy,
+            borderRadius: BorderRadius.circular(16),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 12,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'View What Everyone Else Sees (Regular User Preview)',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15.5,
-                          color: Colors.purple.shade900,
-                        ),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'View What Everyone Else Sees',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                        color: Colors.white,
                       ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'All admin tools (Directory Admin, Insurance Admin, Partner Queue, Roles, Billing & eXp Realty) live exclusively inside this Admin Portal. Switch to Regular User View anytime to preview the exact Pipe Buyer interface seen by regular users.',
-                        style: TextStyle(fontSize: 13),
-                      ),
-                    ],
-                  ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Preview the exact regular Pipe Buyer app anytime. All admin tools remain protected inside this portal.',
+                      style: TextStyle(fontSize: 12, color: Colors.white70),
+                    ),
+                  ],
                 ),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.purple.shade800,
-                  ),
-                  onPressed: _switchToRegularUserView,
-                  icon: const Icon(Icons.visibility_outlined, size: 18),
-                  label: const Text('View What Everyone Else Sees'),
+              ),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _iosOrange,
+                  foregroundColor: Colors.white,
                 ),
-              ],
-            ),
+                onPressed: _switchToRegularUserView,
+                icon: const Icon(Icons.visibility_outlined, size: 17),
+                label: const Text('View What Everyone Else Sees'),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),
@@ -2423,10 +2961,9 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => Scaffold(
-                        appBar: AppBar(
-                          title: const Text(
-                            'Moderation, Verification & Support Queues',
-                          ),
+                        backgroundColor: PipeBuyerIosTokens.canvas,
+                        appBar: buildIosAppBar(
+                          title: 'Moderation, Verification & Support Queues',
                         ),
                         body: const AdminModerationDashboard(),
                       ),
@@ -2564,42 +3101,241 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
     );
   }
 
-  Widget _metricCard(String label, String value, IconData icon, Color color) {
-    return Expanded(
-      child: Card(
-        elevation: 1,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
+  Widget _buildFilterBar({
+    required String granularityLabel,
+    required String granularityValue,
+    required ValueChanged<String?> onGranularityChanged,
+    required String categoryLabel,
+    required String categoryValue,
+    required List<String> categoryItems,
+    required ValueChanged<String?> onCategoryChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _iosBorder),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 620;
+          final granularityField = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Icon(icon, color: color, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.grey.shade700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
               Text(
-                value,
-                style: TextStyle(
-                  fontSize: 20,
+                granularityLabel.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 10,
                   fontWeight: FontWeight.w900,
-                  color: color,
+                  letterSpacing: 0.6,
+                  color: _iosSlate,
                 ),
               ),
+              const SizedBox(height: 4),
+              DropdownButtonFormField<String>(
+                initialValue: granularityValue,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: true,
+                  fillColor: _iosCanvas,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 9,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: _iosBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: _iosBorder),
+                  ),
+                ),
+                onChanged: onGranularityChanged,
+                items: const [
+                  'Day (Daily Breakdown)',
+                  'Week (Weekly Breakdown)',
+                  'Month (Month-by-Month)',
+                  'Quarter (Quarterly Breakdown)',
+                ]
+                    .map(
+                      (t) => DropdownMenuItem(
+                        value: t,
+                        child: Text(
+                          t,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: _iosNavy,
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
             ],
+          );
+          final categoryField = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                categoryLabel.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.6,
+                  color: _iosSlate,
+                ),
+              ),
+              const SizedBox(height: 4),
+              DropdownButtonFormField<String>(
+                initialValue: categoryValue,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: true,
+                  fillColor: _iosCanvas,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 9,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: _iosBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: _iosBorder),
+                  ),
+                ),
+                onChanged: onCategoryChanged,
+                items: categoryItems
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(
+                          c,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: _iosNavy,
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
+          );
+          if (wide) {
+            return Row(
+              children: [
+                Expanded(child: granularityField),
+                const SizedBox(width: 12),
+                Expanded(child: categoryField),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              granularityField,
+              const SizedBox(height: 10),
+              categoryField,
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _compactStatusPill({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required Color background,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: _iosBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _metricCard(String label, String value, IconData icon, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _iosBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, color: color, size: 16),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: _iosSlate,
+                      height: 1.15,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                color: color == _iosSlate ? _iosNavy : color,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -2609,49 +3345,191 @@ class _MarketplaceAdminDashboardState extends State<MarketplaceAdminDashboard>
     required String title,
     required String explanation,
   }) {
-    return Card(
-      elevation: 0,
-      color: Colors.purple.shade50,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.purple.shade200),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _iosBorder),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Icon(Icons.info_outline, color: Colors.purple.shade800, size: 24),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title.toUpperCase(),
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: Colors.purple.shade900,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    explanation,
-                    style: const TextStyle(fontSize: 12, color: Colors.black87),
-                  ),
-                ],
-              ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: _iosOrangeSoft,
+              borderRadius: BorderRadius.circular(9),
             ),
-          ],
-        ),
+            child: const Icon(
+              Icons.info_outline_rounded,
+              color: _iosOrange,
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13.5,
+                    color: _iosNavy,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  explanation,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: _iosSlate,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
   static const TextStyle _sectionTitleStyle = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.bold,
-    color: Colors.blueGrey,
-    letterSpacing: 0.9,
+    fontSize: 11.5,
+    fontWeight: FontWeight.w900,
+    color: _iosSlate,
+    letterSpacing: 0.7,
   );
+}
+
+class _AdminShortcutPill extends StatelessWidget {
+  const _AdminShortcutPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.badgeCount = 0,
+    this.highlighted = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final int badgeCount;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = highlighted ? const Color(0xFF0A2136) : const Color(0xFFF4F7FA);
+    final fg = highlighted ? Colors.white : const Color(0xFF0A2136);
+    final iconColor = highlighted ? Colors.white : const Color(0xFFC74A00);
+    return Material(
+      color: bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(999),
+        side: BorderSide(
+          color: highlighted ? const Color(0xFF0A2136) : const Color(0xFFD8E6F2),
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: iconColor),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: fg,
+                ),
+              ),
+              if (badgeCount > 0) ...[
+                const SizedBox(width: 5),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5.5,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC74A00),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$badgeCount',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdminTabChip extends StatelessWidget {
+  const _AdminTabChip({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? const Color(0xFFC74A00) : const Color(0xFFF4F7FA),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: selected ? const Color(0xFFC74A00) : const Color(0xFFD8E6F2),
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? Colors.white : const Color(0xFF0A2136),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? Colors.white : const Color(0xFF0A2136),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

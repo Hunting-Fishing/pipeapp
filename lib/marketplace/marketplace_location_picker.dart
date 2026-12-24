@@ -12,6 +12,7 @@ import '../core/design/pipe_buyer_theme.dart';
 import 'industrial_icon_assets.dart';
 import 'marketplace_location.dart';
 import 'open_address_autocomplete.dart';
+import 'pipebuyer_ios_kit.dart';
 
 const pipeBuyerTileUrl = String.fromEnvironment(
   'MAP_TILE_URL',
@@ -126,21 +127,26 @@ class _MarketplaceLocationPickerState extends State<MarketplaceLocationPicker> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: Text(widget.title),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(
+          title: widget.title,
           actions: [
-            IconButton(
-              tooltip: 'Use my current location',
-              onPressed: _useCurrentLocation,
-              icon: const Icon(Icons.my_location_rounded),
+            Center(
+              child: IosHeaderIconButton(
+                tooltip: 'Use my current location',
+                onPressed: _useCurrentLocation,
+                icon: Icons.my_location_rounded,
+              ),
             ),
-            const SizedBox(width: 4),
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: FilledButton.icon(
-                onPressed: _save,
-                icon: const Icon(Icons.check_rounded, size: 18),
-                label: const Text('Save'),
+            const SizedBox(width: 6),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: IosHeaderPrimaryPill(
+                  onPressed: _save,
+                  icon: Icons.check_rounded,
+                  label: 'Save',
+                ),
               ),
             ),
           ],
@@ -737,30 +743,21 @@ class _LocationHero extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-          ),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x21000000),
-              blurRadius: 20,
-              offset: Offset(0, 9),
-            ),
-          ],
+          color: PipeBuyerIosTokens.card,
+          borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+          border: Border.all(color: PipeBuyerIosTokens.border),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: 76,
-              height: 76,
+              width: 72,
+              height: 72,
               padding: const EdgeInsets.all(5),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(15),
+                color: PipeBuyerIosTokens.canvas,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: PipeBuyerIosTokens.border),
               ),
               child: IndustrialAssetIcon(
                 label: delivery
@@ -771,12 +768,12 @@ class _LocationHero extends StatelessWidget {
                 assetPath: delivery
                     ? IndustrialIconAssets.routeMap
                     : IndustrialIconAssets.locationPin,
-                size: 66,
+                size: 62,
                 borderRadius: 11,
                 fallback: const Icon(
                   Icons.location_on_outlined,
-                  color: PipeBuyerColors.orange,
-                  size: 38,
+                  color: PipeBuyerIosTokens.orange,
+                  size: 36,
                 ),
               ),
             ),
@@ -792,9 +789,9 @@ class _LocationHero extends StatelessWidget {
                             ? 'MARKETPLACE DISCOVERY'
                             : 'LISTING LOCATION',
                     style: const TextStyle(
-                      color: PipeBuyerColors.orange,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
+                      color: PipeBuyerIosTokens.orange,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
                       letterSpacing: .72,
                     ),
                   ),
@@ -806,10 +803,10 @@ class _LocationHero extends StatelessWidget {
                             ? 'Confirm the delivery destination'
                             : 'Confirm the pickup location',
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
+                      color: PipeBuyerIosTokens.navy,
+                      fontSize: 19,
                       height: 1.18,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -820,7 +817,7 @@ class _LocationHero extends StatelessWidget {
                             ? 'Store the exact route destination privately for the offer and selected trucking provider.'
                             : 'Store the real site privately and choose how much location detail buyers can see.',
                     style: const TextStyle(
-                      color: Colors.white70,
+                      color: PipeBuyerIosTokens.slate,
                       fontSize: 12.5,
                       height: 1.4,
                     ),
@@ -1181,13 +1178,19 @@ class _MarketplaceMapSheetState extends State<MarketplaceMapSheet> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('Listings map'),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(
+          title: 'Listings map',
           actions: [
-            IconButton(
-              tooltip: 'Refresh map listings',
-              onPressed: _refresh,
-              icon: const Icon(Icons.refresh_rounded),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: IosHeaderIconButton(
+                  tooltip: 'Refresh map listings',
+                  onPressed: _refresh,
+                  icon: Icons.refresh_rounded,
+                ),
+              ),
             ),
           ],
         ),

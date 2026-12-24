@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_scoped_staff_dashboard.dart';
 import 'pipebuyer_contact_center_dashboard.dart';
 import 'pipebuyer_insurance_admin_page.dart';
@@ -449,16 +448,16 @@ class PipeBuyerGlobalHubBar extends StatelessWidget
     return Container(
       height: 48,
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F172A),
+      decoration: const BoxDecoration(
+        color: Color(0xFFFFFFFF),
         border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+          top: BorderSide(color: Color(0xFFE8EFF6)),
+          bottom: BorderSide(color: Color(0xFFD8E6F2)),
         ),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Row(
           children: [
             for (var i = 0; i < items.length; i++) ...[
@@ -571,30 +570,36 @@ class _GlobalHubPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected
-          ? PipeBuyerColors.orange
-          : Colors.white.withValues(alpha: 0.07),
-      borderRadius: BorderRadius.circular(999),
+      color: selected ? const Color(0xFFFFF4EC) : const Color(0xFFF4F7FA),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? const Color(0xFFC74A00) : const Color(0xFFD8E6F2),
+        ),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
+        customBorder: const StadiumBorder(),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 icon,
-                size: 14,
-                color: selected ? Colors.white : const Color(0xFFCBD5E1),
+                size: 13.5,
+                color: selected
+                    ? const Color(0xFFC74A00)
+                    : const Color(0xFF5A6B7C),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 5),
               Text(
                 label,
                 style: TextStyle(
-                  color: selected ? Colors.white : const Color(0xFFE2E8F0),
-                  fontSize: 11.5,
-                  fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                  color: selected
+                      ? const Color(0xFFC74A00)
+                      : const Color(0xFF0A2136),
+                  fontSize: 11.2,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 ),
               ),
             ],
@@ -652,67 +657,41 @@ class PipeBuyerOnboardingTrackBar extends StatelessWidget {
       ),
     ];
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.alt_route_rounded,
-                size: 16,
-                color: PipeBuyerColors.orangePressed,
-              ),
-              SizedBox(width: 6),
-              Text(
-                'B2B ONBOARDING TRACK:',
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.6,
-                  color: PipeBuyerColors.slate,
-                ),
-              ),
-            ],
+    final isCompact = MediaQuery.sizeOf(context).width < 680;
+
+    final trackChips = <Widget>[
+      for (final item in tracks)
+        ActionChip(
+          avatar: Icon(
+            item.icon,
+            size: 14,
+            color: item.track == currentTrack
+                ? const Color(0xFFC74A00)
+                : const Color(0xFF5A6B7C),
           ),
-          for (final item in tracks)
-            ActionChip(
-              avatar: Icon(
-                item.icon,
-                size: 15,
-                color: item.track == currentTrack
-                    ? Colors.white
-                    : PipeBuyerColors.ink,
-              ),
-              label: Text(
-                item.label,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: item.track == currentTrack
-                      ? Colors.white
-                      : PipeBuyerColors.ink,
-                ),
-              ),
-              backgroundColor: item.track == currentTrack
-                  ? PipeBuyerColors.orange
-                  : const Color(0xFFF8FAFC),
-              side: BorderSide(
-                color: item.track == currentTrack
-                    ? PipeBuyerColors.orange
-                    : const Color(0xFFCBD5E1),
-              ),
-              visualDensity: VisualDensity.compact,
-              onPressed: () {
+          label: Text(
+            item.label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: item.track == currentTrack
+                  ? FontWeight.w800
+                  : FontWeight.w600,
+              color: item.track == currentTrack
+                  ? const Color(0xFFC74A00)
+                  : const Color(0xFF0A2136),
+            ),
+          ),
+          backgroundColor: item.track == currentTrack
+              ? const Color(0xFFFFF4EC)
+              : const Color(0xFFF4F7FA),
+          side: BorderSide(
+            color: item.track == currentTrack
+                ? const Color(0xFFC74A00)
+                : const Color(0xFFD8E6F2),
+          ),
+          shape: const StadiumBorder(),
+          visualDensity: VisualDensity.compact,
+          onPressed: () {
                 if (item.track == currentTrack) return;
                 switch (item.track) {
                   case PipeBuyerOnboardingTrack.partnerSponsorship:
@@ -737,8 +716,71 @@ class PipeBuyerOnboardingTrackBar extends StatelessWidget {
                       replaceCurrent: true,
                     );
                 }
-              },
-            ),
+        },
+      ),
+    ];
+
+    if (isCompact) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFD8E6F2)),
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              const Icon(
+                Icons.alt_route_rounded,
+                size: 15,
+                color: Color(0xFFC74A00),
+              ),
+              const SizedBox(width: 6),
+              for (var i = 0; i < trackChips.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                trackChips[i],
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFD8E6F2)),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.alt_route_rounded,
+                size: 16,
+                color: Color(0xFFC74A00),
+              ),
+              SizedBox(width: 6),
+              Text(
+                'B2B ONBOARDING TRACK:',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.6,
+                  color: Color(0xFF5A6B7C),
+                ),
+              ),
+            ],
+          ),
+          ...trackChips,
         ],
       ),
     );

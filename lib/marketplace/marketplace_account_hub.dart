@@ -43,6 +43,8 @@ import 'marketplace_payout_settings.dart';
 import 'marketplace_admin_dashboard.dart';
 import 'marketplace_scoped_staff_dashboard.dart';
 import 'marketplace_about_page.dart';
+import 'pipebuyer_ios_kit.dart';
+import 'pipebuyer_release_updates.dart';
 import 'marketplace_exp_realty.dart';
 import 'marketplace_pipe_bands.dart';
 
@@ -355,37 +357,45 @@ class MarketplaceAccountSectionBar extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: MarketplaceActionTile.navy,
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (sheetContext) => SafeArea(
         top: false,
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: Text(
-                'Account sections',
-                style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-              ),
-            ),
-            for (final (index, section) in sections.indexed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: MarketplaceActionTile(
-                  leading: section.icon,
-                  action: MarketplaceMenuAction(
-                    label: section.text!,
-                    icon: Icons.grid_view_rounded,
-                    selected: index == controller.index,
-                    onTap: () => Navigator.of(sheetContext).pop(index),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(6, 0, 6, 10),
+                child: Text(
+                  'Account sections',
+                  style: TextStyle(
+                    color: PipeBuyerIosTokens.navy,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
-          ],
+              Flexible(
+                child: SingleChildScrollView(
+                  child: IosGroupedCard.divided(
+                    children: [
+                      for (final (index, section) in sections.indexed)
+                        _AccountSectionSheetRow(
+                          section: section,
+                          selected: index == controller.index,
+                          onTap: () => Navigator.of(sheetContext).pop(index),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -440,6 +450,75 @@ class MarketplaceAccountSectionBar extends StatelessWidget {
                 icon: const Icon(Icons.settings_outlined, size: 20),
                 label: const Text('Settings'),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountSectionSheetRow extends StatelessWidget {
+  const _AccountSectionSheetRow({
+    required this.section,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Tab section;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? PipeBuyerIosTokens.orange : PipeBuyerIosTokens.navy;
+    final bg = selected
+        ? PipeBuyerIosTokens.orangeSoft
+        : PipeBuyerIosTokens.slateSoft;
+    return Material(
+      color: selected ? PipeBuyerIosTokens.orangeSoft : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius:
+                      BorderRadius.circular(PipeBuyerIosTokens.tileRadius),
+                  border: Border.all(
+                    color: selected
+                        ? PipeBuyerIosTokens.orangeBorder
+                        : fg.withValues(alpha: 0.14),
+                  ),
+                ),
+                child: IconTheme(
+                  data: IconThemeData(color: fg, size: 19),
+                  child: section.icon ?? const Icon(Icons.grid_view_rounded),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  section.text ?? '',
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 14.5,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (selected)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: PipeBuyerIosTokens.orange,
+                  size: 21,
+                ),
             ],
           ),
         ),
@@ -4476,194 +4555,234 @@ class _AccountSettingsState extends State<_AccountSettings> {
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return const Center(child: Text('Not signed in.'));
-    return ListView(
-      padding: const EdgeInsets.all(18),
-      children: [
-        const Text(
-          'Account settings',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-        ),
-        const SizedBox(height: 12),
-        ListTile(
-          leading: const Icon(Icons.email_outlined),
-          title: const Text('Sign-in email'),
-          subtitle: Text(user.email ?? ''),
-        ),
-        ListTile(
-          leading: Icon(
-            user.emailVerified && user.phoneNumber != null
-                ? Icons.verified_user_outlined
-                : Icons.security_outlined,
-            color: user.emailVerified && user.phoneNumber != null
-                ? Colors.green
-                : null,
-          ),
-          title: const Text('Verification & Security'),
-          subtitle: Text(
-            user.emailVerified && user.phoneNumber != null
-                ? 'Email and mobile phone verified'
-                : 'Manage email verification, optional SMS, and two-step sign-in',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () =>
-              widget.onOpenTab(MarketplaceAccountHub.verificationTabIndex),
-        ),
-        ListTile(
-          leading: const Icon(
-            Icons.account_balance_outlined,
-            color: Color(0xFF0878E8),
-          ),
-          title: const Text('Seller Payout Setup'),
-          subtitle: const Text(
-            'Connect or update seller payouts securely with Stripe. Pipe Buyer does not store your bank account details.',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const MarketplacePayoutSettingsPage(),
-            ),
-          ),
-        ),
-        if ((widget.adminState == MarketplaceAdministratorState.authorized &&
-                !marketplaceAdminViewAsUserMode.value) ||
-            widget.adminState == MarketplaceAdministratorState.mfaRequired)
-          _AdministratorAccessCard(
-            state: widget.adminState,
-            onRefresh: widget.onRefreshAdmin,
-          ),
-        const ExpRealtyAccountApplicationCard(),
-        ListTile(
-          leading: const Icon(Icons.lock_reset_outlined),
-          title: const Text('Send password reset email'),
-          onTap: user.email == null
-              ? null
-              : () async {
-                  await FirebaseAuth.instance.sendPasswordResetEmail(
-                    email: user.email!,
-                    actionCodeSettings: marketplaceEmailActionCodeSettings(
-                      returnPath: '/',
-                    ),
-                  );
-                  _notice(
-                    'Password reset instructions sent to ${user.email!}.',
-                  );
-                },
-        ),
-        ListTile(
-          leading: const Icon(Icons.support_agent_outlined),
-          title: const Text('Help & Support'),
-          subtitle: const Text(
-            'Submit a private case and review response history.',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const MarketplaceSupportPage()),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.policy_outlined),
-          title: const Text('Policies and agreements'),
-          subtitle: const Text(
-            'Check current versions and review your account acceptance.',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const MarketplacePolicyCenterPage(),
-            ),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.info_outline),
-          title: const Text('About Pipe Buyer'),
-          subtitle: const Text(
-            'Version, environment, support, and legal information.',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const MarketplaceAboutPage()),
-          ),
-        ),
-        const SizedBox(height: 12),
-        const _WatchKeywords(),
-        const SizedBox(height: 12),
-        const _ModerationNoticesCard(),
-        const SizedBox(height: 12),
-        const _AccountDevicesCard(),
-        const SizedBox(height: 12),
-        Card(
-          child: Column(
+    return ColoredBox(
+      color: PipeBuyerIosTokens.canvas,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 96),
+        children: [
+          const IosSectionHeader(title: 'Account & Security'),
+          IosGroupedCard.divided(
             children: [
-              ListTile(
-                leading: const Icon(Icons.download_outlined),
-                title: const Text('Download my account data'),
-                subtitle: const Text(
-                  'Creates a private JSON export that expires after 7 days.',
+              IosGroupedRow(
+                icon: Icons.mail_outline_rounded,
+                iconColor: PipeBuyerIosTokens.slate,
+                iconBackground: PipeBuyerIosTokens.neutralSoft,
+                title: 'Sign-in email',
+                subtitle: user.email ?? '',
+                showChevron: false,
+              ),
+              IosGroupedRow(
+                svgIcon: PipeBuyerIosIcons.security,
+                iconColor: user.emailVerified && user.phoneNumber != null
+                    ? PipeBuyerIosTokens.green
+                    : PipeBuyerIosTokens.navy,
+                iconBackground: user.emailVerified && user.phoneNumber != null
+                    ? PipeBuyerIosTokens.greenSoft
+                    : PipeBuyerIosTokens.slateSoft,
+                title: 'Verification & Security',
+                subtitle: user.emailVerified && user.phoneNumber != null
+                    ? 'Email and mobile phone verified'
+                    : 'Manage email verification, optional SMS, and two-step sign-in',
+                onTap: () => widget.onOpenTab(
+                  MarketplaceAccountHub.verificationTabIndex,
                 ),
+              ),
+              IosGroupedRow(
+                icon: Icons.account_balance_outlined,
+                iconColor: PipeBuyerIosTokens.blue,
+                iconBackground: PipeBuyerIosTokens.blueSoft,
+                title: 'Seller Payout Setup',
+                subtitle: 'Stripe Connect payouts',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const MarketplacePayoutSettingsPage(),
+                  ),
+                ),
+              ),
+              IosGroupedRow(
+                icon: Icons.lock_reset_outlined,
+                iconColor: PipeBuyerIosTokens.orange,
+                iconBackground: PipeBuyerIosTokens.orangeSoft,
+                title: 'Send password reset email',
+                onTap: user.email == null
+                    ? null
+                    : () async {
+                        await FirebaseAuth.instance.sendPasswordResetEmail(
+                          email: user.email!,
+                          actionCodeSettings:
+                              marketplaceEmailActionCodeSettings(
+                            returnPath: '/',
+                          ),
+                        );
+                        _notice(
+                          'Password reset instructions sent to ${user.email!}.',
+                        );
+                      },
+              ),
+            ],
+          ),
+          if ((widget.adminState == MarketplaceAdministratorState.authorized &&
+                  !marketplaceAdminViewAsUserMode.value) ||
+              widget.adminState ==
+                  MarketplaceAdministratorState.mfaRequired) ...[
+            const SizedBox(height: 12),
+            _AdministratorAccessCard(
+              state: widget.adminState,
+              onRefresh: widget.onRefreshAdmin,
+            ),
+          ],
+          const SizedBox(height: 12),
+          const ExpRealtyAccountApplicationCard(),
+          const SizedBox(height: 14),
+          const IosSectionHeader(title: 'Support & Updates'),
+          IosGroupedCard.divided(
+            children: [
+              IosGroupedRow(
+                icon: Icons.support_agent_outlined,
+                iconColor: PipeBuyerIosTokens.navy,
+                iconBackground: PipeBuyerIosTokens.slateSoft,
+                title: 'Help & Support',
+                subtitle: 'Submit a private case and review response history.',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const MarketplaceSupportPage(),
+                  ),
+                ),
+              ),
+              IosGroupedRow(
+                icon: Icons.policy_outlined,
+                iconColor: PipeBuyerIosTokens.navy,
+                iconBackground: PipeBuyerIosTokens.slateSoft,
+                title: 'Policies and agreements',
+                subtitle:
+                    'Check current versions and review your account acceptance.',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const MarketplacePolicyCenterPage(),
+                  ),
+                ),
+              ),
+              IosGroupedRow(
+                svgIcon: PipeBuyerIosIcons.releaseHistory,
+                iconColor: PipeBuyerIosTokens.orange,
+                iconBackground: PipeBuyerIosTokens.orangeSoft,
+                title: "What's New & App History",
+                subtitle:
+                    'See version history, screenshots, and store update links.',
+                badge: const IosStatusPill(
+                  label: 'v1.0.12',
+                  background: PipeBuyerIosTokens.orangeSoft,
+                  foreground: PipeBuyerIosTokens.orange,
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const PipeBuyerReleaseHistoryPage(),
+                  ),
+                ),
+              ),
+              IosGroupedRow(
+                icon: Icons.info_outline_rounded,
+                iconColor: PipeBuyerIosTokens.slate,
+                iconBackground: PipeBuyerIosTokens.neutralSoft,
+                title: 'About Pipe Buyer',
+                subtitle:
+                    'Version, environment, support, and legal information.',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const MarketplaceAboutPage(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const _WatchKeywords(),
+          const SizedBox(height: 12),
+          const _ModerationNoticesCard(),
+          const SizedBox(height: 14),
+          const _AccountDevicesCard(),
+          const SizedBox(height: 14),
+          const IosSectionHeader(title: 'Privacy & Sessions'),
+          IosGroupedCard.divided(
+            children: [
+              IosGroupedRow(
+                icon: Icons.download_outlined,
+                iconColor: PipeBuyerIosTokens.navy,
+                iconBackground: PipeBuyerIosTokens.slateSoft,
+                title: 'Download my account data',
+                subtitle: 'Private JSON export · Expires after 7 days.',
                 trailing: _exporting
                     ? const SizedBox.square(
-                        dimension: 22,
+                        dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.chevron_right),
+                    : null,
                 onTap: _exporting ? null : _exportData,
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.devices_outlined),
-                title: const Text('Sign out all devices'),
-                subtitle: const Text(
-                  'Revoke active refresh sessions for this account.',
-                ),
+              IosGroupedRow(
+                svgIcon: PipeBuyerIosIcons.activeDevices,
+                iconColor: PipeBuyerIosTokens.red,
+                iconBackground: PipeBuyerIosTokens.redSoft,
+                title: 'Sign out all devices',
+                titleColor: PipeBuyerIosTokens.red,
+                subtitle: 'Revoke active refresh sessions for this account.',
                 trailing: _revoking
                     ? const SizedBox.square(
-                        dimension: 22,
+                        dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.chevron_right),
+                    : null,
                 onTap: _revoking ? null : _revokeSessions,
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
-              .collection('account_deletion_requests')
-              .doc(user.uid)
-              .snapshots(),
-          builder: (context, snapshot) {
-            final data = snapshot.data?.data();
-            final scheduled =
-                data?['status'] == 'scheduled' && data?['mode'] != 'immediate';
-            return Card(
-              color: Colors.red.shade50,
-              child: Padding(
+          const SizedBox(height: 14),
+          StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('account_deletion_requests')
+                .doc(user.uid)
+                .snapshots(),
+            builder: (context, snapshot) {
+              final data = snapshot.data?.data();
+              final scheduled =
+                  data?['status'] == 'scheduled' && data?['mode'] != 'immediate';
+              return IosGroupedCard(
+                color: PipeBuyerIosTokens.redSoft,
+                borderColor: PipeBuyerIosTokens.redBorder,
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          Icons.warning_amber_rounded,
-                          color: Colors.red.shade700,
+                        const IosIconTile(
+                          icon: Icons.warning_amber_rounded,
+                          color: PipeBuyerIosTokens.red,
+                          background: Color(0xFFFEE2E2),
                         ),
                         const SizedBox(width: 10),
-                        Text(
-                          scheduled ? 'Deletion scheduled' : 'Delete account',
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
+                        Expanded(
+                          child: Text(
+                            scheduled ? 'Deletion scheduled' : 'Delete account',
+                            style: const TextStyle(
+                              color: PipeBuyerIosTokens.navy,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
                       scheduled
                           ? 'Your account remains available during the cancellation period.'
                           : 'Delete immediately, or choose a 14-day cancellation period when eligible. Apple-linked accounts use immediate deletion so Apple authorization can be revoked. Shared transaction and safety records may be retained where required.',
+                      style: const TextStyle(
+                        color: PipeBuyerIosTokens.navy,
+                        fontSize: 12.5,
+                        height: 1.35,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
@@ -4673,9 +4792,15 @@ class _AccountSettingsState extends State<_AccountSettings> {
                               ? _cancelDeletion
                               : _requestDeletion,
                       style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        side: BorderSide(
+                          color: scheduled
+                              ? PipeBuyerIosTokens.blueBorder
+                              : PipeBuyerIosTokens.redBorder,
+                        ),
                         foregroundColor: scheduled
-                            ? Colors.blue.shade700
-                            : Colors.red.shade700,
+                            ? PipeBuyerIosTokens.blue
+                            : PipeBuyerIosTokens.red,
                       ),
                       icon: Icon(
                         scheduled
@@ -4690,17 +4815,21 @@ class _AccountSettingsState extends State<_AccountSettings> {
                     ),
                   ],
                 ),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () => _signOutFromSettings(context),
-          icon: const Icon(Icons.logout),
-          label: const Text('Sign out'),
-        ),
-      ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          IosGroupedCard(
+            child: IosGroupedRow(
+              icon: Icons.logout_rounded,
+              iconColor: PipeBuyerIosTokens.navy,
+              iconBackground: PipeBuyerIosTokens.neutralSoft,
+              title: 'Sign out',
+              onTap: () => _signOutFromSettings(context),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -4757,68 +4886,104 @@ class _AdministratorAccessCardState extends State<_AdministratorAccessCard> {
       MarketplaceAdministratorState.signedOut =>
         'Sign in before administrator access can be checked.',
     };
-    final color = authorized
-        ? Colors.purple
+    final tileBg = authorized
+        ? PipeBuyerIosTokens.purpleSoft
         : mfaRequired
-            ? Colors.orange
+            ? PipeBuyerIosTokens.orangeSoft
             : unavailable
-                ? Colors.red
-                : Colors.blueGrey;
+                ? PipeBuyerIosTokens.redSoft
+                : PipeBuyerIosTokens.slateSoft;
+    final tileFg = authorized
+        ? PipeBuyerIosTokens.purple
+        : mfaRequired
+            ? PipeBuyerIosTokens.orange
+            : unavailable
+                ? PipeBuyerIosTokens.red
+                : PipeBuyerIosTokens.slate;
 
-    return Card(
-      color: color.withValues(alpha: .08),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: color.withValues(alpha: .35)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.admin_panel_settings_outlined, color: color),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                ),
-              ],
+    if (authorized) {
+      return IosGroupedCard(
+        borderColor: PipeBuyerIosTokens.purpleBorder,
+        child: IosGroupedRow(
+          svgIcon: PipeBuyerIosIcons.rolesAccess,
+          iconColor: PipeBuyerIosTokens.purple,
+          iconBackground: PipeBuyerIosTokens.purpleSoft,
+          title: 'Admin Portal',
+          subtitle: 'Verified MFA administrator session',
+          badge: const IosStatusPill(
+            label: 'ADMIN',
+            background: PipeBuyerIosTokens.purpleSoft,
+            foreground: PipeBuyerIosTokens.purple,
+            borderColor: PipeBuyerIosTokens.purpleBorder,
+          ),
+          trailing: _refreshing
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const MarketplaceAdminDashboard(),
             ),
-            const SizedBox(height: 7),
-            Text(description),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _refreshing ? null : _refresh,
-                  icon: _refreshing
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.refresh),
-                  label: const Text('Refresh access'),
-                ),
-                if (authorized)
-                  FilledButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const MarketplaceAdminDashboard(),
-                      ),
-                    ),
-                    icon: const Icon(Icons.launch),
-                    label: const Text('Open Admin Portal'),
-                  ),
-              ],
-            ),
-          ],
+          ),
         ),
+      );
+    }
+
+    return IosGroupedCard(
+      color: tileBg,
+      borderColor: tileFg.withValues(alpha: 0.28),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              IosIconTile(
+                svgIcon: PipeBuyerIosIcons.rolesAccess,
+                color: tileFg,
+                background: Colors.white,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: PipeBuyerIosTokens.navy,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            description,
+            style: const TextStyle(
+              color: PipeBuyerIosTokens.navy,
+              fontSize: 12.2,
+              height: 1.32,
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _refreshing ? null : _refresh,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: Colors.white,
+              side: BorderSide(color: tileFg.withValues(alpha: 0.35)),
+              foregroundColor: tileFg,
+            ),
+            icon: _refreshing
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh_rounded, size: 17),
+            label: const Text('Refresh access'),
+          ),
+        ],
       ),
     );
   }
@@ -5079,109 +5244,198 @@ class _AccountDevicesCardState extends State<_AccountDevicesCard> {
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return const SizedBox.shrink();
-    return Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.devices_outlined),
-            title: const Text('Remembered devices'),
-            subtitle: const Text(
-              'App installations seen in the last 180 days. No location, IP address, or hardware fingerprint is stored.',
-            ),
-            trailing: _registering
-                ? const SizedBox.square(
-                    dimension: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : IconButton(
-                    tooltip: 'Refresh device history',
-                    onPressed: _refresh,
-                    icon: const Icon(Icons.refresh_outlined),
-                  ),
-          ),
-          if (!user.emailVerified)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Text(
-                'Verify your email to begin protected device history.',
-                style: TextStyle(color: Colors.orange),
-              ),
-            )
-          else if (_registrationError != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Text(
-                'Device history could not refresh. Check your connection and try again.',
-                style: TextStyle(color: Colors.red.shade700),
-              ),
-            ),
-          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: FirebaseFirestore.instance
-                .collection('users')
-                .doc(user.uid)
-                .collection('account_devices')
-                .orderBy('lastSeenAt', descending: true)
-                .limit(20)
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Text(
-                    'Remembered devices are temporarily unavailable.',
-                    style: TextStyle(color: Colors.red.shade700),
-                  ),
-                );
-              }
-              final devices = snapshot.data?.docs ?? const [];
-              if (devices.isEmpty && !_registering) {
-                return const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Text(
-                    'No remembered device activity is available yet.',
-                  ),
-                );
-              }
-              return Column(
-                children: devices.map((device) {
-                  final data = device.data();
-                  final current = device.id == _currentDeviceId;
-                  final active = data['status'] != 'revoked';
-                  return ListTile(
-                    dense: true,
-                    leading: Icon(
-                      _deviceIcon('${data['platform'] ?? ''}'),
-                      color: active ? Colors.blue.shade700 : Colors.grey,
-                    ),
-                    title: Row(
+
+    Widget buildDeviceRow(
+      QueryDocumentSnapshot<Map<String, dynamic>> device,
+    ) {
+      final data = device.data();
+      final current = device.id == _currentDeviceId;
+      final active = data['status'] != 'revoked';
+      final platform = '${data['platform'] ?? ''}';
+      return IosGroupedRow(
+        icon: _deviceIcon(platform),
+        iconColor: active
+            ? PipeBuyerIosTokens.blue
+            : PipeBuyerIosTokens.slate,
+        iconBackground: active
+            ? PipeBuyerIosTokens.blueSoft
+            : PipeBuyerIosTokens.neutralSoft,
+        title: '${data['label'] ?? 'Pipe Buyer device'}',
+        badge: current
+            ? const IosStatusPill(
+                label: 'This device',
+                background: PipeBuyerIosTokens.greenSoft,
+                foreground: PipeBuyerIosTokens.green,
+                borderColor: PipeBuyerIosTokens.greenBorder,
+              )
+            : null,
+        subtitle: active
+            ? 'Last active ${_deviceActivity(data['lastSeenAt'])}'
+            : 'Sessions revoked ${_deviceActivity(data['revokedAt'])}',
+        showChevron: false,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IosSectionHeader(
+          title: 'Remembered devices',
+          subtitle:
+              'Last 180 days · No location, IP, or hardware fingerprint stored.',
+          trailing: _registering
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: _refresh,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Flexible(
-                          child: Text(
-                            '${data['label'] ?? 'Pipe Buyer device'}',
+                        Icon(
+                          Icons.refresh_rounded,
+                          size: 15,
+                          color: PipeBuyerIosTokens.blue,
+                        ),
+                        SizedBox(width: 3),
+                        Text(
+                          'Refresh',
+                          style: TextStyle(
+                            color: PipeBuyerIosTokens.blue,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (current) ...[
-                          const SizedBox(width: 8),
-                          const Chip(
-                            visualDensity: VisualDensity.compact,
-                            label: Text('This device'),
-                          ),
-                        ],
                       ],
                     ),
-                    subtitle: Text(
-                      active
-                          ? 'Last active ${_deviceActivity(data['lastSeenAt'])}'
-                          : 'Sessions revoked ${_deviceActivity(data['revokedAt'])}',
+                  ),
+                ),
+        ),
+        IosGroupedCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!user.emailVerified)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(14, 12, 14, 8),
+                  child: Text(
+                    'Verify your email to begin protected device history.',
+                    style: TextStyle(
+                      color: PipeBuyerIosTokens.orange,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
                     ),
+                  ),
+                )
+              else if (_registrationError != null)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(14, 12, 14, 8),
+                  child: Text(
+                    'Device history could not refresh. Check your connection and try again.',
+                    style: TextStyle(
+                      color: PipeBuyerIosTokens.red,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(user.uid)
+                    .collection('account_devices')
+                    .orderBy('lastSeenAt', descending: true)
+                    .limit(20)
+                    .snapshots(),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: Text(
+                        'Remembered devices are temporarily unavailable.',
+                        style: TextStyle(
+                          color: PipeBuyerIosTokens.red,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    );
+                  }
+                  final devices = snapshot.data?.docs ?? const [];
+                  if (devices.isEmpty && !_registering) {
+                    return const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: Text(
+                        'No remembered device activity is available yet.',
+                        style: TextStyle(
+                          color: PipeBuyerIosTokens.slate,
+                          fontSize: 13,
+                        ),
+                      ),
+                    );
+                  }
+                  // Keep current device + 1 most recent visible; collapse older sessions
+                  final currentIdx =
+                      devices.indexWhere((d) => d.id == _currentDeviceId);
+                  final ordered = <QueryDocumentSnapshot<Map<String, dynamic>>>[
+                    if (currentIdx >= 0) devices[currentIdx],
+                    for (var i = 0; i < devices.length; i++)
+                      if (i != currentIdx) devices[i],
+                  ];
+                  final visible = ordered.take(2).toList(growable: false);
+                  final older = ordered.skip(2).toList(growable: false);
+                  final olderLabel = older.length == 1
+                      ? 'Show 1 older session'
+                      : 'Show ${older.length} older sessions';
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < visible.length; i++) ...[
+                        if (i > 0)
+                          const Divider(
+                            height: 1,
+                            thickness: 1,
+                            indent: 60,
+                            color: PipeBuyerIosTokens.divider,
+                          ),
+                        buildDeviceRow(visible[i]),
+                      ],
+                      if (older.isNotEmpty) ...[
+                        const Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: PipeBuyerIosTokens.divider,
+                        ),
+                        IosDisclosureRow(
+                          icon: Icons.layers_outlined,
+                          label: olderLabel,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var i = 0; i < older.length; i++) ...[
+                                if (i > 0)
+                                  const Divider(
+                                    height: 1,
+                                    thickness: 1,
+                                    indent: 60,
+                                    color: PipeBuyerIosTokens.divider,
+                                  ),
+                                buildDeviceRow(older[i]),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
                   );
-                }).toList(growable: false),
-              );
-            },
+                },
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -7,6 +7,7 @@ import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_navigation.dart';
 import 'pipebuyer_business_logo_uploader.dart';
 import 'pipebuyer_business_logo_widgets.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_partner_client.dart';
 import 'pipebuyer_partner_taxonomy.dart';
 import 'pipebuyer_site_footer.dart';
@@ -274,20 +275,33 @@ class _PipeBuyerPartnerWithUsPageState
   Widget build(BuildContext context) {
     final showcases = _effectiveShowcases;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: PipeBuyerColors.ink,
-        foregroundColor: Colors.white,
-        title: MediaQuery.sizeOf(context).width < 680
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Partner With Us',
+        titleSpacing: MediaQuery.sizeOf(context).width < 680 ? 0 : null,
+        titleWidget: MediaQuery.sizeOf(context).width < 680
             ? PipeBuyerBrandTitle(
-                title: 'Partner with Us',
+                title: 'Partner With Us',
                 onHome: () => MarketplaceNavigation.goHome(context),
-                onDark: true,
+                onDark: false,
               )
-            : const Text('Partner With Us'),
+            : null,
+        leading: IconButton(
+          tooltip: 'Back to Pipe Buyer',
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              MarketplaceNavigation.goHome(context);
+            }
+          },
+        ),
         bottom: const PipeBuyerGlobalHubBar(
           currentHub: PipeBuyerGlobalHub.partnerWithUs,
         ),
       ),
+      bottomNavigationBar: const IosQuickNavBar(),
       body: SafeArea(
         child: SingleChildScrollView(
           controller: _scrollController,
@@ -402,24 +416,25 @@ class _PipeBuyerPartnerWithUsPageState
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'BRAND, OEM & ADVERTISING INTAKE',
                         style: TextStyle(
                           color: PipeBuyerColors.orange,
-                          fontSize: 10.5,
+                          fontSize: 10,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 1.0,
+                          letterSpacing: 0.9,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Apply to Partner, Advertise, or Showcase Products',
                         style: TextStyle(
-                          fontSize: 21,
+                          fontSize:
+                              MediaQuery.sizeOf(context).width < 680 ? 15.5 : 20,
                           fontWeight: FontWeight.w900,
                           color: PipeBuyerColors.ink,
                         ),
@@ -885,6 +900,113 @@ class _PartnerHeroBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 680;
+    if (compact) {
+      return IosGroupedCard(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                IosIconTile(
+                  svgIcon: PipeBuyerIosIcons.partnerDeals,
+                  color: PipeBuyerIosTokens.orange,
+                  background: PipeBuyerIosTokens.orangeSoft,
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'COMMERCIAL PARTNERSHIPS',
+                        style: TextStyle(
+                          color: PipeBuyerIosTokens.orange,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.7,
+                        ),
+                      ),
+                      Text(
+                        'Partner With Pipe Buyer',
+                        style: TextStyle(
+                          color: PipeBuyerIosTokens.navy,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Promote your brand, showcase OEM fleets & equipment, sell directly, or launch oilfield member discounts.',
+              style: TextStyle(
+                color: PipeBuyerIosTokens.slate,
+                fontSize: 12.5,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 11),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onApplyTap,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: PipeBuyerIosTokens.orange,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 12.2,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    icon: const Icon(Icons.handshake_outlined, size: 16),
+                    label: const Text('Apply to Partner'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: onShowcaseTap,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: PipeBuyerIosTokens.navy,
+                      side: const BorderSide(color: PipeBuyerIosTokens.border),
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 12.2,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    icon: const Icon(Icons.local_offer_outlined, size: 15),
+                    label: const Text('View Deals'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -1256,60 +1378,56 @@ class _PartnerShowcaseSection extends StatelessWidget {
                     ),
             ),
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ChoiceChip(
-                label: const Text('All Categories'),
-                selected: selectedCategory.isEmpty,
-                onSelected: (_) => onCategorySelected(''),
-              ),
+          const SizedBox(height: 10),
+          IosFilterPillBar(
+            selectedKey: selectedCategory,
+            onSelected: onCategorySelected,
+            items: <({String key, String label})>[
+              const (key: '', label: 'All Categories'),
               for (final cat in PipeBuyerPartnerTaxonomy.brandCategories)
-                ChoiceChip(
-                  label: Text(cat.shortLabel),
-                  selected: selectedCategory == cat.code,
-                  onSelected: (_) => onCategorySelected(
-                    selectedCategory == cat.code ? '' : cat.code,
-                  ),
-                ),
+                (key: cat.code, label: cat.shortLabel),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           if (loading && deals.isEmpty)
             const Padding(
-              padding: EdgeInsets.all(24),
+              padding: EdgeInsets.all(20),
               child: Center(child: CircularProgressIndicator()),
             )
           else if (deals.isEmpty)
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               decoration: BoxDecoration(
-                color: PipeBuyerColors.surfaceMuted,
-                borderRadius: BorderRadius.circular(16),
+                color: PipeBuyerIosTokens.canvas,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: PipeBuyerIosTokens.border),
               ),
-              child: Column(
+              child: Row(
                 children: [
                   const PipeBuyerCompanyLogoBadge(
                     logoUrl: '',
                     companyName: 'Partner Showcase',
-                    width: 64,
-                    height: 52,
+                    width: 42,
+                    height: 36,
                   ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'No partner showcases matched your filter.',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'No partner showcases matched your filter.',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12.5,
+                        color: PipeBuyerIosTokens.navy,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 8),
                   TextButton(
                     onPressed: () {
                       searchController.clear();
                       onCategorySelected('');
                     },
-                    child: const Text('Reset Showcase Filters'),
+                    child: const Text('Reset'),
                   ),
                 ],
               ),

@@ -10,6 +10,7 @@ import 'dispatch_promotion_code_field.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_dispatch_subscription_checkout.dart';
 import 'marketplace_policy_center.dart';
+import 'pipebuyer_ios_kit.dart';
 
 bool dispatchMembershipStatusActive(Map<String, dynamic>? data) =>
     data != null && data['active'] == true;
@@ -355,13 +356,19 @@ class _MarketplaceDispatchMembershipPageState
     final hostedStripeAllowed =
         dispatchHostedStripeSurfaceAllowed(isWeb: kIsWeb);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dispatch membership'),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Dispatch membership',
         actions: [
-          IconButton(
-            tooltip: 'Refresh membership status',
-            onPressed: _refresh,
-            icon: const Icon(Icons.refresh),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IosHeaderIconButton(
+                tooltip: 'Refresh membership status',
+                onPressed: _refresh,
+                icon: Icons.refresh_rounded,
+              ),
+            ),
           ),
         ],
       ),
@@ -637,8 +644,10 @@ class MarketplacePaymentReturnPage extends StatelessWidget {
             : 'View Dispatch membership');
 
     return Scaffold(
-      appBar: AppBar(
-          title: Text(success ? 'Payment submitted' : 'Payment cancelled')),
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: success ? 'Payment submitted' : 'Payment cancelled',
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),

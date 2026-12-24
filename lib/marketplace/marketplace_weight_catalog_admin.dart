@@ -6,17 +6,27 @@ import '../core/accessibility/pipe_status_feedback.dart';
 import '../core/design/pipe_buyer_components.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_weight_catalog.dart';
+import 'pipebuyer_ios_kit.dart';
 
-class MarketplaceWeightCatalogAdminPage extends StatelessWidget {
+class MarketplaceWeightCatalogAdminPage extends StatefulWidget {
   const MarketplaceWeightCatalogAdminPage({super.key});
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 2,
+  State<MarketplaceWeightCatalogAdminPage> createState() =>
+      _MarketplaceWeightCatalogAdminPageState();
+}
+
+class _MarketplaceWeightCatalogAdminPageState
+    extends State<MarketplaceWeightCatalogAdminPage> {
+  String _section = 'catalog';
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: PipeBuyerIosTokens.canvas,
         child: Column(
           children: [
             const Padding(
-              padding: EdgeInsets.fromLTRB(18, 18, 18, 8),
+              padding: EdgeInsets.fromLTRB(14, 14, 14, 8),
               child: PipeBuyerPageHeader(
                 eyebrow: 'ADMIN REFERENCE DATA',
                 title: 'Weight Catalog',
@@ -25,25 +35,24 @@ class MarketplaceWeightCatalogAdminPage extends StatelessWidget {
                 icon: Icons.scale_outlined,
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 18),
-              child: TabBar(
-                isScrollable: true,
-                tabs: [
-                  Tab(icon: Icon(Icons.dataset_outlined), text: 'Catalog'),
-                  Tab(
-                      icon: Icon(Icons.rate_review_outlined),
-                      text: 'Suggestions'),
-                ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: IosFilterPillBar(
+                  selectedKey: _section,
+                  onSelected: (key) => setState(() => _section = key),
+                  items: const [
+                    (key: 'catalog', label: 'Catalog'),
+                    (key: 'suggestions', label: 'Suggestions'),
+                  ],
+                ),
               ),
             ),
-            const Expanded(
-              child: TabBarView(
-                children: [
-                  _WeightCatalogList(),
-                  _WeightSuggestionList(),
-                ],
-              ),
+            Expanded(
+              child: _section == 'catalog'
+                  ? const _WeightCatalogList()
+                  : const _WeightSuggestionList(),
             ),
           ],
         ),

@@ -89,6 +89,8 @@ abstract final class MarketplaceCatalogPhotoAssets {
       'heavy equipment' => '$root/excavator.svg',
       'oil & gas equipment' => '$root/generator.svg',
       'oilfield & drilling' => '$root/drilling-rig.svg',
+      'pipe & tubing' => '$root/drill-pipe.svg',
+      'materials & others' => '$root/steel-plate.svg',
       'pipe, tubing & materials' => '$root/drill-pipe.svg',
       'farm & ranch products' => '$root/farm-gate.svg',
       'tanks & containers' => '$root/fuel-tank.svg',
@@ -129,6 +131,22 @@ abstract final class MarketplaceCatalogPhotoAssets {
       'oilfield & drilling' => switch (typeKey) {
           'derrick' => '$root/drilling-rig.svg',
           'drill rig' => '$root/drilling-rig.svg',
+          _ => null,
+        },
+      'pipe & tubing' => switch (typeKey) {
+          'casing' => '$root/casing.svg',
+          'drill pipe' => '$root/drill-pipe.svg',
+          'drill stem' => '$root/drill-stem.svg',
+          'line pipe' => '$root/line-pipe.svg',
+          'octg' => '$root/octg.svg',
+          'sucker rod' => '$root/sucker-rod.svg',
+          _ => null,
+        },
+      'materials & others' => switch (typeKey) {
+          'fittings' => '$root/fittings.svg',
+          'flanges' => '$root/flanges.svg',
+          'steel plate' => '$root/steel-plate.svg',
+          'rig mat' => '$root/rig-mat.svg',
           _ => null,
         },
       'pipe, tubing & materials' => switch (typeKey) {

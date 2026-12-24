@@ -13,6 +13,7 @@ import 'marketplace_dispatch_request_service_page.dart';
 import 'marketplace_navigation.dart';
 import 'pipebuyer_business_logo_widgets.dart';
 import 'pipebuyer_country_flag_icon.dart';
+import 'pipebuyer_ios_kit.dart';
 import 'pipebuyer_list_services_page.dart';
 import 'pipebuyer_site_footer.dart';
 import 'pipebuyer_yellow_pages_client.dart';
@@ -480,61 +481,47 @@ class _PipeBuyerYellowPagesDirectoryPageState
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final compactAppBar = screenWidth < 680;
-    final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F6FA),
-      appBar: AppBar(
-        backgroundColor: compactAppBar ? theme.colorScheme.surface : null,
-        foregroundColor: compactAppBar ? theme.colorScheme.onSurface : null,
-        iconTheme: compactAppBar
-            ? IconThemeData(color: theme.colorScheme.onSurface)
-            : null,
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: compactAppBar ? 'Directory' : 'Pipe Buyer Oilfield Directory',
         titleSpacing: compactAppBar ? 0 : null,
+        titleWidget: compactAppBar
+            ? PipeBuyerBrandTitle(
+                title: 'Directory',
+                onHome: () => MarketplaceNavigation.goHome(context),
+                onDark: false,
+              )
+            : null,
         leading:
             !Navigator.of(context).canPop() && GoRouter.maybeOf(context) != null
                 ? IconButton(
                     tooltip: 'Back to Pipe Buyer',
-                    icon: const Icon(Icons.arrow_back_rounded),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
                     onPressed: () => GoRouter.of(context).go('/'),
                   )
                 : null,
-        title: compactAppBar
-            ? PipeBuyerBrandTitle(
-                title: 'Directory',
-                onHome: () => MarketplaceNavigation.goHome(context),
-                onDark: theme.brightness == Brightness.dark,
-              )
-            : Text(
-                'PIPEBUYER OILFIELD DIRECTORY • SEARCH SERVICES',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.4,
-                  fontSize: 18,
-                ),
-              ),
         actions: [
-          if (!compactAppBar)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                ),
+          if (!compactAppBar) ...[
+            Center(
+              child: IosHeaderPrimaryPill(
+                label: 'List Services',
+                icon: Icons.workspace_premium_outlined,
                 onPressed: _openListServices,
-                icon: const Icon(Icons.workspace_premium_outlined, size: 17),
-                label: const Text(
-                  'List Services',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
               ),
             ),
-          IconButton(
-            tooltip: 'Refresh directory',
-            onPressed: _loading ? null : () => _load(reset: true),
-            icon: const Icon(Icons.refresh),
+            const SizedBox(width: 6),
+          ],
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IosHeaderIconButton(
+                icon: Icons.refresh_rounded,
+                tooltip: 'Refresh directory',
+                onPressed: _loading ? null : () => _load(reset: true),
+              ),
+            ),
           ),
         ],
         bottom: const PipeBuyerGlobalHubBar(
@@ -1771,10 +1758,10 @@ class _GridCompanyCard extends StatelessWidget {
     final extraCount = formattedTags.length - shownTags.length;
 
     final borderColor = isFeatured
-        ? PipeBuyerColors.orange
+        ? PipeBuyerIosTokens.orange
         : isPaid
-            ? PipeBuyerColors.industrialBlue
-            : const Color(0xFFD8E1EB);
+            ? PipeBuyerIosTokens.blue
+            : PipeBuyerIosTokens.border;
 
     final location = [
       if (locShort.isNotEmpty) locShort,

@@ -479,110 +479,122 @@ class _MarketplaceAdminUserPermissionsPanelState
     final restrictedCount = _users.where((u) => u.hasAnyRestriction).length;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
       children: [
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F3FF),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.purple.shade200),
+            border: Border.all(color: const Color(0xFFD8E6F2)),
           ),
-          child: Wrap(
-            spacing: 14,
-            runSpacing: 12,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Admin User Permissions, Affiliate Access & User Restrictions',
+              Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF4EC),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: const Icon(
+                      Icons.people_outline_rounded,
+                      size: 18,
+                      color: Color(0xFFC74A00),
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  const Expanded(
+                    child: Text(
+                      'Users & Permissions',
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
-                        fontSize: 16,
-                        color: Colors.purple.shade900,
+                        fontSize: 15,
+                        color: Color(0xFF0A2136),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Shows every live Firebase Auth & Google Sign-in user immediately on signup. Grant permissions to add affiliate products (Amazon, AliExpress, Lazada, Shopee, Involve Asia, eBay, VEVOR, etc.), promote administrators, or restrict/suspend accounts.',
-                      style: TextStyle(fontSize: 12.5, height: 1.35),
-                    ),
-                  ],
-                ),
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.purple.shade800,
-                    ),
-                    onPressed: () => _openPermissionsDialog(),
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                    label: const Text('Grant Permissions by Email'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        MarketplaceNavigation.openShopAdmin(context),
-                    icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                    label: const Text('Affiliate Platforms & Store'),
                   ),
                   IconButton(
                     tooltip: 'Refresh Users & Permissions',
+                    visualDensity: VisualDensity.compact,
                     onPressed: _loading ? null : _loadUsers,
-                    icon: const Icon(Icons.refresh_rounded),
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      color: Color(0xFF0A2136),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF0A2136),
+                      foregroundColor: Colors.white,
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                    ),
+                    onPressed: () => _openPermissionsDialog(),
+                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
+                    label: const Text(
+                      'Grant Permissions by Email',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF0A2136),
+                      side: const BorderSide(color: Color(0xFFD8E6F2)),
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                    ),
+                    onPressed: () =>
+                        MarketplaceNavigation.openShopAdmin(context),
+                    icon: const Icon(Icons.shopping_bag_outlined, size: 16),
+                    label: const Text(
+                      'Store & Affiliates',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                    ),
                   ),
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            _MiniStatChip(
-              label: 'All Accounts',
-              count: _users.length,
-              color: PipeBuyerColors.industrialBlue,
-            ),
-            _MiniStatChip(
-              label: 'Google / Federated Sign-In',
-              count: googleCount,
-              color: const Color(0xFF0F766E),
-            ),
-            _MiniStatChip(
-              label: 'Store & Affiliate Access',
-              count: affiliateCount,
-              color: PipeBuyerColors.orangePressed,
-            ),
-            _MiniStatChip(
-              label: 'Administrators',
-              count: adminCount,
-              color: Colors.purple.shade700,
-            ),
-            _MiniStatChip(
-              label: 'Restricted / Suspended',
-              count: restrictedCount,
-              color: PipeBuyerColors.danger,
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         TextField(
           controller: _searchController,
           onChanged: (v) => setState(() => _searchQuery = v),
           decoration: InputDecoration(
-            hintText:
-                'Search users by email, Google Sign-in name, UID, or role…',
-            prefixIcon: const Icon(Icons.search_rounded),
+            isDense: true,
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+            hintText: 'Search name, email, UID, or role…',
+            prefixIcon: const Icon(Icons.search_rounded, size: 20),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFD8E6F2)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFD8E6F2)),
+            ),
             suffixIcon: _searchQuery.isNotEmpty
                 ? IconButton(
                     tooltip: 'Clear search',
@@ -590,295 +602,368 @@ class _MarketplaceAdminUserPermissionsPanelState
                       _searchController.clear();
                       setState(() => _searchQuery = '');
                     },
-                    icon: const Icon(Icons.clear_rounded),
+                    icon: const Icon(Icons.clear_rounded, size: 18),
                   )
                 : null,
           ),
         ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _FilterPill(
-              label: 'All Users (${_users.length})',
-              selected: _selectedFilter == 'all',
-              onTap: () => setState(() => _selectedFilter = 'all'),
-            ),
-            _FilterPill(
-              label: 'Google Sign-In ($googleCount)',
-              selected: _selectedFilter == 'google',
-              onTap: () => setState(() => _selectedFilter = 'google'),
-            ),
-            _FilterPill(
-              label: 'Store & Affiliate Contributors ($affiliateCount)',
-              selected: _selectedFilter == 'affiliate',
-              onTap: () => setState(() => _selectedFilter = 'affiliate'),
-            ),
-            _FilterPill(
-              label: 'Administrators ($adminCount)',
-              selected: _selectedFilter == 'admins',
-              onTap: () => setState(() => _selectedFilter = 'admins'),
-            ),
-            _FilterPill(
-              label: 'Restricted / Suspended ($restrictedCount)',
-              selected: _selectedFilter == 'restricted',
-              onTap: () => setState(() => _selectedFilter = 'restricted'),
-            ),
-          ],
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 36,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              _FilterPill(
+                label: 'All (${_users.length})',
+                selected: _selectedFilter == 'all',
+                onTap: () => setState(() => _selectedFilter = 'all'),
+              ),
+              const SizedBox(width: 6),
+              _FilterPill(
+                label: 'Google ($googleCount)',
+                selected: _selectedFilter == 'google',
+                onTap: () => setState(() => _selectedFilter = 'google'),
+              ),
+              const SizedBox(width: 6),
+              _FilterPill(
+                label: 'Store & Affiliates ($affiliateCount)',
+                selected: _selectedFilter == 'affiliate',
+                onTap: () => setState(() => _selectedFilter = 'affiliate'),
+              ),
+              const SizedBox(width: 6),
+              _FilterPill(
+                label: 'Admins ($adminCount)',
+                selected: _selectedFilter == 'admins',
+                onTap: () => setState(() => _selectedFilter = 'admins'),
+              ),
+              const SizedBox(width: 6),
+              _FilterPill(
+                label: 'Restricted ($restrictedCount)',
+                selected: _selectedFilter == 'restricted',
+                onTap: () => setState(() => _selectedFilter = 'restricted'),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         if (_loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 28),
             child: Center(child: CircularProgressIndicator()),
           )
         else if (_error != null)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: PipeBuyerColors.danger),
-                  ),
-                  const SizedBox(height: 10),
-                  FilledButton(
-                    onPressed: _loadUsers,
-                    child: const Text('Retry Loading Users'),
-                  ),
-                ],
-              ),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFD8E6F2)),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: PipeBuyerColors.danger),
+                ),
+                const SizedBox(height: 10),
+                FilledButton(
+                  onPressed: _loadUsers,
+                  child: const Text('Retry Loading Users'),
+                ),
+              ],
             ),
           )
         else if (visible.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'No matching accounts found. Use "Grant Permissions by Email" above to provision an email directly.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: PipeBuyerColors.muted),
-              ),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFD8E6F2)),
+            ),
+            child: const Text(
+              'No matching accounts found. Use "Grant Permissions by Email" above to provision an email directly.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: PipeBuyerColors.muted, fontSize: 12.5),
             ),
           )
         else
-          ...visible.map((user) {
-            final isBusy = _busyUid == user.uid;
-            return Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: user.hasAnyRestriction
-                      ? PipeBuyerColors.danger.withValues(alpha: .45)
-                      : user.isAdmin
-                          ? Colors.purple.shade200
-                          : PipeBuyerColors.line,
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CircleAvatar(
-                              radius: 18,
-                              backgroundColor: user.hasAnyRestriction
-                                  ? PipeBuyerColors.danger
-                                      .withValues(alpha: .15)
-                                  : user.isAdmin
-                                      ? Colors.purple.shade100
-                                      : user.hasStoreAccess
-                                          ? const Color(0xFFFFEDD5)
-                                          : Colors.blue.shade50,
-                              child: Icon(
-                                user.hasAnyRestriction
-                                    ? Icons.block_rounded
-                                    : user.isAdmin
-                                        ? Icons.admin_panel_settings
-                                        : user.hasStoreAccess
-                                            ? Icons.shopping_bag_outlined
-                                            : Icons.person_outline,
-                                size: 19,
-                                color: user.hasAnyRestriction
-                                    ? PipeBuyerColors.danger
-                                    : user.isAdmin
-                                        ? Colors.purple.shade800
-                                        : PipeBuyerColors.ink,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Flexible(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFD8E6F2)),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var idx = 0; idx < visible.length; idx++) ...[
+                    if (idx > 0)
+                      const Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: Color(0xFFE8EFF6),
+                      ),
+                    Builder(
+                      builder: (context) {
+                        final user = visible[idx];
+                        final isBusy = _busyUid == user.uid;
+                        return Container(
+                          color: user.hasAnyRestriction
+                              ? const Color(0xFFFFF5F5)
+                              : Colors.white,
+                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  Text(
-                                    user.titleLabel,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 14.5,
+                                  CircleAvatar(
+                                    radius: 17,
+                                    backgroundColor: user.hasAnyRestriction
+                                        ? const Color(0xFFFEE2E2)
+                                        : user.isAdmin
+                                            ? const Color(0xFF0A2136)
+                                            : user.hasStoreAccess
+                                                ? const Color(0xFFFFF4EC)
+                                                : const Color(0xFFF1F5F9),
+                                    child: Icon(
+                                      user.hasAnyRestriction
+                                          ? Icons.block_rounded
+                                          : user.isAdmin
+                                              ? Icons.admin_panel_settings
+                                              : user.hasStoreAccess
+                                                  ? Icons.shopping_bag_outlined
+                                                  : Icons.person_outline,
+                                      size: 17,
+                                      color: user.hasAnyRestriction
+                                          ? PipeBuyerColors.danger
+                                          : user.isAdmin
+                                              ? Colors.white
+                                              : user.hasStoreAccess
+                                                  ? const Color(0xFFC74A00)
+                                                  : const Color(0xFF0A2136),
                                     ),
                                   ),
-                                  Text(
-                                    'UID: ${user.uid} • Account: ${user.accountType.toUpperCase()}',
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      color: PipeBuyerColors.muted,
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          user.titleLabel,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13.5,
+                                            color: Color(0xFF0A2136),
+                                          ),
+                                        ),
+                                        Text(
+                                          '${user.accountType.toUpperCase()} • ${user.uid}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 10.5,
+                                            color: Color(0xFF64748B),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
-                        ),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            if (user.isPrimaryAdmin)
-                              _RoleBadge(
-                                label: 'PRIMARY ADMIN',
-                                bg: Colors.purple.shade900,
-                                fg: Colors.white,
-                              )
-                            else if (user.isAdmin)
-                              _RoleBadge(
-                                label: 'ADMINISTRATOR',
-                                bg: Colors.purple.shade100,
-                                fg: Colors.purple.shade900,
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 5,
+                                runSpacing: 4,
+                                children: [
+                                  if (user.isPrimaryAdmin)
+                                    const _RoleBadge(
+                                      label: 'PRIMARY ADMIN',
+                                      bg: Color(0xFF0A2136),
+                                      fg: Colors.white,
+                                    )
+                                  else if (user.isAdmin)
+                                    const _RoleBadge(
+                                      label: 'ADMINISTRATOR',
+                                      bg: Color(0xFFEDE9FE),
+                                      fg: Color(0xFF5B21B6),
+                                    ),
+                                  if (user.canGrantPermissions &&
+                                      !user.isPrimaryAdmin)
+                                    const _RoleBadge(
+                                      label: 'CAN GRANT PERMISSIONS',
+                                      bg: Color(0xFFE0E7FF),
+                                      fg: Color(0xFF3730A3),
+                                    ),
+                                  if (user.isGoogleSignIn)
+                                    const _RoleBadge(
+                                      label: 'GOOGLE SIGN-IN',
+                                      bg: Color(0xFFE0F2FE),
+                                      fg: Color(0xFF0369A1),
+                                    ),
+                                  if (user.hasStoreAccess) ...[
+                                    if (!user.isAdmin)
+                                      _RoleBadge(
+                                        label:
+                                            'STORE: ${user.shopRole.toUpperCase()}',
+                                        bg: const Color(0xFFFFF4EC),
+                                        fg: const Color(0xFF9A3412),
+                                      ),
+                                    _RoleBadge(
+                                      label: (user.isAdmin ||
+                                              user.allowedAffiliatePlatforms
+                                                  .isEmpty ||
+                                              user.allowedAffiliatePlatforms
+                                                  .contains('all'))
+                                          ? 'ALL AFFILIATE PLATFORMS'
+                                          : '${user.allowedAffiliatePlatforms.length} AFFILIATE PLATFORMS',
+                                      bg: const Color(0xFFFFF4EC),
+                                      fg: const Color(0xFF9A3412),
+                                    ),
+                                  ],
+                                  if (user.accountVerified)
+                                    const _RoleBadge(
+                                      label: 'VERIFIED SELLER',
+                                      bg: Color(0xFFDCFCE7),
+                                      fg: Color(0xFF166534),
+                                    ),
+                                  if (user.loginDisabled)
+                                    const _RoleBadge(
+                                      label: 'LOGIN SUSPENDED',
+                                      bg: Color(0xFFFEE2E2),
+                                      fg: Color(0xFF991B1B),
+                                    ),
+                                  if (user.restricted ||
+                                      user.restrictions.isNotEmpty)
+                                    const _RoleBadge(
+                                      label: 'RESTRICTED',
+                                      bg: Color(0xFFFEE2E2),
+                                      fg: Color(0xFF991B1B),
+                                    ),
+                                ],
                               ),
-                            if (user.canGrantPermissions &&
-                                !user.isPrimaryAdmin)
-                              _RoleBadge(
-                                label: 'CAN GRANT PERMISSIONS',
-                                bg: Colors.indigo.shade50,
-                                fg: Colors.indigo.shade900,
-                              ),
-                            if (user.isGoogleSignIn)
-                              const _RoleBadge(
-                                label: 'GOOGLE SIGN-IN',
-                                bg: Color(0xFFE0F2FE),
-                                fg: Color(0xFF0369A1),
-                              ),
-                            if (user.hasStoreAccess) ...[
-                              if (!user.isAdmin)
-                                _RoleBadge(
-                                  label:
-                                      'STORE: ${user.shopRole.toUpperCase()}',
-                                  bg: const Color(0xFFFFEDD5),
-                                  fg: const Color(0xFF9A3412),
+                              if (user.restrictionReason.isNotEmpty) ...[
+                                const SizedBox(height: 5),
+                                Text(
+                                  'Restriction: ${user.restrictionReason}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: PipeBuyerColors.danger,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              _RoleBadge(
-                                label: (user.isAdmin ||
-                                        user.allowedAffiliatePlatforms
-                                            .isEmpty ||
-                                        user.allowedAffiliatePlatforms
-                                            .contains('all'))
-                                    ? 'ALL AFFILIATE PLATFORMS'
-                                    : '${user.allowedAffiliatePlatforms.length} AFFILIATE PLATFORMS',
-                                bg: const Color(0xFFFFEDD5),
-                                fg: const Color(0xFF9A3412),
+                              ],
+                              const SizedBox(height: 7),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  FilledButton.tonalIcon(
+                                    style: FilledButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      backgroundColor: const Color(0xFFFFF4EC),
+                                      foregroundColor: const Color(0xFFC74A00),
+                                    ),
+                                    onPressed: isBusy
+                                        ? null
+                                        : () => _openPermissionsDialog(
+                                            existing: user),
+                                    icon: const Icon(Icons.tune_rounded,
+                                        size: 15),
+                                    label: const Text(
+                                      'Permissions & Restrictions',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  if (!user.hasStoreAccess &&
+                                      !user.hasAnyRestriction)
+                                    OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(
+                                        visualDensity: VisualDensity.compact,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        side: const BorderSide(
+                                          color: Color(0xFFD8E6F2),
+                                        ),
+                                        foregroundColor:
+                                            const Color(0xFF0A2136),
+                                      ),
+                                      onPressed: isBusy
+                                          ? null
+                                          : () =>
+                                              _quickGrantAffiliateAccess(user),
+                                      icon: const Icon(
+                                        Icons.add_shopping_cart_rounded,
+                                        size: 15,
+                                      ),
+                                      label: const Text(
+                                        'Grant Amazon / Affiliate Access',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  if (!user.isPrimaryAdmin)
+                                    TextButton.icon(
+                                      style: TextButton.styleFrom(
+                                        visualDensity: VisualDensity.compact,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 5,
+                                        ),
+                                        foregroundColor: user.hasAnyRestriction
+                                            ? PipeBuyerColors.success
+                                            : PipeBuyerColors.danger,
+                                      ),
+                                      onPressed: isBusy
+                                          ? null
+                                          : () => _quickToggleRestriction(user),
+                                      icon: Icon(
+                                        user.hasAnyRestriction
+                                            ? Icons.lock_open_rounded
+                                            : Icons.block_rounded,
+                                        size: 15,
+                                      ),
+                                      label: Text(
+                                        user.hasAnyRestriction
+                                            ? 'Unrestrict User'
+                                            : 'Restrict User',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ],
-                            if (user.accountVerified)
-                              const _RoleBadge(
-                                label: 'VERIFIED SELLER',
-                                bg: Color(0xFFDCFCE7),
-                                fg: Color(0xFF166534),
-                              ),
-                            if (user.loginDisabled)
-                              const _RoleBadge(
-                                label: 'LOGIN SUSPENDED',
-                                bg: Color(0xFFFEE2E2),
-                                fg: Color(0xFF991B1B),
-                              ),
-                            if (user.restricted || user.restrictions.isNotEmpty)
-                              const _RoleBadge(
-                                label: 'RESTRICTED',
-                                bg: Color(0xFFFEE2E2),
-                                fg: Color(0xFF991B1B),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    if (user.restrictionReason.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        'Restriction Note: ${user.restrictionReason}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: PipeBuyerColors.danger,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.tonalIcon(
-                          onPressed: isBusy
-                              ? null
-                              : () => _openPermissionsDialog(existing: user),
-                          icon: const Icon(Icons.tune_rounded, size: 17),
-                          label: const Text('Permissions & Restrictions'),
-                        ),
-                        if (!user.hasStoreAccess && !user.hasAnyRestriction)
-                          OutlinedButton.icon(
-                            onPressed: isBusy
-                                ? null
-                                : () => _quickGrantAffiliateAccess(user),
-                            icon: const Icon(
-                              Icons.add_shopping_cart_rounded,
-                              size: 17,
-                            ),
-                            label: const Text(
-                              'Grant Amazon / Affiliate Access',
-                            ),
                           ),
-                        if (!user.isPrimaryAdmin)
-                          TextButton.icon(
-                            onPressed: isBusy
-                                ? null
-                                : () => _quickToggleRestriction(user),
-                            style: TextButton.styleFrom(
-                              foregroundColor: user.hasAnyRestriction
-                                  ? PipeBuyerColors.success
-                                  : PipeBuyerColors.danger,
-                            ),
-                            icon: Icon(
-                              user.hasAnyRestriction
-                                  ? Icons.lock_open_rounded
-                                  : Icons.block_rounded,
-                              size: 17,
-                            ),
-                            label: Text(
-                              user.hasAnyRestriction
-                                  ? 'Unrestrict User'
-                                  : 'Restrict User',
-                            ),
-                          ),
-                      ],
+                        );
+                      },
                     ),
                   ],
-                ),
+                ],
               ),
-            );
-          }),
+            ),
+          ),
       ],
     );
   }
@@ -1706,52 +1791,6 @@ class _AdminUserPermissionsDialogState
   }
 }
 
-class _MiniStatChip extends StatelessWidget {
-  const _MiniStatChip({
-    required this.label,
-    required this.count,
-    required this.color,
-  });
-
-  final String label;
-  final int count;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: PipeBuyerColors.line),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$count',
-            style: TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 15,
-              color: color,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: PipeBuyerColors.slate,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _FilterPill extends StatelessWidget {
   const _FilterPill({
     required this.label,
@@ -1765,10 +1804,34 @@ class _FilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label, style: const TextStyle(fontSize: 12)),
-      selected: selected,
-      onSelected: (_) => onTap(),
+    return Material(
+      color: selected ? const Color(0xFFFFF4EC) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(999),
+        side: BorderSide(
+          color: selected ? const Color(0xFFC74A00) : const Color(0xFFD8E6F2),
+          width: selected ? 1.4 : 1,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                color: selected
+                    ? const Color(0xFFC74A00)
+                    : const Color(0xFF0A2136),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

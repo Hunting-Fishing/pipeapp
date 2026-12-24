@@ -12,11 +12,11 @@ abstract final class PipeBuyerColors {
   static const slate = Color(0xFF475569);
   static const muted = Color(0xFF64748B);
 
-  static const canvas = Color(0xFFF6F7F9);
+  static const canvas = Color(0xFFF4F7FA);
   static const surface = Color(0xFFFFFFFF);
-  static const surfaceMuted = Color(0xFFF1F4F7);
+  static const surfaceMuted = Color(0xFFEEF4FA);
   static const field = Color(0xFFF8FAFC);
-  static const line = Color(0xFFE2E8F0);
+  static const line = Color(0xFFD8E6F2);
 
   static const darkCanvas = Color(0xFF080B0F);
   static const darkSurface = Color(0xFF10151B);
@@ -203,7 +203,7 @@ abstract final class PipeBuyerTheme {
         )
         .apply(bodyColor: text, displayColor: text);
 
-    final cardRadius = BorderRadius.circular(14);
+    final cardRadius = BorderRadius.circular(16);
     final controlRadius = BorderRadius.circular(12);
 
     return base.copyWith(
@@ -235,7 +235,11 @@ abstract final class PipeBuyerTheme {
           side: BorderSide(color: line),
         ),
       ),
-      dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
+      dividerTheme: DividerThemeData(
+        color: dark ? PipeBuyerColors.darkLine : const Color(0xFFE8EFF6),
+        thickness: 1,
+        space: 1,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: field,

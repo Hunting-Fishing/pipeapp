@@ -14,6 +14,7 @@ import 'marketplace_data_state.dart';
 import 'marketplace_image_normalizer.dart';
 import 'marketplace_media_repository.dart';
 import 'marketplace_support.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplaceReportReason {
   const MarketplaceReportReason(
@@ -381,10 +382,21 @@ class AdminModerationDashboard extends StatelessWidget {
         length: 5,
         child: Column(
           children: [
-            const Material(
-              color: Colors.white,
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                color: PipeBuyerIosTokens.card,
+                border: Border(
+                  bottom: BorderSide(color: PipeBuyerIosTokens.divider),
+                ),
+              ),
               child: TabBar(
                 isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                indicatorColor: PipeBuyerIosTokens.orange,
+                indicatorWeight: 2.5,
+                labelColor: PipeBuyerIosTokens.orange,
+                unselectedLabelColor: PipeBuyerIosTokens.slate,
+                dividerColor: Colors.transparent,
                 tabs: [
                   Tab(
                     icon: Icon(Icons.verified_user_outlined),
@@ -475,11 +487,23 @@ class _NotificationDeliveryFailureQueue extends StatelessWidget {
                 final codes = (data['failureCodes'] as List? ?? const [])
                     .map((value) => '$value')
                     .join(', ');
-                return Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      child: Icon(Icons.warning_amber_outlined),
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: PipeBuyerIosTokens.card,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        PipeBuyerIosTokens.cardRadius,
+                      ),
+                      side: const BorderSide(color: PipeBuyerIosTokens.border),
                     ),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      leading: const IosIconTile(
+                        icon: Icons.warning_amber_outlined,
+                        color: PipeBuyerIosTokens.orange,
+                        background: PipeBuyerIosTokens.orangeSoft,
+                      ),
                     title: Text(
                       '${data['notificationType'] ?? 'critical activity'}',
                       style: const TextStyle(fontWeight: FontWeight.w800),
@@ -494,6 +518,7 @@ class _NotificationDeliveryFailureQueue extends StatelessWidget {
                       child: const Text('Resolve'),
                     ),
                   ),
+                ),
                 );
               }),
             ],
@@ -627,16 +652,29 @@ class _AccountVerificationQueue extends StatelessWidget {
                   data['evidence'] is Map ? data['evidence'] as Map : const {},
                 );
                 final displayName = '${data['displayName'] ?? ''}'.trim();
-                return Card(
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      child: Text(
-                        (displayName.isEmpty
-                                ? 'U'
-                                : displayName.characters.first)
-                            .toUpperCase(),
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: PipeBuyerIosTokens.card,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        PipeBuyerIosTokens.cardRadius,
                       ),
+                      side: const BorderSide(color: PipeBuyerIosTokens.border),
                     ),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: PipeBuyerIosTokens.slateSoft,
+                        foregroundColor: PipeBuyerIosTokens.navy,
+                        child: Text(
+                          (displayName.isEmpty
+                                  ? 'U'
+                                  : displayName.characters.first)
+                              .toUpperCase(),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
                     title: Text(
                       displayName.isEmpty ? 'Account review' : displayName,
                       style: const TextStyle(fontWeight: FontWeight.w800),
@@ -647,6 +685,7 @@ class _AccountVerificationQueue extends StatelessWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _openRequest(context, request),
                   ),
+                ),
                 );
               }),
             ],
@@ -917,11 +956,23 @@ class _DispatchProviderReviewQueue extends StatelessWidget {
                 ),
               ...providers.map((provider) {
                 final data = provider.data();
-                return Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      child: Icon(Icons.local_shipping_outlined),
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: PipeBuyerIosTokens.card,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        PipeBuyerIosTokens.cardRadius,
+                      ),
+                      side: const BorderSide(color: PipeBuyerIosTokens.border),
                     ),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      leading: const IosIconTile(
+                        icon: Icons.local_shipping_outlined,
+                        color: PipeBuyerIosTokens.blue,
+                        background: PipeBuyerIosTokens.blueSoft,
+                      ),
                     title: Text(
                       '${data['operatingName'] ?? 'Dispatch provider'}',
                       style: const TextStyle(fontWeight: FontWeight.w800),
@@ -933,6 +984,7 @@ class _DispatchProviderReviewQueue extends StatelessWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _open(context, provider),
                   ),
+                ),
                 );
               }),
             ],
@@ -1199,15 +1251,33 @@ class _ModerationCaseQueue extends StatelessWidget {
               ),
             ...cases.map((doc) {
               final data = doc.data();
-              return Card(
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Material(
+                  color: PipeBuyerIosTokens.card,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      PipeBuyerIosTokens.cardRadius,
+                    ),
+                    side: BorderSide(
+                      color: data['priority'] == 'high'
+                          ? PipeBuyerIosTokens.redBorder
+                          : PipeBuyerIosTokens.border,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
                   child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor:
-                      data['priority'] == 'high' ? Colors.red.shade50 : null,
-                  child: Icon(data['source'] == 'automated'
-                      ? Icons.auto_awesome
-                      : Icons.flag_outlined),
-                ),
+                    leading: IosIconTile(
+                      icon: data['source'] == 'automated'
+                          ? Icons.auto_awesome
+                          : Icons.flag_outlined,
+                      color: data['priority'] == 'high'
+                          ? PipeBuyerIosTokens.red
+                          : PipeBuyerIosTokens.orange,
+                      background: data['priority'] == 'high'
+                          ? PipeBuyerIosTokens.redSoft
+                          : PipeBuyerIosTokens.orangeSoft,
+                    ),
                 title: Text(
                     '${data['reasonLabel'] ?? data['reason'] ?? 'Review required'}',
                     style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -1216,7 +1286,9 @@ class _ModerationCaseQueue extends StatelessWidget {
                     '${(data['attachmentCount'] ?? 0) > 0 ? ' • ${data['attachmentCount']} attachment(s)' : ''}'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _openCase(context, doc),
-              ));
+              ),
+                ),
+              );
             })
           ]);
         },
@@ -1304,9 +1376,7 @@ class _ModerationCaseQueue extends StatelessWidget {
                                 '${item['listingTitle'] ?? ''}'.trim();
                             return SizedBox(
                               width: 170,
-                              child: Card(
-                                margin: EdgeInsets.zero,
-                                clipBehavior: Clip.antiAlias,
+                              child: IosGroupedCard(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -1535,13 +1605,13 @@ class _ModerationCaseQueue extends StatelessWidget {
                         ),
                       ),
                       if (decision == 'violation_confirmed')
-                        const Card(
-                          color: Color(0xFFFFF3E0),
-                          child: Padding(
-                            padding: EdgeInsets.all(12),
-                            child: Text(
-                              'The affected user will receive this rationale and may appeal within 30 days.',
-                            ),
+                        const IosGroupedCard(
+                          color: PipeBuyerIosTokens.orangeSoft,
+                          borderColor: PipeBuyerIosTokens.orangeBorder,
+                          padding: EdgeInsets.all(12),
+                          child: Text(
+                            'The affected user will receive this rationale and may appeal within 30 days.',
+                            style: TextStyle(color: PipeBuyerIosTokens.navy),
                           ),
                         ),
                       if (error != null)

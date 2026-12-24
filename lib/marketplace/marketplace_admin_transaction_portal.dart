@@ -7,6 +7,7 @@ import 'marketplace_data_state.dart';
 import 'marketplace_payment_readiness.dart';
 import 'marketplace_tax_compliance_admin_page.dart';
 import 'marketplace_weight_catalog_admin.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class MarketplaceAdminTransactionPortal extends StatefulWidget {
   const MarketplaceAdminTransactionPortal({super.key});
@@ -20,6 +21,7 @@ class _MarketplaceAdminTransactionPortalState
     extends State<MarketplaceAdminTransactionPortal> {
   bool _isAuthorized = false;
   bool _isLoadingAuth = true;
+  int _selectedSection = 0;
 
   @override
   void initState() {
@@ -51,7 +53,8 @@ class _MarketplaceAdminTransactionPortalState
 
     if (!_isAuthorized) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Admin Access Required')),
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Admin Access Required'),
         body: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -117,52 +120,80 @@ class _MarketplaceAdminTransactionPortalState
       );
     }
 
-    return DefaultTabController(
-      length: 4,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Administration'),
-              SizedBox(width: 10),
-              PipeBuyerStatusBadge(
+    const options = <IosSectionOption>[
+      IosSectionOption(
+        index: 0,
+        label: 'Fees & Tax',
+        icon: Icons.price_check_outlined,
+        subtitle: 'Platform fee schedule & payment readiness',
+      ),
+      IosSectionOption(
+        index: 1,
+        label: 'Tax Compliance',
+        icon: Icons.fact_check_outlined,
+        svgIcon: PipeBuyerIosIcons.taxCompliance,
+        subtitle: 'Exemptions & compliance verification',
+      ),
+      IosSectionOption(
+        index: 2,
+        label: 'Weight Catalog',
+        icon: Icons.scale_outlined,
+        svgIcon: PipeBuyerIosIcons.weightCatalog,
+        subtitle: 'Planning weights & community corrections',
+      ),
+      IosSectionOption(
+        index: 3,
+        label: 'Transaction Records',
+        icon: Icons.receipt_long_outlined,
+        subtitle: 'Read-only lifecycle & settlement records',
+      ),
+    ];
+
+    const panels = <Widget>[
+      MarketplacePaymentReadinessPanel(),
+      MarketplaceTaxComplianceAdminPage(),
+      MarketplaceWeightCatalogAdminPage(),
+      MarketplaceTransactionRecordsPanel(),
+    ];
+
+    return Scaffold(
+      backgroundColor: PipeBuyerIosTokens.canvas,
+      appBar: buildIosAppBar(
+        title: 'Administration',
+        actions: const [
+          Center(
+            child: Padding(
+              padding: EdgeInsets.only(right: 14),
+              child: IosStatusPill(
                 label: 'ADMIN',
                 icon: Icons.admin_panel_settings_outlined,
-                tone: PipeBuyerStatusTone.premium,
+                background: PipeBuyerIosTokens.purpleSoft,
+                foreground: PipeBuyerIosTokens.purple,
+                borderColor: PipeBuyerIosTokens.purpleBorder,
               ),
-            ],
+            ),
           ),
-          bottom: const TabBar(
-            isScrollable: true,
-            tabs: [
-              Tab(
-                icon: Icon(Icons.price_check_outlined),
-                text: 'Fees & Tax',
-              ),
-              Tab(
-                icon: Icon(Icons.fact_check_outlined),
-                text: 'Tax Compliance',
-              ),
-              Tab(
-                icon: Icon(Icons.scale_outlined),
-                text: 'Weight Catalog',
-              ),
-              Tab(
-                icon: Icon(Icons.receipt_long_outlined),
-                text: 'Transaction Records',
-              ),
-            ],
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+            child: IosSectionPickerCard(
+              options: options,
+              selectedIndex: _selectedSection,
+              sheetTitle: 'Administration Sections',
+              helperCaption: 'Fees & Tax · Compliance · Weights · Records',
+              onSelected: (index) => setState(() => _selectedSection = index),
+            ),
           ),
-        ),
-        body: const TabBarView(
-          children: [
-            MarketplacePaymentReadinessPanel(),
-            MarketplaceTaxComplianceAdminPage(),
-            MarketplaceWeightCatalogAdminPage(),
-            MarketplaceTransactionRecordsPanel(),
-          ],
-        ),
+          Expanded(
+            child: IndexedStack(
+              index: _selectedSection,
+              children: panels,
+            ),
+          ),
+        ],
       ),
     );
   }

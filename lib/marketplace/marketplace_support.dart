@@ -8,6 +8,7 @@ import '../core/design/pipe_buyer_components.dart';
 import '../core/design/pipe_buyer_theme.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_data_state.dart';
+import 'pipebuyer_ios_kit.dart';
 
 class _SupportCategory {
   const _SupportCategory(
@@ -59,28 +60,42 @@ const _supportCategories = <_SupportCategory>[
       'Within 48 hours'),
 ];
 
-class MarketplaceSupportPage extends StatelessWidget {
+class MarketplaceSupportPage extends StatefulWidget {
   const MarketplaceSupportPage({super.key});
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 2,
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Help & Support'),
-            bottom: const TabBar(
-              tabs: [
-                Tab(icon: Icon(Icons.add_comment_outlined), text: 'New case'),
-                Tab(icon: Icon(Icons.history_outlined), text: 'My cases'),
-              ],
+  State<MarketplaceSupportPage> createState() => _MarketplaceSupportPageState();
+}
+
+class _MarketplaceSupportPageState extends State<MarketplaceSupportPage> {
+  String _section = 'new';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: PipeBuyerIosTokens.canvas,
+        appBar: buildIosAppBar(title: 'Help & Support'),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: IosFilterPillBar(
+                  selectedKey: _section,
+                  onSelected: (k) => setState(() => _section = k),
+                  items: const [
+                    (key: 'new', label: 'New case'),
+                    (key: 'history', label: 'My cases'),
+                  ],
+                ),
+              ),
             ),
-          ),
-          body: const TabBarView(
-            children: [
-              _NewSupportCaseForm(),
-              _MySupportCases(),
-            ],
-          ),
+            Expanded(
+              child: _section == 'new'
+                  ? const _NewSupportCaseForm()
+                  : const _MySupportCases(),
+            ),
+          ],
         ),
       );
 }
@@ -201,18 +216,20 @@ class _NewSupportCaseFormState extends State<_NewSupportCaseForm> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [PipeBuyerColors.ink, PipeBuyerColors.graphite],
-                  ),
-                  borderRadius: BorderRadius.circular(18),
+                  color: PipeBuyerIosTokens.card,
+                  borderRadius:
+                      BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+                  border: Border.all(color: PipeBuyerIosTokens.border),
                 ),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.shield_outlined,
-                        color: PipeBuyerColors.orange, size: 26),
+                    IosIconTile(
+                      icon: Icons.shield_outlined,
+                      color: PipeBuyerIosTokens.orange,
+                      background: PipeBuyerIosTokens.orangeSoft,
+                      size: 40,
+                    ),
                     SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -221,15 +238,18 @@ class _NewSupportCaseFormState extends State<_NewSupportCaseForm> {
                           Text(
                             'Private support channel',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: PipeBuyerIosTokens.navy,
                               fontSize: 16,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           SizedBox(height: 4),
                           Text(
                             'Case details and replies are visible only to your account and authorized support administrators.',
-                            style: TextStyle(color: Colors.white70, height: 1.4),
+                            style: TextStyle(
+                              color: PipeBuyerIosTokens.slate,
+                              height: 1.4,
+                            ),
                           ),
                         ],
                       ),
