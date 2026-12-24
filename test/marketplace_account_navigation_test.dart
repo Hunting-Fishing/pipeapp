@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pipe_app/marketplace/marketplace_account_hub.dart';
-import 'package:pipe_app/marketplace/marketplace_action_menu.dart';
 
 void main() {
   testWidgets('phone account navigation exposes Settings and all sections', (
