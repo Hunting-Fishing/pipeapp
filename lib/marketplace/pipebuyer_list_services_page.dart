@@ -1200,11 +1200,11 @@ class _TierPlanCard extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
+          color: selected ? PipeBuyerIosTokens.orangeSoft : PipeBuyerIosTokens.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? accentColor : Theme.of(context).dividerColor,
-            width: selected ? 2.5 : 1,
+            color: selected ? accentColor : PipeBuyerIosTokens.border,
+            width: selected ? 2.0 : 1,
           ),
         ),
         child: Column(

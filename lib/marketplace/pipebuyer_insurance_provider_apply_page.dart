@@ -348,7 +348,13 @@ class _PipeBuyerInsuranceProviderApplyPageState
   Widget _buildApplicationForm(BuildContext context) {
     return Form(
       key: _formKey,
-      child: Card(
+      child: Material(
+        color: PipeBuyerIosTokens.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: PipeBuyerIosTokens.border),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: LayoutBuilder(

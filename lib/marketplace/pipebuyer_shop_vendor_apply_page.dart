@@ -540,7 +540,12 @@ class _PipeBuyerShopVendorApplyPageState
   }
 
   Widget _buildMySubmittedRequestsCard() {
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PipeBuyerIosTokens.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -759,7 +764,12 @@ class _PipeBuyerShopVendorApplyPageState
   }
 
   Widget _buildBusinessDetailsCard(BuildContext context) {
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PipeBuyerIosTokens.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -938,7 +948,12 @@ class _PipeBuyerShopVendorApplyPageState
     final activeBrandsLower =
         _parsedBrandSet().map((b) => b.toLowerCase()).toSet();
 
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PipeBuyerIosTokens.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(

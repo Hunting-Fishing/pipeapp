@@ -616,8 +616,77 @@ class _PipeBuyerInsuranceHubPageState extends State<PipeBuyerInsuranceHubPage> {
           ),
         ];
 
-        final cardWidth =
-            wide ? (constraints.maxWidth - 20) / 3 : constraints.maxWidth;
+        if (!wide) {
+          final shortLabels = <InsuranceHubTab, String>{
+            InsuranceHubTab.browseProviders: 'Browse',
+            InsuranceHubTab.applyForRates: 'Get Rates',
+            InsuranceHubTab.myApplicationsAndCarriers: 'My Apps',
+          };
+          return Container(
+            padding: const EdgeInsets.all(3.5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE9EFF5),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                for (final item in tabs)
+                  Expanded(
+                    child: GestureDetector(
+                      key: item.key,
+                      onTap: () {
+                        setState(() => _activeTab = item.tab);
+                        if (item.tab ==
+                                InsuranceHubTab.myApplicationsAndCarriers &&
+                            _client.isSignedIn) {
+                          _loadMyApplications();
+                        }
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 8.5,
+                          horizontal: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _activeTab == item.tab
+                              ? Colors.white
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(9),
+                          boxShadow: _activeTab == item.tab
+                              ? const [
+                                  BoxShadow(
+                                    color: Color(0x140A2136),
+                                    blurRadius: 4,
+                                    offset: Offset(0, 1),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Text(
+                          shortLabels[item.tab] ?? item.title,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: _activeTab == item.tab
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: _activeTab == item.tab
+                                ? PipeBuyerIosTokens.orange
+                                : PipeBuyerIosTokens.slate,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        }
+
+        final cardWidth = (constraints.maxWidth - 20) / 3;
 
         return Wrap(
           spacing: 10,
@@ -2397,14 +2466,14 @@ class _InsuranceProviderCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: provider.featured
-              ? const Color(0xFFCBD5E1)
-              : const Color(0xFFE2E8F0),
+              ? PipeBuyerIosTokens.orangeBorder
+              : PipeBuyerIosTokens.border,
         ),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-            color: Color(0x0D0F172A),
-            blurRadius: 18,
-            offset: Offset(0, 6),
+            color: Color(0x0A0F172A),
+            blurRadius: 10,
+            offset: Offset(0, 2),
           ),
         ],
       ),

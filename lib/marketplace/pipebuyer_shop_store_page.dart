@@ -1628,9 +1628,9 @@ class _PipeBuyerShopStorePageState extends State<PipeBuyerShopStorePage>
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: PipeBuyerColors.line),
+        color: PipeBuyerIosTokens.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PipeBuyerIosTokens.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2859,7 +2859,7 @@ class _ShopProductCard extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(mobile ? 16 : 8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            border: Border.all(color: PipeBuyerIosTokens.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

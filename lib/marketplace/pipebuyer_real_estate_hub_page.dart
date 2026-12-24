@@ -649,10 +649,10 @@ class _PipeBuyerRealEstateHubPageState
   Widget _buildSegmentedControl() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFE6ECF2),
-        borderRadius: BorderRadius.circular(14),
+        color: const Color(0xFFE9EFF5),
+        borderRadius: BorderRadius.circular(12),
       ),
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(3.5),
       child: Row(
         children: [
           Expanded(
@@ -703,8 +703,9 @@ class _PipeBuyerRealEstateHubPageState
           children: [
             Icon(
               icon,
-              size: 17,
-              color: selected ? PipeBuyerColors.orange : _iosMuted,
+              size: 16,
+              color:
+                  selected ? PipeBuyerIosTokens.orange : PipeBuyerIosTokens.slate,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -713,9 +714,10 @@ class _PipeBuyerRealEstateHubPageState
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: selected ? _iosInk : _iosMuted,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
+                  color:
+                      selected ? PipeBuyerIosTokens.navy : PipeBuyerIosTokens.slate,
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 ),
               ),
             ),
@@ -1702,9 +1704,9 @@ class _PipeBuyerRealEstateHubPageState
 
   Widget _iosCard({required Widget child}) => Container(
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _iosBorder),
+          color: PipeBuyerIosTokens.card,
+          borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+          border: Border.all(color: PipeBuyerIosTokens.border),
         ),
         padding: const EdgeInsets.all(15),
         child: child,

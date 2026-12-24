@@ -1758,10 +1758,10 @@ class _GridCompanyCard extends StatelessWidget {
     final extraCount = formattedTags.length - shownTags.length;
 
     final borderColor = isFeatured
-        ? PipeBuyerColors.orange
+        ? PipeBuyerIosTokens.orange
         : isPaid
-            ? PipeBuyerColors.industrialBlue
-            : const Color(0xFFD8E1EB);
+            ? PipeBuyerIosTokens.blue
+            : PipeBuyerIosTokens.border;
 
     final location = [
       if (locShort.isNotEmpty) locShort,
