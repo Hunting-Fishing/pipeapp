@@ -527,6 +527,27 @@ class _AccountSectionSheetRow extends StatelessWidget {
   }
 }
 
+Widget _iosHubCard({
+  Color? color,
+  Color? borderColor,
+  EdgeInsetsGeometry? margin,
+  required Widget child,
+}) {
+  final card = Material(
+    color: color ?? PipeBuyerIosTokens.card,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+      side: BorderSide(color: borderColor ?? PipeBuyerIosTokens.border),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
+  if (margin != null) {
+    return Padding(padding: margin, child: card);
+  }
+  return card;
+}
+
 class _Overview extends StatelessWidget {
   const _Overview({
     required this.onOpen,
@@ -572,8 +593,9 @@ class _Overview extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           children: [
             if (showAdminPortal) ...[
-              Card(
-                color: Colors.purple.shade900,
+              _iosHubCard(
+                color: PipeBuyerIosTokens.purpleSoft,
+                borderColor: PipeBuyerIosTokens.purpleBorder,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -581,12 +603,14 @@ class _Overview extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(
-                            Icons.stars,
-                            color: Colors.amber,
-                            size: 36,
+                          const IosIconTile(
+                            icon: Icons.admin_panel_settings_outlined,
+                            color: PipeBuyerIosTokens.purple,
+                            background: PipeBuyerIosTokens.card,
+                            size: 40,
+                            iconSize: 22,
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 12),
                           const Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -595,17 +619,17 @@ class _Overview extends StatelessWidget {
                                   'Administrator Portal active',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w900,
-                                    fontSize: 16,
-                                    color: Colors.white,
-                                    letterSpacing: 0.8,
+                                    fontSize: 15.5,
+                                    color: PipeBuyerIosTokens.navy,
+                                    letterSpacing: 0.2,
                                   ),
                                 ),
-                                SizedBox(height: 4),
+                                SizedBox(height: 3),
                                 Text(
                                   'Access revenue analytics, Store & Affiliate catalog controls, bank accounts, merchant gateways & user controls.',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.white70,
+                                    color: PipeBuyerIosTokens.slate,
                                   ),
                                 ),
                               ],
@@ -620,28 +644,32 @@ class _Overview extends StatelessWidget {
                         children: [
                           FilledButton.icon(
                             style: FilledButton.styleFrom(
-                              backgroundColor: Colors.amber.shade700,
+                              backgroundColor: PipeBuyerIosTokens.purple,
+                              foregroundColor: Colors.white,
                             ),
                             onPressed: () => onOpen(
                               MarketplaceAccountHub.adminPortalTabIndex,
                             ),
                             icon: const Icon(
                               Icons.launch,
-                              color: Colors.black,
+                              color: Colors.white,
                               size: 16,
                             ),
                             label: const Text(
                               'Open Admin Portal',
                               style: TextStyle(
-                                color: Colors.black,
+                                color: Colors.white,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: const BorderSide(color: Colors.white54),
+                              foregroundColor: PipeBuyerIosTokens.purple,
+                              side: const BorderSide(
+                                color: PipeBuyerIosTokens.purpleBorder,
+                              ),
+                              backgroundColor: PipeBuyerIosTokens.card,
                             ),
                             onPressed: () =>
                                 MarketplaceNavigation.openShopAdmin(context),
@@ -660,12 +688,9 @@ class _Overview extends StatelessWidget {
               const SizedBox(height: 14),
             ] else if (adminState ==
                 MarketplaceAdministratorState.mfaRequired) ...[
-              Card(
-                color: const Color(0xFFFFF4E5),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: Color(0xFFFF9A36)),
-                ),
+              _iosHubCard(
+                color: PipeBuyerIosTokens.orangeSoft,
+                borderColor: PipeBuyerIosTokens.orangeBorder,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -722,12 +747,9 @@ class _Overview extends StatelessWidget {
               const SizedBox(height: 14),
             ],
             if (data['restricted'] == true) ...[
-              Card(
-                color: Colors.red.shade50,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(color: Colors.red.shade300),
-                ),
+              _iosHubCard(
+                color: PipeBuyerIosTokens.redSoft,
+                borderColor: PipeBuyerIosTokens.redBorder,
                 child: ListTile(
                   leading: Icon(
                     Icons.block_rounded,
@@ -758,12 +780,9 @@ class _Overview extends StatelessWidget {
                       'catalog_editor',
                       'store_manager',
                     }.contains(data['shopRole']?.toString().trim()))) ...[
-              Card(
-                color: const Color(0xFFFFF7ED),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: Color(0xFFFF9A36)),
-                ),
+              _iosHubCard(
+                color: PipeBuyerIosTokens.orangeSoft,
+                borderColor: PipeBuyerIosTokens.orangeBorder,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -883,7 +902,7 @@ class _Overview extends StatelessWidget {
               Text('${data['accountType'] ?? 'personal'} account'),
             ],
             const SizedBox(height: 18),
-            Card(
+            _iosHubCard(
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
@@ -910,10 +929,17 @@ class _Overview extends StatelessWidget {
                 ),
               ),
             ),
-            Card(
+            _iosHubCard(
               child: ListTile(
                 onTap: () => _showUserScore(context, onOpen),
-                leading: CircleAvatar(child: Text('$userScore')),
+                leading: CircleAvatar(
+                  backgroundColor: PipeBuyerIosTokens.orangeSoft,
+                  foregroundColor: PipeBuyerIosTokens.orange,
+                  child: Text(
+                    '$userScore',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
                 title: const Text(
                   'User Score',
                   style: TextStyle(fontWeight: FontWeight.w800),
@@ -1163,8 +1189,9 @@ Future<void> _showUserScore(
                 ],
               ),
               if (!reviewApproved)
-                Card(
-                  color: const Color(0xFFFFF4E5),
+                _iosHubCard(
+                  color: PipeBuyerIosTokens.orangeSoft,
+                  borderColor: PipeBuyerIosTokens.orangeBorder,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 360),
                     child: SingleChildScrollView(
@@ -1378,11 +1405,24 @@ class _AccountShortcut extends StatelessWidget {
         ),
       );
     }
-    return Card(
+    return _iosHubCard(
       child: ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        trailing: const Icon(Icons.chevron_right),
+        leading: IosIconTile(
+          icon: icon,
+          color: PipeBuyerIosTokens.navy,
+          background: PipeBuyerIosTokens.slateSoft,
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            color: PipeBuyerIosTokens.navy,
+          ),
+        ),
+        trailing: const Icon(
+          Icons.chevron_right_rounded,
+          color: PipeBuyerIosTokens.slate,
+        ),
         onTap: onTap,
       ),
     );
@@ -1593,7 +1633,7 @@ class _MyListingsState extends State<_MyListings> {
                     final createdAt =
                         (data['createdAt'] as Timestamp?)?.toDate();
                     final isAuction = data['transactionType'] == 'Auction';
-                    return Card(
+                    return _iosHubCard(
                       child: ListTile(
                         onTap: () async {
                           await _markListingNotificationsRead(document.id);
@@ -1800,8 +1840,9 @@ class _OwnerPropertyDetails extends StatelessWidget {
     add('Features', features);
 
     if (facts.isEmpty) return const SizedBox.shrink();
-    return Card(
-      color: const Color(0xFFF3F8FD),
+    return _iosHubCard(
+      color: PipeBuyerIosTokens.blueSoft,
+      borderColor: PipeBuyerIosTokens.blueBorder,
       child: Padding(
         padding: const EdgeInsets.all(13),
         child: Column(
@@ -2029,8 +2070,9 @@ class _OwnerListingDetailsState extends State<_OwnerListingDetails> {
           ],
           if (isAuction) ...[
             const SizedBox(height: 12),
-            Card(
-              color: const Color(0xFFFFF4E5),
+            _iosHubCard(
+              color: PipeBuyerIosTokens.orangeSoft,
+              borderColor: PipeBuyerIosTokens.orangeBorder,
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
@@ -2263,8 +2305,9 @@ class _OwnerListingDetailsState extends State<_OwnerListingDetails> {
           label: const Text('Relist as new'),
         ),
     ];
-    return Card(
-      color: const Color(0xFFF3F8FD),
+    return _iosHubCard(
+      color: PipeBuyerIosTokens.blueSoft,
+      borderColor: PipeBuyerIosTokens.blueBorder,
       child: Padding(
         padding: const EdgeInsets.all(13),
         child: Column(
@@ -3516,7 +3559,7 @@ class _WantedMatchesPanel extends StatelessWidget {
                     _WantedMatchCard(document: document, viewer: viewer),
               ),
               if (dismissed.isNotEmpty)
-                Card(
+                _iosHubCard(
                   child: ExpansionTile(
                     leading: const Icon(Icons.visibility_off_outlined),
                     title: Text('Dismissed matches (${dismissed.length})'),
@@ -3571,13 +3614,18 @@ class _WantedMatchCardState extends State<_WantedMatchCard> {
     final targetOwnerUid =
         '${data[_isWantedOwner ? 'sellerUid' : 'wantedOwnerUid'] ?? ''}';
     final thumbnail = '${details['thumbnailUrl'] ?? ''}'.trim();
-    return Card(
+    return _iosHubCard(
       margin: const EdgeInsets.fromLTRB(6, 0, 6, 10),
       color: state == 'dismissed'
-          ? const Color(0xFFF2F2F2)
+          ? PipeBuyerIosTokens.neutralSoft
           : score >= 75
-              ? const Color(0xFFE8F7F1)
-              : const Color(0xFFF3F8FD),
+              ? PipeBuyerIosTokens.greenSoft
+              : PipeBuyerIosTokens.blueSoft,
+      borderColor: state == 'dismissed'
+          ? PipeBuyerIosTokens.border
+          : score >= 75
+              ? PipeBuyerIosTokens.greenBorder
+              : PipeBuyerIosTokens.blueBorder,
       child: Padding(
         padding: const EdgeInsets.all(13),
         child: Column(
@@ -4044,8 +4092,9 @@ class _AccountNotificationsState extends State<_AccountNotifications> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: Card(
-            color: const Color(0xFFEAF4FD),
+          child: _iosHubCard(
+            color: PipeBuyerIosTokens.blueSoft,
+            borderColor: PipeBuyerIosTokens.blueBorder,
             child: ListTile(
               leading: Icon(
                 _deviceStatus == MarketplaceNotificationStatus.enabled
@@ -4114,8 +4163,8 @@ class _AccountNotificationsState extends State<_AccountNotifications> {
                 itemCount: items.length + (atLimit ? 1 : 0),
                 itemBuilder: (context, index) {
                   if (atLimit && index == 0) {
-                    return const Card(
-                      child: ListTile(
+                    return _iosHubCard(
+                      child: const ListTile(
                         leading: Icon(Icons.info_outline),
                         title: Text(
                           'Showing the 100 most recent notifications.',
@@ -4147,8 +4196,13 @@ class _AccountNotificationsState extends State<_AccountNotifications> {
                   } else {
                     leadingIcon = Icons.chat_bubble_outline;
                   }
-                  return Card(
-                    color: unread ? const Color(0xFFEAF4FD) : null,
+                  return _iosHubCard(
+                    color: unread
+                        ? PipeBuyerIosTokens.blueSoft
+                        : PipeBuyerIosTokens.card,
+                    borderColor: unread
+                        ? PipeBuyerIosTokens.blueBorder
+                        : PipeBuyerIosTokens.border,
                     child: ListTile(
                       leading: Icon(leadingIcon),
                       title: Text(
@@ -5005,7 +5059,8 @@ class _ModerationNoticesCard extends StatelessWidget {
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Card(
+          return _iosHubCard(
+            borderColor: PipeBuyerIosTokens.redBorder,
             child: ListTile(
               leading: Icon(
                 Icons.gpp_maybe_outlined,
@@ -5019,8 +5074,8 @@ class _ModerationNoticesCard extends StatelessWidget {
           );
         }
         if (!snapshot.hasData) {
-          return const Card(
-            child: ListTile(
+          return _iosHubCard(
+            child: const ListTile(
               leading: SizedBox.square(
                 dimension: 22,
                 child: CircularProgressIndicator(strokeWidth: 2),
@@ -5038,8 +5093,9 @@ class _ModerationNoticesCard extends StatelessWidget {
             );
           });
         if (notices.isEmpty) return const SizedBox.shrink();
-        return Card(
-          color: Colors.orange.shade50,
+        return _iosHubCard(
+          color: PipeBuyerIosTokens.orangeSoft,
+          borderColor: PipeBuyerIosTokens.orangeBorder,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -5522,7 +5578,7 @@ class _WatchKeywordsState extends State<_WatchKeywords> {
         .collection('users')
         .doc(uid)
         .collection('watch_keywords');
-    return Card(
+    return _iosHubCard(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -5628,13 +5684,12 @@ class MarketplaceAuthRequiredCard extends StatelessWidget {
               Container(
                 width: 64,
                 height: 64,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFF0F172A), Color(0xFF0F52BA)],
-                  ),
+                decoration: BoxDecoration(
+                  color: PipeBuyerIosTokens.orangeSoft,
+                  border: Border.all(color: PipeBuyerIosTokens.orangeBorder),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 32, color: Colors.white),
+                child: Icon(icon, size: 30, color: PipeBuyerIosTokens.orange),
               ),
               const SizedBox(height: 18),
               Text(

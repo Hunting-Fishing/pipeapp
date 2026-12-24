@@ -428,15 +428,17 @@ class _SupportCategoryCard extends StatelessWidget {
   final bool submitting;
 
   @override
-  Widget build(BuildContext context) => Card(
-        margin: EdgeInsets.zero,
+  Widget build(BuildContext context) => Material(
+        color: selected
+            ? PipeBuyerIosTokens.orangeSoft
+            : PipeBuyerIosTokens.card,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
           side: BorderSide(
             color: selected
-                ? PipeBuyerColors.orange
-                : Theme.of(context).dividerColor,
+                ? PipeBuyerIosTokens.orange
+                : PipeBuyerIosTokens.border,
             width: selected ? 1.6 : 1,
           ),
         ),
@@ -725,9 +727,13 @@ class _SupportCaseCard extends StatelessWidget {
         : status == 'resolved'
             ? PipeBuyerStatusTone.success
             : PipeBuyerStatusTone.info;
-    return Card(
-      margin: EdgeInsets.zero,
+    return Material(
+      color: PipeBuyerIosTokens.card,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PipeBuyerIosTokens.cardRadius),
+        side: const BorderSide(color: PipeBuyerIosTokens.border),
+      ),
       child: InkWell(
         onTap: onTap,
         child: Padding(

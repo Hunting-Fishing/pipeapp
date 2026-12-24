@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/accessibility/pipe_status_feedback.dart';
-import '../core/design/pipe_buyer_theme.dart';
 import 'dispatch_promotion_code_field.dart';
 import 'marketplace_command_client.dart';
 import 'marketplace_dispatch_subscription_checkout.dart';
@@ -416,31 +415,37 @@ class _MarketplaceDispatchMembershipPageState
               ],
               const SizedBox(height: 16),
               if (!hostedStripeAllowed)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(18),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.shield_outlined),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Subscription purchasing is unavailable in this app build',
-                                style: TextStyle(fontWeight: FontWeight.w900),
+                const IosGroupedCard(
+                  padding: EdgeInsets.all(16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IosIconTile(
+                        icon: Icons.shield_outlined,
+                        color: PipeBuyerIosTokens.blue,
+                        background: PipeBuyerIosTokens.blueSoft,
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Subscription purchasing is unavailable in this app build',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                color: PipeBuyerIosTokens.navy,
                               ),
-                              SizedBox(height: 6),
-                              Text(
-                                'Existing active Dispatch memberships continue to work. New purchases and Stripe billing-management controls stay disabled here until the required native-store billing path is implemented.',
-                              ),
-                            ],
-                          ),
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Existing active Dispatch memberships continue to work. New purchases and Stripe billing-management controls stay disabled here until the required native-store billing path is implemented.',
+                              style: TextStyle(color: PipeBuyerIosTokens.slate),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 )
               else if (!active) ...[
@@ -568,23 +573,25 @@ class _MarketplaceDispatchMembershipPageState
                   },
                 ),
                 const SizedBox(height: 16),
-                Card(
-                  color: const Color(0xFFEAF4FD),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.lock_outline),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Pipe Buyer never accepts a subscription amount from the app. The server selects the approved Stripe Price ID, Stripe validates any promo code, and Stripe confirms payment by signed webhook before membership is treated as paid.',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                IosGroupedCard(
+                  color: PipeBuyerIosTokens.blueSoft,
+                  borderColor: PipeBuyerIosTokens.blueBorder,
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.lock_outline,
+                        color: PipeBuyerIosTokens.blue,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Pipe Buyer never accepts a subscription amount from the app. The server selects the approved Stripe Price ID, Stripe validates any promo code, and Stripe confirms payment by signed webhook before membership is treated as paid.',
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -653,19 +660,18 @@ class MarketplacePaymentReturnPage extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 620),
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      success ? Icons.verified_outlined : Icons.cancel_outlined,
-                      size: 54,
-                      color: success
-                          ? PipeBuyerColors.success
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+            child: IosGroupedCard(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    success ? Icons.verified_outlined : Icons.cancel_outlined,
+                    size: 54,
+                    color: success
+                        ? PipeBuyerIosTokens.green
+                        : PipeBuyerIosTokens.slate,
+                  ),
                     const SizedBox(height: 14),
                     Text(
                       success
@@ -715,7 +721,6 @@ class MarketplacePaymentReturnPage extends StatelessWidget {
                       label: const Text('Back'),
                     ),
                   ],
-                ),
               ),
             ),
           ),
@@ -753,14 +758,23 @@ class _MembershipStatusCard extends StatelessWidget {
   final VoidCallback onManage;
 
   @override
-  Widget build(BuildContext context) => Card(
-        color: active ? const Color(0xFFE8F7F1) : const Color(0xFFFFF4E5),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(active ? Icons.verified_outlined : Icons.info_outline),
+  Widget build(BuildContext context) => IosGroupedCard(
+        color: active
+            ? PipeBuyerIosTokens.greenSoft
+            : PipeBuyerIosTokens.orangeSoft,
+        borderColor: active
+            ? PipeBuyerIosTokens.greenBorder
+            : PipeBuyerIosTokens.orangeBorder,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              active ? Icons.verified_outlined : Icons.info_outline,
+              color: active
+                  ? PipeBuyerIosTokens.green
+                  : PipeBuyerIosTokens.orange,
+            ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -822,7 +836,6 @@ class _MembershipStatusCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
         ),
       );
 }
@@ -845,26 +858,31 @@ class _ExistingSubscriptionPromotionCard extends StatelessWidget {
   final VoidCallback onApply;
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.local_offer_outlined,
-                      color: PipeBuyerColors.orange),
-                  SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      'Have a promo code?',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+  Widget build(BuildContext context) => IosGroupedCard(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(
+              children: [
+                IosIconTile(
+                  icon: Icons.local_offer_outlined,
+                  color: PipeBuyerIosTokens.orange,
+                  background: PipeBuyerIosTokens.orangeSoft,
+                ),
+                SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    'Have a promo code?',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      color: PipeBuyerIosTokens.navy,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
               const SizedBox(height: 8),
               Text(
                 monthly
@@ -885,7 +903,6 @@ class _ExistingSubscriptionPromotionCard extends StatelessWidget {
                 ),
               ],
             ],
-          ),
         ),
       );
 }
@@ -914,19 +931,27 @@ class _PlanCard extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 34, color: PipeBuyerColors.orange),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style:
-                    const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+  Widget build(BuildContext context) => IosGroupedCard(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            IosIconTile(
+              icon: icon,
+              color: PipeBuyerIosTokens.orange,
+              background: PipeBuyerIosTokens.orangeSoft,
+              size: 42,
+              iconSize: 22,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 18.5,
+                fontWeight: FontWeight.w900,
+                color: PipeBuyerIosTokens.navy,
               ),
+            ),
               const SizedBox(height: 4),
               Text(
                 price,
@@ -976,7 +1001,6 @@ class _PlanCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
         ),
       );
 }

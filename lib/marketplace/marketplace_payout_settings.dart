@@ -215,40 +215,43 @@ class _MarketplacePayoutSettingsPageState
             ),
           ),
           const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
+          IosGroupedCard(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IosIconTile(
+                      icon: payoutReady
+                          ? Icons.verified_rounded
+                          : Icons.pending_actions_outlined,
+                      color: payoutReady
+                          ? PipeBuyerIosTokens.green
+                          : PipeBuyerIosTokens.orange,
+                      background: payoutReady
+                          ? PipeBuyerIosTokens.greenSoft
+                          : PipeBuyerIosTokens.orangeSoft,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
                         payoutReady
-                            ? Icons.verified_rounded
-                            : Icons.pending_actions_outlined,
-                        color: payoutReady
-                            ? PipeBuyerColors.success
-                            : PipeBuyerColors.orangePressed,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          payoutReady
-                              ? 'PAYOUT READY'
-                              : _hasAccount
-                                  ? 'STRIPE SETUP IN PROGRESS'
-                                  : statusChecked
-                                      ? 'ACTION REQUIRED'
-                                      : 'STATUS NOT CHECKED',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: .4,
-                          ),
+                            ? 'PAYOUT READY'
+                            : _hasAccount
+                                ? 'STRIPE SETUP IN PROGRESS'
+                                : statusChecked
+                                    ? 'ACTION REQUIRED'
+                                    : 'STATUS NOT CHECKED',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: .4,
+                          color: PipeBuyerIosTokens.navy,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
                   const SizedBox(height: 14),
                   if (!_hasAccount) ...[
                     const Text(
@@ -335,29 +338,32 @@ class _MarketplacePayoutSettingsPageState
                     ),
                   ),
                 ],
-              ),
             ),
           ),
           const SizedBox(height: 16),
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.security_rounded),
-                      SizedBox(width: 10),
-                      Text(
-                        'How seller payouts work',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
+          const IosGroupedCard(
+            padding: EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IosIconTile(
+                      icon: Icons.security_rounded,
+                      color: PipeBuyerIosTokens.blue,
+                      background: PipeBuyerIosTokens.blueSoft,
+                    ),
+                    SizedBox(width: 10),
+                    Text(
+                      'How seller payouts work',
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w900,
+                        color: PipeBuyerIosTokens.navy,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
                   SizedBox(height: 12),
                   _InfoLine(
                     number: '1',
@@ -374,7 +380,6 @@ class _MarketplacePayoutSettingsPageState
                         'Marketplace payments and seller transfers remain controlled by server-side transaction and readiness rules.',
                   ),
                 ],
-              ),
             ),
           ),
           const SizedBox(height: 10),
