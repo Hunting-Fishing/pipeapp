@@ -282,6 +282,7 @@ class _MarketplaceScopedStaffDashboardState
                 return ChoiceChip(
                   selected: selected,
                   selectedColor: PipeBuyerIosTokens.orange,
+                  checkmarkColor: Colors.white,
                   backgroundColor: PipeBuyerIosTokens.card,
                   side: BorderSide(
                     color: selected

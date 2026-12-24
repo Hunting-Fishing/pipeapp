@@ -688,6 +688,7 @@ class _PipeBuyerContactCenterDashboardState
                 label: Text(filter.$2),
                 selected: selected,
                 selectedColor: PipeBuyerIosTokens.orange,
+                checkmarkColor: Colors.white,
                 backgroundColor: PipeBuyerIosTokens.card,
                 side: BorderSide(
                   color: selected
@@ -726,6 +727,7 @@ class _PipeBuyerContactCenterDashboardState
                 color: selected ? Colors.white : PipeBuyerIosTokens.slate,
               ),
               selectedColor: PipeBuyerIosTokens.orange,
+              checkmarkColor: Colors.white,
               backgroundColor: PipeBuyerIosTokens.card,
               side: BorderSide(
                 color: selected

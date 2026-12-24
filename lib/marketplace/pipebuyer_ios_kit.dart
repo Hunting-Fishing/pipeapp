@@ -1048,6 +1048,8 @@ PreferredSizeWidget buildIosAppBar({
   return AppBar(
     backgroundColor: PipeBuyerIosTokens.card,
     foregroundColor: PipeBuyerIosTokens.navy,
+    iconTheme: const IconThemeData(color: PipeBuyerIosTokens.navy),
+    actionsIconTheme: const IconThemeData(color: PipeBuyerIosTokens.navy),
     surfaceTintColor: Colors.transparent,
     elevation: 0,
     scrolledUnderElevation: 0,

@@ -458,6 +458,7 @@ class _PipeBuyerInsuranceAdminPageState
                 label: Text(item.label),
                 selected: selected,
                 selectedColor: PipeBuyerIosTokens.orange,
+                checkmarkColor: Colors.white,
                 backgroundColor: PipeBuyerIosTokens.card,
                 side: BorderSide(
                   color: selected
